@@ -16,7 +16,8 @@ function tv_init() {
         frame:    0,      // frames que lleva el canal al aire (animaciones)
         ticker_x: TV_W,   // posición del texto del zócalo
         ticker_i: 0,      // noticia que está pasando
-        last_render: -1   // frame en que se dibujó por última vez (una vez por frame, aunque haya varias TV)
+        last_render: -1,  // frame en que se dibujó por última vez (una vez por frame, aunque haya varias TV)
+        chatter_bag: []   // charlas del lobby que quedan sin usar (bag shuffle: no se repiten hasta agotarlas)
     };
 }
 
@@ -61,12 +62,18 @@ function tv_render(_program, _info) {
 /// @param {Real} _strength 0..1 (0 = sin efecto).
 function tv_draw(_x, _y, _w, _h, _strength = TV_CRT_STRENGTH) {
     var _s = tv_surface();
+    // DECISIÓN: la imagen del canal se muestra con filtro SUAVE (bilineal). En la TV del lobby se
+    // achica un poco, y achicar "píxel a píxel" se salta filas enteras: las letras de 8 px quedaban
+    // ilegibles. Solo la TV se filtra; el resto del juego sigue en pixel art nítido.
+    var _filter = gpu_get_texfilter();
+    gpu_set_texfilter(true);
     shader_set(sh_crt);
     shader_set_uniform_f(shader_get_uniform(sh_crt, "u_res"), TV_W, TV_H);
     shader_set_uniform_f(shader_get_uniform(sh_crt, "u_time"), global.tv.frame / 60);
     shader_set_uniform_f(shader_get_uniform(sh_crt, "u_strength"), _strength);
     draw_surface_stretched(_s, _x, _y, _w, _h);
     shader_reset();
+    gpu_set_texfilter(_filter);
 }
 
 // =============================================================================
@@ -113,6 +120,17 @@ function tv_text(_x, _y, _str, _scale, _col, _halign = fa_left) {
     draw_text_transformed_colour(_x + 1, _y + 1, _str, _scale, _scale, 0, c_black, c_black, c_black, c_black, 1);
     draw_text_transformed_colour(_x, _y, _str, _scale, _scale, 0, _col, _col, _col, _col, 1);
     draw_set_halign(fa_left);
+}
+
+/// @desc Texto con salto de línea automático al llegar a _w px (líneas cada _sep px).
+function tv_text_ext(_x, _y, _str, _scale, _col, _w, _sep) {
+    draw_set_font(fnt_title);
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+    draw_text_ext_transformed_colour(_x + 1, _y + 1, _str, _sep / _scale, _w / _scale, _scale, _scale, 0,
+                                     c_black, c_black, c_black, c_black, 1);
+    draw_text_ext_transformed_colour(_x, _y, _str, _sep / _scale, _w / _scale, _scale, _scale, 0,
+                                     _col, _col, _col, _col, 1);
 }
 
 function tv_text_width(_str, _scale) {

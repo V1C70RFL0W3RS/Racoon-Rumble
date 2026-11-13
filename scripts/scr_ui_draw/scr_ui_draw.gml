@@ -71,6 +71,23 @@ function world_to_gui_y(_y) {
     return (_y - camera_get_view_y(_c)) * display_get_gui_height() / camera_get_view_height(_c);
 }
 
+/// @desc Subtítulo (GUI): texto centrado en _gx con su borde de ARRIBA en _gy, con salto de línea
+///       a _max_w px y una caja oscura detrás. Para lo que se dice en la TV del lobby.
+function ui_draw_subtitle(_text, _gx, _gy, _max_w) {
+    draw_set_font(fnt_body);
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_top);
+    var _lh = string_height("M");
+    var _w  = min(string_width(_text), _max_w);
+    var _h  = string_height_ext(_text, _lh, _max_w);
+    draw_set_alpha(SUBTITLE_BG_ALPHA);
+    draw_rectangle_colour(_gx - _w / 2 - 6, _gy - 2, _gx + _w / 2 + 6, _gy + _h + 2,
+                          c_black, c_black, c_black, c_black, false);
+    draw_set_alpha(1);
+    draw_text_ext_colour(_gx, _gy, _text, _lh, _max_w, c_white, c_white, c_white, c_white, 1);
+    draw_set_halign(fa_left);
+}
+
 /// @desc Aviso corto centrado en _gx con su borde de abajo en _gy (GUI). P. ej. "Agarrar: usar".
 function ui_draw_hint_at(_text, _gx, _gy) {
     draw_set_font(fnt_body);

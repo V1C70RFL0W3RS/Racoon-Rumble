@@ -344,6 +344,29 @@ enum HIT_ZONE { HEAD, BODY, TOP }
 #macro TV_COL_STAND      make_colour_rgb(30, 26, 40)
 #macro TV_COL_CROWD_A    make_colour_rgb(90, 84, 110)
 #macro TV_COL_CROWD_B    make_colour_rgb(64, 60, 84)
+#macro TV_DATA_FILE      "tv_es.json"   // textos del canal (Archivos Incluidos)
+// --- Shows (scr_show) ---
+#macro SHOW_TYPE_SPEED      0.6    // letras por frame que se escriben
+#macro SHOW_VOICE_EVERY     2      // un "blip" de voz cada tantas letras
+#macro SHOW_VOICE_PITCH_VAR 0.08   // variación de tono de cada blip (que no suene a robot)
+#macro SHOW_HOLD_BASE       60     // frames que queda el texto completo en pantalla...
+#macro SHOW_HOLD_PER_CHAR   1.2    // ...más esto por letra (los textos largos se leen más)
+#macro SHOW_MOUTH_FRAMES    4      // frames por posición de la boca al hablar
+#macro SHOW_BLINK_EVERY     180    // cada cuánto parpadea un presentador que no habla
+#macro SHOW_BLINK_FRAMES    8
+#macro SHOW_HOSTS_Y         124    // base de los bustos (detrás del escritorio)
+#macro SHOW_DIALOG_Y        140    // borde de arriba de la caja de diálogo
+#macro SHOW_LINE_H          10     // alto de cada línea de texto
+#macro SHOW_LOBBY_CARD_FRAMES 480  // en la TV del lobby, la placa del torneo dura 8 s entre charlas
+#macro SHOW_LOBBY_GAIN      0.35   // volumen de las voces en la TV del lobby
+#macro SHOW_COL_WALL_TOP    make_colour_rgb(46, 30, 70)
+#macro SHOW_COL_WALL        make_colour_rgb(24, 18, 44)
+#macro SHOW_COL_WALL_LINE   make_colour_rgb(58, 40, 86)
+#macro SHOW_COL_DESK_TOP    make_colour_rgb(150, 150, 164)
+#macro SHOW_COL_DESK        make_colour_rgb(52, 50, 64)
+#macro SHOW_COL_DIM         make_colour_rgb(170, 170, 185)   // presentadores que no hablan, un poco más oscuros
+#macro SUBTITLE_BG_ALPHA    0.7    // caja detrás de los subtítulos
+#macro SUBTITLE_MAX_W_FRAC  0.55   // ancho máximo de un subtítulo (fracción del ancho de la pantalla)
 // TV del lobby (obj_tv): pantalla dentro del sprite spr_tv (px respecto de su esquina de arriba a la izquierda)
 #macro TV_SET_SCREEN_X   8
 #macro TV_SET_SCREEN_Y   8

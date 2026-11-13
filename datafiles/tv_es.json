@@ -1,0 +1,64 @@
+{
+  "_comentario": "Textos del canal TCTV (scr_tv_data). Se pueden editar sin tocar código. Solo caracteres Latin-1 (sin comillas tipográficas). Marcas que se reemplazan: {jugadores} = competidores en la sala, {max} = máximo de jugadores.",
+
+  "speakers": {
+    "rocco":     { "name": "ROCCO BASURTO",     "short": "Rocco",     "role": "LOCUTOR",      "frame": 0, "voice": "snd_voice_rocco",     "pitch": 1.0, "x": 160 },
+    "lalo":      { "name": "LALO LATAS",        "short": "Lalo",      "role": "NARRADOR",     "frame": 4, "voice": "snd_voice_lalo",      "pitch": 1.0, "x": 72  },
+    "gertrudis": { "name": "GERTRUDIS GAVIOTA", "short": "Gertrudis", "role": "COMENTARISTA", "frame": 8, "voice": "snd_voice_gertrudis", "pitch": 1.0, "x": 248 }
+  },
+
+  "news": [
+    "El alcalde promete reciclar sus promesas de campaña",
+    "Récord: mapache abre un bote 'a prueba de mapaches' en 4 segundos",
+    "Pronóstico: 80% de probabilidad de lluvia de cáscaras de banana",
+    "El camión de la basura llegará 'cuando llegue', confirma la alcaldía",
+    "Encuentran una pizza entera en el vertedero: los científicos no se lo explican",
+    "Entradas para el XV Torneo: agotadas, igual que la paciencia de los vecinos",
+    "Se busca tapa de basurero con valor sentimental. Recompensa: media dona",
+    "Zarigüeyas exigen ser tomadas en serio. Nadie les cree: se hacen las muertas",
+    "Ola de calor en Trash City: el olor alcanza niveles históricos"
+  ],
+
+  "lobby_chatter": [
+    [
+      { "who": "rocco",     "text": "¡Buenas noches, Trash City! Faltan minutos para el XV Gran Torneo Rumble." },
+      { "who": "lalo",      "text": "¡Quince años, Rocco! ¡Y el olor sigue igual de fuerte!" },
+      { "who": "gertrudis", "text": "Ese es el puesto de hot dogs, Lalo." }
+    ],
+    [
+      { "who": "lalo",      "text": "¡Ya hay {jugadores} competidores en la casa de los fans!" },
+      { "who": "gertrudis", "text": "Y ninguno sabe sentarse en un sofá. Qué nivel." }
+    ],
+    [
+      { "who": "gertrudis", "text": "Dato: el 90% de los campeones se pone el gorro antes de pelear." },
+      { "who": "lalo",      "text": "¿Y el otro 10%?" },
+      { "who": "gertrudis", "text": "Se lo pusieron después. De cadáveres." }
+    ],
+    [
+      { "who": "rocco",     "text": "Recuerden, amigos: si ven pinchos, no los pisen. Salvo que tengan botas." },
+      { "who": "lalo",      "text": "¡Consejo de seguridad patrocinado por Botas El Charco!" }
+    ],
+    [
+      { "who": "lalo",      "text": "Rocco, ¿es verdad que de joven te hacías el muerto?" },
+      { "who": "rocco",     "text": "Es patrimonio familiar, Lalo. Mi abuela lo hizo cuarenta años." },
+      { "who": "gertrudis", "text": "Y le funcionó. Hasta que no." }
+    ],
+    [
+      { "who": "gertrudis", "text": "Mi análisis de hoy: el que agarra el arma primero, gana." },
+      { "who": "lalo",      "text": "¡Brillante, Gertrudis!" },
+      { "who": "gertrudis", "text": "Me pagan por esto." }
+    ],
+    [
+      { "who": "rocco",     "text": "Un saludo a la familia que nos presta su sala esta noche." },
+      { "who": "lalo",      "text": "¡Y que alguien les devuelva el control remoto!" }
+    ],
+    [
+      { "who": "lalo",      "text": "¡ATENCIÓN! ¡Acaba de caer una caja del cielo!" },
+      { "who": "gertrudis", "text": "Es Trash City, Lalo. Siempre caen cajas." }
+    ],
+    [
+      { "who": "rocco",     "text": "Hay lugar para {max} competidores. ¿Quién se anima?" },
+      { "who": "gertrudis", "text": "Yo no. Tengo dignidad. Y lentes caros." }
+    ]
+  ]
+}

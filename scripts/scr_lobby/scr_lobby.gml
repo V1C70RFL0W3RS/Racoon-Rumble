@@ -111,6 +111,11 @@ function lobby_count_seated() {
     return _seated;
 }
 
+/// @desc Valores para las {marcas} de las charlas de la TV del lobby (datafiles/tv_es.json).
+function lobby_tv_tokens() {
+    return { jugadores: array_length(global.match.players_joined), max: lobby_get_max_players() };
+}
+
 /// @desc Lo que la TV del lobby muestra (tv_program_lobby_wait): cuántos hay, cuántos sentados y
 ///       la cuenta regresiva en segundos (-1 = no está contando).
 function lobby_tv_info() {

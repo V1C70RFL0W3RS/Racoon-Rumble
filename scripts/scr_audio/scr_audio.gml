@@ -26,8 +26,9 @@ function audio_init() {
 /// @param {Real} [_pitch_var] Variación máxima de tono (0.05 = ±5 %).
 /// @param {Real} [_priority] Prioridad del canal: si se acaban los canales, se cortan
 ///        primero los de menor prioridad (la muerte usa SFX_PRIORITY_HIGH).
+/// @param {Real} [_gain] Volumen relativo (1 = normal). P. ej. la TV del lobby suena más bajo.
 /// @returns {Id.Sound} Instancia del sonido, o -1 si no sonó nada.
-function audio_play_sfx(_snd, _pitch_var = 0.05, _priority = SFX_PRIORITY_NORMAL) {
+function audio_play_sfx(_snd, _pitch_var = 0.05, _priority = SFX_PRIORITY_NORMAL, _gain = 1) {
     if (_snd == undefined) return -1;
     if (is_array(_snd)) _snd = _snd[irandom(array_length(_snd) - 1)];
 
@@ -46,8 +47,8 @@ function audio_play_sfx(_snd, _pitch_var = 0.05, _priority = SFX_PRIORITY_NORMAL
         array_delete(_voices, 0, 1);
     }
 
-    var _gain = global.settings.sfx_volume * random_range(1 - SFX_GAIN_VAR, 1);
-    var _inst = audio_play_sound(_snd, _priority, false, _gain, 0,
+    var _vol  = global.settings.sfx_volume * _gain * random_range(1 - SFX_GAIN_VAR, 1);
+    var _inst = audio_play_sound(_snd, _priority, false, _vol, 0,
                                  1 + random_range(-_pitch_var, _pitch_var));
     array_push(_voices, _inst);
     global.sfx_voices[$ _key] = _voices;

@@ -18,15 +18,16 @@ void main()
         return;
     }
 
-    // Aberración de color: rojo y azul un poco corridos a los costados.
-    float off = u_strength * 0.75 / u_res.x;
+    // Aberración de color: rojo y azul apenas corridos a los costados (poca: corre las letras).
+    float off = u_strength * 0.4 / u_res.x;
     vec3 col = vec3(texture2D(gm_BaseTexture, uv + vec2(off, 0.0)).r,
                     texture2D(gm_BaseTexture, uv).g,
                     texture2D(gm_BaseTexture, uv - vec2(off, 0.0)).b);
 
-    // Líneas de barrido: una por fila de la imagen original.
-    float scan = 0.5 + 0.5 * sin(uv.y * u_res.y * 6.2831853);
-    col *= mix(1.0, 0.78 + 0.22 * scan, u_strength);
+    // Líneas de barrido sobre los píxeles REALES de la pantalla (una oscura cada 3): siempre parejas,
+    // se vea la TV chica o grande. (Por fila de la imagen original, al achicarla, hacían "muaré".)
+    float scan = step(2.0, mod(gl_FragCoord.y, 3.0));
+    col *= 1.0 - u_strength * 0.18 * scan;
 
     // Viñeta (bordes más oscuros) y parpadeo muy leve.
     col *= 1.0 - u_strength * 0.30 * dot(c, c);
