@@ -1,6 +1,6 @@
 // --- obj_player → Step Event ---
 
-if (state == PLAYER_STATE.DEAD) exit;
+if (state == PLAYER_STATE.DEAD) { dead_frames++; exit; }
 if (variable_struct_exists(global.match, "state") && global.match.state == MATCH_STATE.COUNTDOWN) exit;
 
 if (ragdoll_cooldown > 0) ragdoll_cooldown--;
@@ -12,9 +12,15 @@ if (state == PLAYER_STATE.RAGDOLL) {
     exit;
 }
 if (using != noone) {
-    // Usando una PC: los controles manejan su menú y el cuerpo se queda quieto (la gravedad sigue).
+    // Usando algo: los controles manejan su menú y el cuerpo se queda quieto (la gravedad sigue).
     interact_handle_input(using, _in);
     _in = input_empty();
+    if (state == PLAYER_STATE.SEATED) {
+        // Sentado: pegado al asiento, sin físicas. (interact_handle_input pudo levantarlo.)
+        player_seat_update();
+        player_update_animation();
+        exit;
+    }
 }
 if (_in.ragdoll_pressed && player_ragdoll_can_enter()) {
     player_ragdoll_enter();

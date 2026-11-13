@@ -10,6 +10,8 @@ state = PLAYER_STATE.IDLE;
 held_item = noone;
 using = noone;   // objeto que está usando (PC del host, ropero...); mientras tanto no se mueve
 menu_cursor = menu_cursor_create();   // su cursor en el menú del objeto que usa (scr_menu_options)
+seat        = -1;    // asiento que ocupa en el objeto que usa (sofá); -1 = no está sentado
+dead_frames = 0;     // frames que lleva muerto (en el lobby vuelve por el tubo)
 tilemap = layer_tilemap_get_id("layer_collision");
 aim_up = false;
 hp = PLAYER_MAX_HP;

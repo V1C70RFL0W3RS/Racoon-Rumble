@@ -16,6 +16,13 @@ enum MATCH_STATE {
     // idéntico salvo por eso.
 }
 
+/// @desc Empieza la partida desde el lobby, con los ajustes que eligió el host en su PC.
+function match_start_from_lobby() {
+    var _s = global.match.lobby_settings;
+    match_settings_init(_s.score_to_win, _s.rounds_per_block, match_scan_maps());
+    match_start();
+}
+
 /// @desc Empieza (o reinicia) la partida: primer mapa, con cuenta regresiva.
 function match_start() {
     global.match.is_tiebreak = false;

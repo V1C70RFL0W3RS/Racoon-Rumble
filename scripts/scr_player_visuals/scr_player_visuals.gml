@@ -4,7 +4,8 @@ function player_get_sprite(_state) {
         case PLAYER_STATE.RUN:    return spr_player_run;
         case PLAYER_STATE.JUMP:
         case PLAYER_STATE.FALL:   return spr_player_jump;
-        case PLAYER_STATE.CROUCH: return spr_player_crouch;
+        case PLAYER_STATE.CROUCH:
+        case PLAYER_STATE.SEATED: return spr_player_crouch;   // PLACEHOLDER: sin sprite de sentado todavía
         case PLAYER_STATE.SLIDE:  return spr_player_slide;
         // IDLE, HURT y DEAD: la pose quieta es el frame 0 de spr_player_run.
         default:                  return spr_player_run;

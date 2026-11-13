@@ -2,10 +2,14 @@
 var _new = lobby_scan_join();
 for (var i = 0; i < array_length(_new); i++) lobby_tube_enqueue(_new[i]);
 
-// TEMPORAL (hasta el sofá de la Parte 6.3): ENTER empieza la partida.
-if (keyboard_check_pressed(vk_enter)) {
-    // Los ajustes salen de la PC del host (global.match.lobby_settings).
-    var _s = global.match.lobby_settings;
-    match_settings_init(_s.score_to_win, _s.rounds_per_block, match_scan_maps());
-    match_start();
+lobby_respawn_dead();   // quien muere en el lobby vuelve por el tubo
+
+// Todos sentados en el sofá (mínimo LOBBY_MIN_PLAYERS): cuenta regresiva y empieza. Si alguien se
+// levanta, la cuenta vuelve a empezar.
+if (lobby_everyone_seated()) {
+    if (--start_timer <= 0) match_start_from_lobby();
+} else {
+    start_timer = LOBBY_START_FRAMES;
 }
+
+if (DEBUG_TOOLS && keyboard_check_pressed(vk_enter)) match_start_from_lobby();   // atajo para probar solo

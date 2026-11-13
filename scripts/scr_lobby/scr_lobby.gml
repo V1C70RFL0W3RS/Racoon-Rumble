@@ -94,6 +94,31 @@ function lobby_join_push(_list, _device_type, _device_index) {
 }
 
 // =============================================================================
+// SOFÁ Y ARRANQUE
+// =============================================================================
+
+/// @desc ¿Están TODOS los jugadores unidos sentados, y son al menos LOBBY_MIN_PLAYERS? (Los que
+///       todavía no salieron del tubo no tienen instancia: no cuentan como sentados.)
+function lobby_everyone_seated() {
+    var _n = array_length(global.match.players_joined);
+    if (_n < LOBBY_MIN_PLAYERS) return false;
+    var _seated = 0;
+    with (obj_player) if (state == PLAYER_STATE.SEATED) _seated++;
+    return _seated >= _n;
+}
+
+/// @desc En el lobby no se queda nadie muerto: a los LOBBY_RESPAWN_FRAMES vuelve a entrar por el
+///       tubo (si no, nunca podría sentarse y la partida no arrancaría).
+function lobby_respawn_dead() {
+    with (obj_player) {
+        if (state != PLAYER_STATE.DEAD || dead_frames < LOBBY_RESPAWN_FRAMES) continue;
+        var _index = player_index;
+        instance_destroy();
+        lobby_tube_enqueue(_index);
+    }
+}
+
+// =============================================================================
 // LLEGADA POR EL TUBO (obj_lobby_tube)
 // DECISIÓN: es el ÚNICO camino para aparecer en el lobby: los que se unieron en el menú y los que
 // se unen ya en el lobby salen igual, de a uno, escupidos en ragdoll (Fase 5). Sin tubo en la

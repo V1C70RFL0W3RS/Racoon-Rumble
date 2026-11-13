@@ -11,7 +11,7 @@
 // =============================================================================
 #macro MAX_PLAYERS 8
 #macro PLAYER_MAX_HP 1                  // 1 = un golpe mata (pilar de diseño)
-enum PLAYER_STATE { IDLE, RUN, JUMP, FALL, CROUCH, SLIDE, HURT, DEAD, RAGDOLL }
+enum PLAYER_STATE { IDLE, RUN, JUMP, FALL, CROUCH, SLIDE, HURT, DEAD, RAGDOLL, SEATED }
 
 // --- Movimiento horizontal (Duck Game, biblia 4.3 y 4.3.1) ---
 #macro PLAYER_MOVE_SPEED  3.1
@@ -314,6 +314,14 @@ enum HIT_ZONE { HEAD, BODY, TOP }
 #macro MENU_BG_ALPHA      0.85
 #macro MENU_CTX_USER      -100   // contexto de opción = el player_index de quien usa el menú (ropero)
 #macro INTERACT_MENU_DY   -34    // el menú de cada usuario se dibuja con su borde de abajo aquí (px sobre sus pies)
+#macro SEAT_GETUP_HOP     -3     // saltito al levantarse de un asiento
+// --- Sofá (obj_sofa) y arranque de la partida ---
+#macro SOFA_PART_W         16     // ancho de cada pieza de spr_sofa (brazo, asiento, brazo)
+#macro SOFA_SEAT_DY       -9      // los pies del jugador sentado, respecto de la base del sofá
+#macro LOBBY_MIN_PLAYERS   2      // mínimo de jugadores sentados para empezar
+#macro LOBBY_START_FRAMES  180    // cuenta regresiva con todos sentados (3 s)
+#macro LOBBY_DIM_ALPHA     0.6    // cuánto se oscurece la sala al final de la cuenta
+#macro LOBBY_RESPAWN_FRAMES 120   // muerto en el lobby: vuelve por el tubo a los 2 s
 
 // =============================================================================
 // CÁMARA

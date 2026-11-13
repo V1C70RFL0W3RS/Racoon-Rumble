@@ -9,4 +9,10 @@ use_slot  = INTERACT_ANYONE;  // quién puede usarlo: INTERACT_ANYONE, INTERACT_
 menu       = [];
 menu_title = "";
 
+// Asientos: si tiene, quien lo usa queda SENTADO en uno (pies en [dx, dy] respecto del objeto) y
+// el alcance se mide a cada asiento libre. Vacío = el usuario se queda donde está (PC, ropero).
+seats       = [];
+seat_facing = 1;   // hacia dónde mira quien se sienta
+use_hint    = "Agarrar: usar";
+
 image_speed = 0;   // frame 0 = libre, frame 1 = en uso (lo cambian interact_begin/end)
