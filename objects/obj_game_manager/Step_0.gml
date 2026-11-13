@@ -1,3 +1,4 @@
+tv_update();   // el canal TCTV sigue "al aire" (animaciones y zócalo), se esté mirando o no
 // La capa GUI (texto, botones) se dibuja al tamaño REAL de la pantalla, no a los
 // 320x180 del mundo, así el texto sale nítido en cualquier ventana o en fullscreen.
 // Se revisa cada Step porque el tamaño puede cambiar en cualquier momento

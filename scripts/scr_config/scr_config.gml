@@ -324,6 +324,33 @@ enum HIT_ZONE { HEAD, BODY, TOP }
 #macro LOBBY_RESPAWN_FRAMES 120   // muerto en el lobby: vuelve por el tubo a los 2 s
 
 // =============================================================================
+// TV — canal TCTV (scr_tv, obj_tv, sh_crt)
+// =============================================================================
+#macro TV_W              320     // imagen del canal (igual que la vista base: se ve nítida a pantalla completa)
+#macro TV_H              180
+#macro TV_CRT_STRENGTH   0.8     // efecto de televisor viejo (0 = apagado)
+#macro TV_TEXT_SMALL     (1/3)   // fnt_title (24 px, grilla de 8) a 1/3 = 8 px nítidos
+#macro TV_TEXT_BIG       (2/3)   // 16 px
+#macro TV_TICKER_SCALE   (1/3)
+#macro TV_TICKER_H       12      // alto del zócalo de noticias
+#macro TV_TICKER_LABEL_W 70      // ancho de la etiqueta "NOTICIAS"
+#macro TV_TICKER_SPEED   0.6     // px por frame que avanza el zócalo
+#macro TV_TICKER_GAP     0       // px de espera entre una noticia y la siguiente
+#macro TV_COL_BRAND      make_colour_rgb(222, 92, 40)    // naranja del canal
+#macro TV_COL_TICKER     make_colour_rgb(250, 206, 60)   // amarillo del zócalo
+#macro TV_COL_GOLD       make_colour_rgb(240, 196, 70)
+#macro TV_COL_SKY_TOP    make_colour_rgb(10, 12, 34)
+#macro TV_COL_SKY_BOTTOM make_colour_rgb(40, 34, 80)
+#macro TV_COL_STAND      make_colour_rgb(30, 26, 40)
+#macro TV_COL_CROWD_A    make_colour_rgb(90, 84, 110)
+#macro TV_COL_CROWD_B    make_colour_rgb(64, 60, 84)
+// TV del lobby (obj_tv): pantalla dentro del sprite spr_tv (px respecto de su esquina de arriba a la izquierda)
+#macro TV_SET_SCREEN_X   8
+#macro TV_SET_SCREEN_Y   8
+#macro TV_SET_SCREEN_W   96
+#macro TV_SET_SCREEN_H   54
+
+// =============================================================================
 // CÁMARA
 // =============================================================================
 // --- Vista base (todo valor de física y arte se piensa para esta escala; ADR-002) ---

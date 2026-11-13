@@ -5,6 +5,8 @@ hats_init();          // catálogo de gorros (ver scr_hats)
 fx_init();            // tipos de partículas (humo, pelo, etc.)
 weapon_data_init();
 spawn_items_init();   // DESPUÉS de armas y gorros: el catálogo de los spawners los lee
+tv_data_init();       // textos del canal TCTV
+tv_init();            // el canal (scr_tv): después de sus textos
 ammo_data_init();
 player_shoulder_table_init();
 player_equip_table_init();  // dónde va cada ranura de equipo en cada pose (scr_player_visuals)

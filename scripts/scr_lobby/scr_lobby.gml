@@ -101,10 +101,27 @@ function lobby_join_push(_list, _device_type, _device_index) {
 ///       todavía no salieron del tubo no tienen instancia: no cuentan como sentados.)
 function lobby_everyone_seated() {
     var _n = array_length(global.match.players_joined);
-    if (_n < LOBBY_MIN_PLAYERS) return false;
+    return _n >= LOBBY_MIN_PLAYERS && lobby_count_seated() >= _n;
+}
+
+/// @desc Cuántos jugadores están sentados ahora.
+function lobby_count_seated() {
     var _seated = 0;
     with (obj_player) if (state == PLAYER_STATE.SEATED) _seated++;
-    return _seated >= _n;
+    return _seated;
+}
+
+/// @desc Lo que la TV del lobby muestra (tv_program_lobby_wait): cuántos hay, cuántos sentados y
+///       la cuenta regresiva en segundos (-1 = no está contando).
+function lobby_tv_info() {
+    var _c  = instance_find(obj_lobby_controller, 0);
+    var _cd = (_c != noone && _c.start_timer < LOBBY_START_FRAMES) ? ceil(_c.start_timer / room_speed) : -1;
+    return {
+        joined:      array_length(global.match.players_joined),
+        max_players: lobby_get_max_players(),
+        seated:      lobby_count_seated(),
+        countdown:   _cd
+    };
 }
 
 /// @desc En el lobby no se queda nadie muerto: a los LOBBY_RESPAWN_FRAMES vuelve a entrar por el
