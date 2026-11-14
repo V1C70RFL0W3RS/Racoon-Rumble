@@ -17,8 +17,12 @@ function tv_init() {
         ticker_x: TV_W,   // posición del texto del zócalo
         ticker_i: 0,      // noticia que está pasando
         last_render: -1,  // frame en que se dibujó por última vez (una vez por frame, aunque haya varias TV)
-        chatter_bag: []   // charlas del lobby que quedan sin usar (bag shuffle: no se repiten hasta agotarlas)
+        chatter_bag: [],  // charlas del lobby que quedan sin usar (bag shuffle: no se repiten hasta agotarlas)
+        text_unit: 1      // escala de fnt_title para letras de TV_TEXT_PX (abajo)
     };
+    // Se mide la fuente de verdad: "M" en Press Start 2P mide su tamaño en px (24 pt = 32 px).
+    draw_set_font(fnt_title);
+    global.tv.text_unit = TV_TEXT_PX / string_width("M");
 }
 
 /// @desc Avanza el tiempo del canal. Llamar una vez por Step (obj_game_manager).
@@ -53,7 +57,7 @@ function tv_render(_program, _info) {
     surface_set_target(_s);
     draw_clear(c_black);
     _program(_info);
-    tv_draw_overlays();
+    if (_program != show_runner_draw || !show_runner_hides_overlays(_info)) tv_draw_overlays();
     surface_reset_target();
     return _s;
 }
@@ -89,8 +93,9 @@ function tv_draw_overlays() {
     draw_set_alpha(1);
     tv_text(21, 6, "TC15", TV_TEXT_SMALL, c_white, fa_center);
 
-    // EN VIVO arriba a la derecha, con el punto rojo que parpadea.
-    var _lx = TV_W - 46;
+    // EN VIVO arriba a la derecha, con el punto rojo que parpadea. El lugar sale del ancho del texto
+    // (con un número fijo no entraba: "EN VIVO" mide 56 px y se cortaba en el borde de la imagen).
+    var _lx = TV_W - 6 - 9 - tv_text_width("EN VIVO", TV_TEXT_SMALL);
     draw_set_alpha(0.75);
     draw_rectangle_colour(_lx - 2, 4, TV_W - 4, 15, c_black, c_black, c_black, c_black, false);
     draw_set_alpha(1);
@@ -103,7 +108,13 @@ function tv_draw_overlays() {
     // El texto se dibuja primero y la etiqueta encima: tapa lo que pasa por detrás de ella.
     tv_text(global.tv.ticker_x, _y0 + 2, tv_news_get(global.tv.ticker_i), TV_TICKER_SCALE, c_white, fa_left);
     draw_rectangle_colour(0, _y0, TV_TICKER_LABEL_W - 2, TV_H, TV_COL_TICKER, TV_COL_TICKER, TV_COL_TICKER, TV_COL_TICKER, false);
-    tv_text(TV_TICKER_LABEL_W / 2 - 1, _y0 + 3, "NOTICIAS", TV_TEXT_SMALL, c_black, fa_center);
+    // Etiqueta en negro SIN sombra (la sombra negra sobre amarillo la ensuciaba), centrada en su recuadro.
+    draw_set_font(fnt_title);
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_top);
+    draw_text_transformed_colour((TV_TICKER_LABEL_W - 2) / 2, _y0 + (TV_TICKER_H - TV_TEXT_PX) / 2, "NOTICIAS",
+                                 TV_TEXT_SMALL, TV_TEXT_SMALL, 0, c_black, c_black, c_black, c_black, 1);
+    draw_set_halign(fa_left);
 }
 
 // =============================================================================
@@ -146,12 +157,9 @@ function tv_news_get(_i) {
 // PROGRAMAS (lo que se emite). Cada uno: function(info), dibuja en 0..TV_W x 0..TV_H.
 // =============================================================================
 
-/// @desc Placa de espera del torneo, en la TV del lobby. info = { joined, max_players, seated, countdown }
-///       (countdown en segundos, -1 = no está contando).
-function tv_program_lobby_wait(_info) {
-    var _f = global.tv.frame;
-
-    // Cielo nocturno en franjas (degradé "pixelado") y un estadio recortado abajo.
+/// @desc Fondo del estadio: cielo de noche, reflectores que barren y el público en las gradas.
+function tv_draw_stadium(_f) {
+    // Cielo nocturno en franjas (degradé "pixelado").
     for (var _i = 0; _i < 6; _i++) {
         var _c = merge_colour(TV_COL_SKY_TOP, TV_COL_SKY_BOTTOM, _i / 5);
         draw_rectangle_colour(0, _i * 26, TV_W, _i * 26 + 26, _c, _c, _c, _c, false);
@@ -166,7 +174,7 @@ function tv_program_lobby_wait(_info) {
                              _bx + lengthdir_x(220, _a + 6), 150 + lengthdir_y(220, _a + 6), _c2, c_black, c_black, false);
     }
     gpu_set_blendmode(bm_normal);
-    // Gradas del estadio: escalones y cabecitas del público que saltan.
+    // Gradas: escalones y cabecitas del público que saltan.
     draw_rectangle_colour(0, 132, TV_W, TV_H, TV_COL_STAND, TV_COL_STAND, TV_COL_STAND, TV_COL_STAND, false);
     for (var _x = 4; _x < TV_W; _x += 8) {
         var _jump = ((_x * 7 + _f div 6) mod 9 == 0) ? 2 : 0;
@@ -174,6 +182,79 @@ function tv_program_lobby_wait(_info) {
         draw_circle_colour(_x, 136 - _jump, 3, _hc, _hc, false);
         draw_circle_colour(_x + 4, 146 - ((_jump > 0) ? 0 : 1), 3, _hc, _hc, false);
     }
+}
+
+/// @desc Cortina del canal (al empezar un show): "TCTV presenta", el XV que crece y un destello.
+///       Recibe el runner (usa t = frames dentro del beat).
+function tv_program_sting(_r) {
+    var _t = _r.t;
+    var _p = min(1, _t / (SHOW_STING_FRAMES * 0.6));
+    draw_clear(c_black);
+    // Rayos del logo girando atrás.
+    gpu_set_blendmode(bm_add);
+    for (var _k = 0; _k < 12; _k++) {
+        var _a = _k * 30 + _t * 0.8;
+        draw_triangle_colour(TV_W / 2, TV_H / 2 - 6, TV_W / 2 + lengthdir_x(260, _a - 6), TV_H / 2 - 6 + lengthdir_y(260, _a - 6),
+                             TV_W / 2 + lengthdir_x(260, _a + 6), TV_H / 2 - 6 + lengthdir_y(260, _a + 6),
+                             make_colour_rgb(70, 30, 10), c_black, c_black, false);
+    }
+    gpu_set_blendmode(bm_normal);
+    tv_text(TV_W / 2, 20, "TCTV PRESENTA", TV_TEXT_SMALL, c_ltgray, fa_center);
+    var _s = TV_TEXT_BIG * (0.5 + 2.5 * (1 - power(1 - _p, 3)));   // el XV crece con rebote suave
+    tv_text(TV_W / 2, TV_H / 2 - 20 - 8 * _s, "XV", _s, TV_COL_GOLD, fa_center);
+    if (_p >= 1) {
+        tv_text(TV_W / 2, TV_H / 2 + 22, "GRAN TORNEO RUMBLE", TV_TEXT_SMALL, c_white, fa_center);
+        tv_text(TV_W / 2, TV_H / 2 + 34, "TRASH CITY", TV_TEXT_SMALL, TV_COL_GOLD, fa_center);
+    }
+    // Destello blanco cuando el logo termina de crecer.
+    var _flash = 1 - abs(_t - SHOW_STING_FRAMES * 0.6) / 8;
+    if (_flash > 0) {
+        draw_set_alpha(_flash);
+        draw_rectangle_colour(0, 0, TV_W, TV_H, c_white, c_white, c_white, c_white, false);
+        draw_set_alpha(1);
+    }
+}
+
+/// @desc Estática de cambio de canal (entre escenas o al terminar un show).
+function tv_program_static(_r) {
+    draw_clear(c_black);
+    // Bloques de 8x3 (no de a píxel): 2400 rectángulos por frame, liviano también en celular.
+    for (var _y = 0; _y < TV_H; _y += 3) {
+        for (var _x = 0; _x < TV_W; _x += 8) {
+            var _v = irandom(255);
+            var _c = make_colour_rgb(_v, _v, _v);
+            draw_rectangle_colour(_x, _y, _x + 7, _y + 2, _c, _c, _c, _c, false);
+        }
+    }
+}
+
+/// @desc La tele se APAGA, como un televisor de tubo: la imagen (un brillo blanco) se aplasta en una
+///       línea horizontal, la línea se encoge hasta un punto y el punto se apaga. Recibe el runner.
+function tv_program_power_off(_r) {
+    draw_clear(c_black);
+    var _p = min(1, _r.t / SHOW_POWER_OFF_FRAMES);
+    var _cx = TV_W / 2;
+    var _cy = TV_H / 2;
+    if (_p < 0.45) {                                    // se aplasta en una línea
+        var _q = power(_p / 0.45, 2);
+        var _h = lerp(TV_H, 2, _q) / 2;
+        var _c = merge_colour(c_ltgray, c_white, _q);
+        draw_rectangle_colour(0, _cy - _h, TV_W, _cy + _h, _c, _c, _c, _c, false);
+    } else if (_p < 0.8) {                              // la línea se encoge a un punto
+        var _w = lerp(TV_W, 4, (_p - 0.45) / 0.35) / 2;
+        draw_rectangle_colour(_cx - _w, _cy - 1, _cx + _w, _cy + 1, c_white, c_white, c_white, c_white, false);
+    } else {                                            // el punto se apaga
+        draw_set_alpha(1 - (_p - 0.8) / 0.2);
+        draw_circle_colour(_cx, _cy, 2, c_white, c_white, false);
+        draw_set_alpha(1);
+    }
+}
+
+/// @desc Placa de espera del torneo, en la TV del lobby. info = { joined, max_players, seated, countdown }
+///       (countdown en segundos, -1 = no está contando).
+function tv_program_lobby_wait(_info) {
+    var _f = global.tv.frame;
+    tv_draw_stadium(_f);
 
     // Títulos.
     tv_text(TV_W / 2, 28, "XV GRAN TORNEO", TV_TEXT_SMALL, TV_COL_GOLD, fa_center);

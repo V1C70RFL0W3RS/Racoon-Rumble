@@ -1,0 +1,32 @@
+// SKIP: cada jugador levanta su cartel con SALTAR. DECISIÓN: no se puede bajar (no hay "me arrepiento");
+// volver a presionar lo AGITA, para apurar a los demás. Con TODOS levantados se salta TODO el programa
+// (va a su cierre: estática y la tele que se apaga). Los carteles quedan arriba hasta el final.
+var _n = array_length(global.match.players_joined);
+var _votes = 0;
+for (var i = 0; i < _n; i++) {
+    if (get_player_input(i).jump_pressed) {
+        if (!skip_votes[i]) skip_votes[i] = true;
+        else hand_shake[i] = SKIP_SHAKE_FRAMES;
+    }
+    if (hand_shake[i] > 0) hand_shake[i]--;
+    if (skip_votes[i]) _votes++;
+    hand_pos[i] = approach(hand_pos[i], skip_votes[i] ? 1 : 0, SKIP_HAND_SPEED);
+}
+if (_n > 0 && _votes >= _n && runner.i < runner.skip_to) {
+    show_runner_skip(runner);
+    audio_play_sfx(snd_pickup, 0.05, SFX_PRIORITY_HIGH);   // PLACEHOLDER: snd_skip_slap
+}
+
+show_runner_step(runner);
+
+// En el cierre (estática y la tele que se apaga, con o sin SKIP) la música se desvanece.
+if (!music_fading && runner.i >= runner.skip_to) {
+    music_fading = true;
+    audio_sound_gain(music, 0, SHOW_MUSIC_FADE_MS);
+}
+
+if (runner.done) {
+    var _finish = on_finish;
+    instance_destroy();   // Clean Up corta la música
+    _finish();
+}

@@ -9,5 +9,7 @@ function settings_init() {
     global.settings = {
         show_ammo_pips: true,   // accesibilidad: puntitos de munición sobre el jugador
         sfx_volume:     1,      // volumen de los efectos de sonido (0 a 1)
+        music_volume:   0.8,    // volumen de la música (0 a 1), p. ej. la cortina del noticiero
+        display_mode:   DISPLAY_MODE.WINDOW,   // PC: ventana / sin bordes / pantalla completa (scr_window)
     };
 }

@@ -1,10 +1,20 @@
-var _counting = (start_timer < LOBBY_START_FRAMES);
+if (phase == LOBBY_PHASE.SHOW) exit;   // el show ocupa la pantalla
 
-// La sala se va oscureciendo durante la cuenta (como cuando se apagan las luces para ver la tele).
-if (_counting) {
-    draw_set_alpha(LOBBY_DIM_ALPHA * (1 - start_timer / LOBBY_START_FRAMES));
+// La sala se oscurece durante la cuenta (como cuando se apagan las luces para ver la tele) y se
+// vuelve a aclarar mientras la cámara se acerca a la TV (que brilla).
+var _dim = 0;
+if (phase == LOBBY_PHASE.ZOOM) {
+    _dim = LOBBY_DIM_ALPHA * (1 - camera_zoom_progress());
+} else if (start_timer < LOBBY_START_FRAMES) {
+    _dim = LOBBY_DIM_ALPHA * (1 - start_timer / LOBBY_START_FRAMES);
+}
+if (_dim > 0) {
+    draw_set_alpha(_dim);
     draw_rectangle_colour(0, 0, display_get_gui_width(), display_get_gui_height(), c_black, c_black, c_black, c_black, false);
     draw_set_alpha(1);
+}
+if (phase == LOBBY_PHASE.ZOOM) exit;
+if (start_timer < LOBBY_START_FRAMES) {
     ui_draw_title("¡Empieza en " + string(ceil(start_timer / room_speed)) + "!", 0.3);
     exit;
 }

@@ -1,15 +1,30 @@
-// Unirse ya estando en el lobby: el jugador nuevo llega por el tubo, como todos.
-var _new = lobby_scan_join();
-for (var i = 0; i < array_length(_new); i++) lobby_tube_enqueue(_new[i]);
+switch (phase) {
+    case LOBBY_PHASE.WAIT:
+        // Unirse ya estando en el lobby: el jugador nuevo llega por el tubo, como todos.
+        var _new = lobby_scan_join();
+        for (var i = 0; i < array_length(_new); i++) lobby_tube_enqueue(_new[i]);
 
-lobby_respawn_dead();   // quien muere en el lobby vuelve por el tubo
+        lobby_respawn_dead();   // quien muere en el lobby vuelve por el tubo
 
-// Todos sentados en el sofá (mínimo LOBBY_MIN_PLAYERS): cuenta regresiva y empieza. Si alguien se
-// levanta, la cuenta vuelve a empezar.
-if (lobby_everyone_seated()) {
-    if (--start_timer <= 0) match_start_from_lobby();
-} else {
-    start_timer = LOBBY_START_FRAMES;
+        // Todos sentados en el sofá (mínimo LOBBY_MIN_PLAYERS): cuenta regresiva y empieza el show.
+        // Si alguien se levanta, la cuenta vuelve a empezar.
+        if (lobby_everyone_seated()) {
+            if (--start_timer <= 0) lobby_begin_intro();
+        } else {
+            start_timer = LOBBY_START_FRAMES;
+        }
+        if (DEBUG_TOOLS && keyboard_check_pressed(vk_enter)) match_start_from_lobby();   // atajo para probar solo
+        break;
+
+    case LOBBY_PHASE.ZOOM:
+        // La cámara se acerca a la TV; cuando su pantalla llena la vista, el show pasa a pantalla completa.
+        if (camera_zoom_done()) {
+            phase = LOBBY_PHASE.SHOW;
+            instance_create_layer(0, 0, "layer_ui", obj_show_director,
+                                  { runner: intro, on_finish: match_start_from_lobby });
+        }
+        break;
+
+    case LOBBY_PHASE.SHOW:
+        break;   // lo maneja obj_show_director; al terminar empieza la partida
 }
-
-if (DEBUG_TOOLS && keyboard_check_pressed(vk_enter)) match_start_from_lobby();   // atajo para probar solo

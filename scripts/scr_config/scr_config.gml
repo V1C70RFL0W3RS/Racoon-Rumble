@@ -1,4 +1,4 @@
-/// @description Constantes globales del juego. Único lugar donde viven los "números mágicos".
+ /// @description Constantes globales del juego. Único lugar donde viven los "números mágicos".
 /// Organizado por sistema. Al agregar una macro, ponla en su sección (no al final del archivo).
 
 // Activa los afinadores y la depuración temporal (hombro, cadáver). Poner en false para publicar.
@@ -274,7 +274,7 @@ enum HIT_ZONE { HEAD, BODY, TOP }
 // PARTIDA (rondas, lobby, intermission)
 // =============================================================================
 #macro LOBBY_JOIN_KEY            vk_space
-#macro MATCH_COUNTDOWN_SECONDS   5
+#macro MATCH_COUNTDOWN_SECONDS   3
 #macro MATCH_ROUND_END_FRAMES    150    // pausa tras terminar la ronda (2.5 s a 60 FPS)
 #macro MATCH_INTERMISSION_FRAMES 300    // 5 s a 60 FPS, mostrando puntajes
 #macro MAP_NAME_PREFIX           "rm_map_" // toda room con este prefijo entra al pool de mapas
@@ -322,6 +322,8 @@ enum HIT_ZONE { HEAD, BODY, TOP }
 #macro LOBBY_START_FRAMES  180    // cuenta regresiva con todos sentados (3 s)
 #macro LOBBY_DIM_ALPHA     0.6    // cuánto se oscurece la sala al final de la cuenta
 #macro LOBBY_RESPAWN_FRAMES 120   // muerto en el lobby: vuelve por el tubo a los 2 s
+#macro LOBBY_ZOOM_FRAMES   75     // la cámara tarda esto en "meterse" en la TV
+enum LOBBY_PHASE { WAIT, ZOOM, SHOW }
 
 // =============================================================================
 // TV — canal TCTV (scr_tv, obj_tv, sh_crt)
@@ -329,11 +331,14 @@ enum HIT_ZONE { HEAD, BODY, TOP }
 #macro TV_W              320     // imagen del canal (igual que la vista base: se ve nítida a pantalla completa)
 #macro TV_H              180
 #macro TV_CRT_STRENGTH   0.8     // efecto de televisor viejo (0 = apagado)
-#macro TV_TEXT_SMALL     (1/3)   // fnt_title (24 px, grilla de 8) a 1/3 = 8 px nítidos
-#macro TV_TEXT_BIG       (2/3)   // 16 px
-#macro TV_TICKER_SCALE   (1/3)
+// Letras de la TV: 8 px y 16 px EXACTOS. fnt_title está a 24 PUNTOS = 32 px (no 24): la escala se
+// calcula midiendo la fuente al arrancar (tv_init), así queda nítida aunque se cambie el tamaño.
+#macro TV_TEXT_PX        8       // alto de la letra chica en la TV (Press Start 2P: grilla de 8)
+#macro TV_TEXT_SMALL     (global.tv.text_unit)       // escala para 8 px
+#macro TV_TEXT_BIG       (global.tv.text_unit * 2)   // 16 px
+#macro TV_TICKER_SCALE   (global.tv.text_unit)
 #macro TV_TICKER_H       12      // alto del zócalo de noticias
-#macro TV_TICKER_LABEL_W 70      // ancho de la etiqueta "NOTICIAS"
+#macro TV_TICKER_LABEL_W 74      // ancho de la etiqueta "NOTICIAS" (64 px de texto + margen)
 #macro TV_TICKER_SPEED   0.6     // px por frame que avanza el zócalo
 #macro TV_TICKER_GAP     0       // px de espera entre una noticia y la siguiente
 #macro TV_COL_BRAND      make_colour_rgb(222, 92, 40)    // naranja del canal
@@ -354,11 +359,30 @@ enum HIT_ZONE { HEAD, BODY, TOP }
 #macro SHOW_MOUTH_FRAMES    4      // frames por posición de la boca al hablar
 #macro SHOW_BLINK_EVERY     180    // cada cuánto parpadea un presentador que no habla
 #macro SHOW_BLINK_FRAMES    8
-#macro SHOW_HOSTS_Y         124    // base de los bustos (detrás del escritorio)
-#macro SHOW_DIALOG_Y        140    // borde de arriba de la caja de diálogo
+#macro SHOW_HOSTS_Y         118    // base de los bustos: el escritorio (y 112) tapa solo la parte de abajo y se ve la ropa
+#macro SHOW_DIALOG_Y        130    // borde de arriba de la caja de diálogo (3 líneas de texto hasta el zócalo)
 #macro SHOW_LINE_H          10     // alto de cada línea de texto
 #macro SHOW_LOBBY_CARD_FRAMES 480  // en la TV del lobby, la placa del torneo dura 8 s entre charlas
 #macro SHOW_LOBBY_GAIN      0.35   // volumen de las voces en la TV del lobby
+#macro SHOW_STING_FRAMES    150    // cortina del canal al empezar un show (2,5 s)
+#macro SHOW_STATIC_FRAMES   20     // estática del cierre (antes de que se apague la tele)
+#macro SHOW_POWER_OFF_FRAMES 36    // la tele se apaga (línea → punto)
+#macro SHOW_CUT_FRAMES      6      // "corte de cámara" entre escenas: un golpe de estática
+#macro SCREEN_FADE_SPEED    0.04   // fundido desde negro (≈ 25 frames)
+#macro SHOW_MUSIC_GAIN      0.5    // la cortina va bajita: las voces tienen que entenderse
+#macro SHOW_MUSIC_FADE_MS   700    // la música se desvanece en el cierre del show
+#macro SHOW_STAGE_SCALE     2      // el presentador en el escenario del estadio, al doble
+#macro SHOW_CARD_SCALE      3      // el mapache en su tarjeta de competidor
+#macro SHOW_CARD_SLIDE_FRAMES 20   // la tarjeta entra deslizándose
+#macro SKIP_HAND_SPEED      0.12   // qué tan rápido sale/entra la manito con el cartel
+#macro SKIP_HAND_TOP        0.12   // altura de la primera manito (fracción de la pantalla)
+#macro SKIP_HAND_GAP        30     // separación vertical entre manitos del mismo lado (px del arte)
+#macro SKIP_SHAKE_FRAMES    24     // con el cartel arriba, cada toque más lo agita esto
+#macro SKIP_SHAKE_SPEED     40     // grados de "onda" por frame (qué tan rápido saluda)
+#macro SKIP_WAVE_ANGLE      22     // grados que gira la mano con el cartel al saludar (de lado a lado)
+#macro SKIP_ARM_X           2      // hombro del brazo (spr_player_arm) dentro de spr_skip_hand, lado izquierdo
+#macro SKIP_ARM_Y           19     // altura de la muñeca (y del hombro) dentro de spr_skip_hand
+#macro SKIP_GRIP_X          (SKIP_ARM_X + PLAYER_ARM_LENGTH)   // muñeca = donde la mano agarra el palo
 #macro SHOW_COL_WALL_TOP    make_colour_rgb(46, 30, 70)
 #macro SHOW_COL_WALL        make_colour_rgb(24, 18, 44)
 #macro SHOW_COL_WALL_LINE   make_colour_rgb(58, 40, 86)
@@ -392,6 +416,7 @@ enum HIT_ZONE { HEAD, BODY, TOP }
 // --- Movimiento ---
 #macro CAMERA_POS_LERP       0.05    // biblia: 0.05 para posición y tamaño
 #macro CAMERA_ZOOM_LERP      0.05
+#macro CAMERA_ZOOM_EASE      2.2     // zoom dirigido (scr_camera): >1 = empieza lento y acelera al final
 #macro CAMERA_SNAP_DIST      0.5     // si el tamaño de la vista está a menos de esto del objetivo, se fija exacto
 #macro CAMERA_HARD_MARGIN    24      // NO es de Duck Game: garantía extra para que nadie salga de la vista (bloque borrable en el Step de obj_camera_controller)
 #macro ROOM_FALL_KILL_MARGIN 64      // px bajo el borde inferior de la room donde el jugador muere
@@ -399,5 +424,10 @@ enum HIT_ZONE { HEAD, BODY, TOP }
 // --- Resolución de dibujo interna (application surface) ---
 // Múltiplo entero de la vista base 320x180: 1920x1080 = 6x, 1280x720 = 4x. Más alta = zoom más
 // parejo, pero más trabajo para la GPU (en celulares conviene probar 1280x720).
+// --- Ventana en PC (scr_window) ---
+enum DISPLAY_MODE { WINDOW, BORDERLESS, FULLSCREEN }
+// Margen para la barra de título y la barra de tareas al elegir el tamaño de la ventana:
+#macro WINDOW_MARGIN_W 40
+#macro WINDOW_MARGIN_H 100
 #macro CAMERA_RENDER_W 1920
 #macro CAMERA_RENDER_H 1080

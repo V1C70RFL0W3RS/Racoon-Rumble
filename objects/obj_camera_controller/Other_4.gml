@@ -3,6 +3,7 @@ cam = view_camera[0];
 view_w = CAMERA_VIEW_W;
 view_h = CAMERA_VIEW_H;
 snap_next = true;
+zoom = undefined;   // un zoom dirigido no sobrevive al cambio de room
 
 // Posición provisoria, se pisa en el primer Step; evita un frame en (0,0).
 center_x = room_width  / 2;

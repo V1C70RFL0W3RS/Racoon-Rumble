@@ -129,6 +129,23 @@ function lobby_tv_info() {
     };
 }
 
+/// @desc Todos se sentaron: arma el show de presentación y la cámara se acerca a la TV (si hay una;
+///       si no, el show empieza directo). Ejecutar como obj_lobby_controller.
+function lobby_begin_intro() {
+    intro = show_intro_create();
+    var _tv = instance_find(obj_tv, 0);
+    if (_tv != noone) {
+        camera_zoom_to(_tv.x + TV_SET_SCREEN_X, _tv.y + TV_SET_SCREEN_Y, TV_SET_SCREEN_W, TV_SET_SCREEN_H, LOBBY_ZOOM_FRAMES);
+    }
+    phase = LOBBY_PHASE.ZOOM;   // con o sin TV: camera_zoom_done() da true si no hay zoom
+}
+
+/// @desc ¿Ya empezó el show (zoom o pantalla completa)? Los jugadores se quedan quietos.
+function lobby_show_running() {
+    var _c = instance_find(obj_lobby_controller, 0);
+    return _c != noone && _c.phase != LOBBY_PHASE.WAIT;
+}
+
 /// @desc En el lobby no se queda nadie muerto: a los LOBBY_RESPAWN_FRAMES vuelve a entrar por el
 ///       tubo (si no, nunca podría sentarse y la partida no arrancaría).
 function lobby_respawn_dead() {

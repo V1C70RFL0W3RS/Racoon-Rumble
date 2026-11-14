@@ -10,6 +10,8 @@ uniform float u_strength;   // 0..1: cuánto efecto
 void main()
 {
     // Curvatura leve del tubo: se "abomba" hacia los bordes.
+    // DECISIÓN: se muestrea HACIA AFUERA (factor >= 1): toda la imagen entra en la pantalla y solo las
+    // esquinas de la pantalla quedan negras. (Dividir por 1 + k la agrandaba y cortaba los bordes.)
     vec2 c = v_vTexcoord * 2.0 - 1.0;
     c *= 1.0 + u_strength * 0.06 * (c.yx * c.yx);
     vec2 uv = c * 0.5 + 0.5;

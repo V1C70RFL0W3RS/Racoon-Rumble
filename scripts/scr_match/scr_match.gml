@@ -18,6 +18,7 @@ enum MATCH_STATE {
 
 /// @desc Empieza la partida desde el lobby, con los ajustes que eligió el host en su PC.
 function match_start_from_lobby() {
+    screen_fade_from_black();   // la tele se apagó: la partida aparece desde negro
     var _s = global.match.lobby_settings;
     match_settings_init(_s.score_to_win, _s.rounds_per_block, match_scan_maps());
     match_start();

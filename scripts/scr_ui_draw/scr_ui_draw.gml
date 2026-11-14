@@ -88,6 +88,21 @@ function ui_draw_subtitle(_text, _gx, _gy, _max_w) {
     draw_set_halign(fa_left);
 }
 
+/// @desc Fundido desde negro: la pantalla arranca negra y se aclara (lo dibuja obj_game_manager, Draw
+///       GUI, arriba de todo). Para pasar de un show a la partida sin un corte seco.
+function screen_fade_from_black() {
+    global.screen_fade = 1;
+}
+
+/// @desc Dibuja y avanza el fundido (llamar UNA vez por frame, en un Draw GUI que esté arriba de todo).
+function screen_fade_draw() {
+    if (!variable_global_exists("screen_fade") || global.screen_fade <= 0) return;
+    draw_set_alpha(global.screen_fade);
+    draw_rectangle_colour(0, 0, display_get_gui_width(), display_get_gui_height(), c_black, c_black, c_black, c_black, false);
+    draw_set_alpha(1);
+    global.screen_fade = max(0, global.screen_fade - SCREEN_FADE_SPEED);
+}
+
 /// @desc Aviso corto centrado en _gx con su borde de abajo en _gy (GUI). P. ej. "Agarrar: usar".
 function ui_draw_hint_at(_text, _gx, _gy) {
     draw_set_font(fnt_body);

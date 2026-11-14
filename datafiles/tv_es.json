@@ -19,6 +19,53 @@
     "Ola de calor en Trash City: el olor alcanza niveles históricos"
   ],
 
+  "intro": {
+    "open": [
+      { "who": "rocco", "text": "¡¡Bueeenas noches, Trash City!! ¡Desde el Estadio Vertedero Municipal!" },
+      { "who": "rocco", "text": "¡Bienvenidos al decimoquinto Gran Torneo Rumble! ¡Esta noche tenemos {jugadores} competidores!" }
+    ],
+    "competitor_hat": [
+      "Con el número {n}, pelaje {color} y su {gorro} reglamentario... ¡{apodo}!",
+      "De pelaje {color} y luciendo su {gorro}... ¡{apodo}!",
+      "Competidor {n}: ¡{apodo}! Y ojo con ese {gorro}, amigos."
+    ],
+    "competitor_nohat": [
+      "Con el número {n}, pelaje {color} y la cabeza al aire... ¡{apodo}!",
+      "De pelaje {color}, sin gorro y sin miedo... ¡{apodo}!",
+      "Competidor {n}: ¡{apodo}! No trajo gorro. Valiente o distraído."
+    ],
+    "nick_a": ["El Terror", "La Pesadilla", "El Barón", "La Leyenda", "El Rey", "La Amenaza", "El Fantasma", "La Bestia", "El Señor", "La Reina"],
+    "nick_b": ["del Contenedor", "Reciclable", "del Cartón", "de la Lata", "del Vertedero", "de las Cáscaras", "del Basurero", "de la Alcantarilla", "del Callejón", "de la Bolsa Negra"],
+    "facts": [
+      "Comida favorita: cáscara de banana.",
+      "Récord personal: 3 cajas en la cabeza.",
+      "Le teme a: los camiones de la basura.",
+      "Hobby: hacerse el muerto en público.",
+      "Frase favorita: 'eso estaba en el piso'.",
+      "Entrena: abriendo botes cada mañana.",
+      "Signo: Tapa de Basurero.",
+      "Sueño: una pizza entera para él solo."
+    ],
+    "predictions": [
+      [
+        { "who": "lalo",      "text": "¡Gertrudis! ¿Quién se lleva la corona esta noche?" },
+        { "who": "gertrudis", "text": "El que siga vivo al final, Lalo. Así funciona." }
+      ],
+      [
+        { "who": "lalo",      "text": "¡Qué nivel de competidores! ¡Qué nivel!" },
+        { "who": "gertrudis", "text": "Vi el entrenamiento. Bajá las expectativas." }
+      ],
+      [
+        { "who": "gertrudis", "text": "Mi pronóstico: mucho ruido, muchas cajas y un solo ganador." },
+        { "who": "lalo",      "text": "¡Y yo digo que gana el más mapache de todos!" },
+        { "who": "gertrudis", "text": "Son todos mapaches, Lalo." }
+      ]
+    ],
+    "close": [
+      { "who": "rocco", "text": "¡Competidores, a sus puestos! ¡Que empiece el Rumble!" }
+    ]
+  },
+
   "lobby_chatter": [
     [
       { "who": "rocco",     "text": "¡Buenas noches, Trash City! Faltan minutos para el XV Gran Torneo Rumble." },

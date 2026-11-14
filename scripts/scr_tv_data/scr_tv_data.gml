@@ -9,18 +9,39 @@ function tv_data_init() {
     if (_data == undefined) {
         // Sin el archivo (no debería pasar): lo mínimo para que el canal no se rompa.
         show_debug_message("tv_data_init: no se pudo leer " + TV_DATA_FILE + "; se usan textos de emergencia.");
-        _data = { speakers: {}, news: ["TCTV - Trash City TV"], lobby_chatter: [] };
+        _data = { speakers: {}, news: ["TCTV - Trash City TV"], lobby_chatter: [],
+                  intro: { open: [], competitor_hat: ["{apodo}"], competitor_nohat: ["{apodo}"], nick_a: ["Jugador"],
+                           nick_b: [""], facts: [""], predictions: [[]], close: [] } };
     }
     global.tv_news          = _data.news;
     global.tv_lobby_chatter = _data.lobby_chatter;
+    global.tv_intro         = _data.intro;   // textos del show de presentación (show_intro_create)
 
     // Presentadores: el nombre de la voz del archivo pasa a ser el sonido de verdad.
     global.tv_speakers = _data.speakers;
     var _keys = variable_struct_get_names(global.tv_speakers);
     for (var _i = 0; _i < array_length(_keys); _i++) {
         var _sp = global.tv_speakers[$ _keys[_i]];
-        _sp.voice = asset_get_index(_sp.voice);
+        _sp.voice = tv_sound_by_name(_sp.voice);
     }
+}
+
+/// @desc Sonido de la TV por su nombre en el JSON, o -1.
+///       DECISIÓN: los sonidos se nombran AQUÍ, en código. GameMaker quita al compilar los assets que el
+///       código no nombra (opción option_remove_unused_assets): buscarlos solo por texto con
+///       asset_get_index daba -1 y el canal quedaba mudo. Un sonido nuevo del JSON = una línea aquí.
+function tv_sound_by_name(_name) {
+    static _sounds = {
+        snd_voice_rocco:     snd_voice_rocco,
+        snd_voice_lalo:      snd_voice_lalo,
+        snd_voice_gertrudis: snd_voice_gertrudis
+    };
+    var _s = _sounds[$ _name];
+    if (_s == undefined) {
+        show_debug_message("tv_sound_by_name: no existe el sonido '" + string(_name) + "' (agregarlo a la tabla).");
+        return -1;
+    }
+    return _s;
 }
 
 /// @desc Lee y parsea un JSON de Archivos Incluidos. undefined si no existe o está mal escrito.

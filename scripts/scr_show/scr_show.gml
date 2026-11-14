@@ -1,11 +1,12 @@
 /// @file scr_show
 /// Director de escenas de la TV (ver plan, Fase 7 y ADR-005). Un SHOW es una lista de BEATS (pasos)
-/// que un RUNNER ejecuta de a uno: "Rocco dice X", "esperar", "mostrar la placa"... Los shows son
+/// que un RUNNER ejecuta de a uno: "Rocco dice X", "mostrar la placa", "estática"... Los shows son
 /// DATOS: armar uno nuevo es una lista de beats, no código nuevo.
 ///
-/// Cada beat es un struct con tres funciones (todas reciben el runner):
-///   start(r)  una vez, al empezar;   step(r) → true cuando terminó;   draw(r) dibuja en la TV.
-/// (Y subtitle(r) → texto del subtítulo, "" si no habla nadie.)
+/// Cada beat es un struct con:
+///   start(r)  una vez, al empezar;   step(r) → true cuando terminó;   draw(r) dibuja en la TV;
+///   subtitle(r) → texto del subtítulo ("" si no habla nadie);   group → número de ESCENA.
+/// "Saltar" (todos de acuerdo) salta TODO el programa hasta su cierre (skip_to): un solo voto alcanza.
 /// El runner guarda lo común: beat actual (i), frames dentro del beat (t) y tokens (para {marcas}).
 /// Agregar un tipo de beat = una función constructora nueva; el runner no cambia.
 
@@ -16,7 +17,8 @@
 /// @param {Array} _beats Lista de beats.
 /// @param {Struct} [_tokens] Valores para las {marcas} de los textos (tv_format).
 function show_runner_create(_beats, _tokens = {}) {
-    return { beats: _beats, i: 0, t: 0, done: false, tokens: _tokens, gain: 1 };
+    // skip_to: beat donde empieza el CIERRE (transición de salida). Saltar lleva ahí; por defecto, al final.
+    return { beats: _beats, i: 0, t: 0, done: false, tokens: _tokens, gain: 1, skip_to: array_length(_beats) };
 }
 
 /// @desc Un frame del show. Llamar una vez por Step.
@@ -28,11 +30,31 @@ function show_runner_step(_r) {
     if (_b.step(_r)) show_runner_next(_r);
 }
 
-/// @desc Pasa al beat siguiente (o termina el show). También es el "saltar escena".
+/// @desc Pasa al beat siguiente (o termina el show).
 function show_runner_next(_r) {
     _r.i++;
     _r.t = 0;
     if (_r.i >= array_length(_r.beats)) _r.done = true;
+}
+
+/// @desc Salta TODO el programa: va directo al cierre (skip_to), que tiene su transición (estática y
+///       la tele que se apaga). Si ya está en el cierre, no hace nada.
+function show_runner_skip(_r) {
+    if (_r.done || _r.i >= _r.skip_to) return;
+    _r.i = _r.skip_to;
+    _r.t = 0;
+    if (_r.i >= array_length(_r.beats)) _r.done = true;
+}
+
+/// @desc Cierre estándar de un show: estática y la tele que se apaga. Es lo que se ve al saltar.
+function show_beats_ending() {
+    return [show_beat_sfx(new BeatProgram(tv_program_static, SHOW_STATIC_FRAMES), snd_tv_static),
+            show_beat_sfx(new BeatProgram(tv_program_power_off, SHOW_POWER_OFF_FRAMES), snd_tv_off)];
+}
+
+/// @desc Un golpe corto de estática: el "corte de cámara" entre una escena y la siguiente.
+function show_beat_cut() {
+    return show_beat_sfx(new BeatProgram(tv_program_static, SHOW_CUT_FRAMES), snd_tv_static);
 }
 
 /// @desc Subtítulo del momento ("Rocco: texto que va saliendo"), o "" si nadie habla. Para mostrar lo
@@ -42,29 +64,55 @@ function show_runner_subtitle(_r) {
     return _r.beats[_r.i].subtitle(_r);
 }
 
+/// @desc ¿El beat actual tapa los agregados del canal? (la tele apagándose: no hay logo ni zócalo)
+function show_runner_hides_overlays(_r) {
+    return !_r.done && array_length(_r.beats) > 0 && _r.beats[_r.i][$ "program"] == tv_program_power_off;
+}
+
 /// @desc Dibuja el beat actual en la TV. Tiene la forma de un programa de scr_tv: function(info).
 function show_runner_draw(_r) {
     if (_r.done || array_length(_r.beats) == 0) return;
     _r.beats[_r.i].draw(_r);
 }
 
+/// @desc Numera las escenas: a cada beat de _beats le pone el grupo _group (para el "saltar").
+function show_group(_beats, _group) {
+    for (var _i = 0; _i < array_length(_beats); _i++) _beats[_i].group = _group;
+    return _beats;
+}
+
+/// @desc Agrega todos los beats de _more al final de _beats.
+function show_append(_beats, _more) {
+    for (var _i = 0; _i < array_length(_more); _i++) array_push(_beats, _more[_i]);
+    return _beats;
+}
+
 // =============================================================================
 // BEATS
 // =============================================================================
 
-/// @desc Un presentador habla: escena del estudio, su boca se mueve, el texto se escribe letra por
-///       letra con su voz, y queda un rato en pantalla.
+/// @desc Un presentador habla: su boca se mueve, el texto se escribe letra por letra con su voz, y
+///       queda un rato en pantalla. La escena de fondo la dibuja _scene (estudio, escenario, tarjeta).
 /// @param {String} _who Clave del presentador ("rocco", "lalo", "gertrudis").
 /// @param {String} _text Texto (puede llevar {marcas}).
-function BeatSay(_who, _text) constructor {
-    who = _who;
-    raw = _text;
-    text = "";
-    shown = 0;        // letras visibles
-    hold  = 0;        // frames que lleva completo
+/// @param {Function} [_scene] function(beat, r, talking): dibuja el fondo. Por defecto, el estudio.
+/// @param {Struct} [_tokens] {marcas} propias de esta línea (se suman a las del runner).
+/// @param {Struct} [_data] Datos para la escena (p. ej. qué jugador muestra la tarjeta).
+function BeatSay(_who, _text, _scene = show_scene_studio, _tokens = undefined, _data = undefined) constructor {
+    who    = _who;
+    raw    = _text;
+    scene  = _scene;
+    tokens = _tokens;
+    data   = _data;
+    group  = 0;
+    sfx    = -1;    // sonido al empezar (show_beat_sfx); -1 = ninguno
+    text   = "";
+    shown  = 0;     // letras visibles
+    hold   = 0;     // frames que lleva completo
 
     static start = function(_r) {
-        text  = tv_format(raw, _r.tokens);
+        show_beat_play_sfx(self, _r);
+        text  = tv_format(tv_format(raw, tokens), _r.tokens);
         shown = 0;
         hold  = 0;
     };
@@ -77,7 +125,7 @@ function BeatSay(_who, _text) constructor {
             if (floor(shown) div SHOW_VOICE_EVERY != _before div SHOW_VOICE_EVERY
                 && string_char_at(text, floor(shown)) != " ") {
                 var _sp = tv_speaker(who);
-                if (_sp != undefined && _sp.voice >= 0) audio_play_sfx(_sp.voice, SHOW_VOICE_PITCH_VAR, SFX_PRIORITY_NORMAL, _r.gain);
+                if (_sp != undefined && _sp.voice != -1) audio_play_sfx(_sp.voice, SHOW_VOICE_PITCH_VAR, SFX_PRIORITY_NORMAL, _r.gain);
             }
             return false;
         }
@@ -88,33 +136,52 @@ function BeatSay(_who, _text) constructor {
         return (_sp == undefined) ? "" : _sp.short + ": " + string_copy(text, 1, floor(shown));
     };
     static draw = function(_r) {
-        var _talking = (shown < string_length(text));
-        show_draw_studio(who, _talking, _r.t);
+        scene(self, _r, shown < string_length(text));
         show_draw_dialogue(who, string_copy(text, 1, floor(shown)));
     };
 }
 
-/// @desc Muestra un programa de scr_tv (p. ej. la placa del torneo) durante un tiempo.
+/// @desc Muestra un programa de scr_tv durante un tiempo.
 /// @param {Function} _program function(info).
 /// @param {Real} _frames Cuánto dura.
 /// @param {Function} [_info_fn] function() → info para el programa (se llama cada frame: datos en vivo).
+///        Sin ella, el programa recibe el runner (tiene t = frames dentro del beat, para animar).
 function BeatProgram(_program, _frames, _info_fn = undefined) constructor {
     program = _program;
     frames  = _frames;
     info_fn = _info_fn;
-    static start = function(_r) {};
-    static step  = function(_r) { return _r.t >= frames; };
-    static draw  = function(_r) { program((info_fn != undefined) ? info_fn() : _r.tokens); };
+    group   = 0;
+    sfx     = -1;   // sonido al empezar (show_beat_sfx); -1 = ninguno
+    static start    = function(_r) { show_beat_play_sfx(self, _r); };
+    static step     = function(_r) { return _r.t >= frames; };
+    static draw     = function(_r) { program((info_fn != undefined) ? info_fn() : _r); };
     static subtitle = function(_r) { return ""; };
 }
 
+/// @desc Le pone a un beat un sonido que suena cuando empieza. Devuelve el beat (para encadenar).
+function show_beat_sfx(_beat, _snd) {
+    _beat.sfx = _snd;
+    return _beat;
+}
+
+/// @desc Hace sonar el sonido del beat (si tiene), al volumen del show (la TV del lobby, más bajo).
+function show_beat_play_sfx(_beat, _r) {
+    if (_beat.sfx != -1) audio_play_sfx(_beat.sfx, 0.02, SFX_PRIORITY_NORMAL, _r.gain);
+}
+
 /// @desc Arma la lista de beats de una charla del archivo de datos ([{who, text}, ...]).
-function show_beats_from_lines(_lines) {
+/// @param {Function} [_scene] Escena de fondo de todas las líneas.
+function show_beats_from_lines(_lines, _scene = show_scene_studio) {
     var _beats = [];
     for (var _i = 0; _i < array_length(_lines); _i++) {
-        array_push(_beats, new BeatSay(_lines[_i].who, _lines[_i].text));
+        array_push(_beats, new BeatSay(_lines[_i].who, _lines[_i].text, _scene));
     }
     return _beats;
+}
+
+/// @desc Un elemento al azar de un array (o "" si está vacío).
+function show_pick(_arr) {
+    return (array_length(_arr) > 0) ? _arr[irandom(array_length(_arr) - 1)] : "";
 }
 
 // =============================================================================
@@ -131,17 +198,125 @@ function show_lobby_next() {
     }
     var _beats = [new BeatProgram(tv_program_lobby_wait, SHOW_LOBBY_CARD_FRAMES, lobby_tv_info)];
     if (array_length(_bag) > 0) {
-        var _talk = show_beats_from_lines(global.tv_lobby_chatter[array_pop(_bag)]);
-        for (var _k = 0; _k < array_length(_talk); _k++) array_push(_beats, _talk[_k]);
+        show_append(_beats, show_beats_from_lines(global.tv_lobby_chatter[array_pop(_bag)]));
     }
     var _r = show_runner_create(_beats, lobby_tv_tokens());
     _r.gain = SHOW_LOBBY_GAIN;   // la tele de la sala suena más bajo que el juego
     return _r;
 }
 
+/// @desc Show de PRESENTACIÓN del torneo (al sentarse todos): cortina del canal, Rocco abre en el
+///       escenario, una tarjeta por competidor, la predicción de Lalo y Gertrudis, Rocco cierra, estática.
+///       Cada parte es una escena (se salta entera). Los textos salen de "intro" en tv_es.json.
+///       Le pone a cada jugador su apodo del torneo (players_joined[i].nick), para usarlo después.
+function show_intro_create() {
+    var _in = global.tv_intro;
+    var _g = 0;
+    var _beats = show_group([show_beat_sfx(new BeatProgram(tv_program_sting, SHOW_STING_FRAMES), snd_tv_jingle)], _g++);
+    show_append(_beats, show_group([show_beat_cut()], _g));
+    var _open = show_beats_from_lines(_in.open, show_scene_stage);
+    // El público recibe a Rocco. PENDIENTE: snd_crowd_cheer está en SILENCIO a pedido del usuario (las
+    // versiones generadas no convencieron); reemplazar el archivo por una grabación (CC0) y listo.
+    if (array_length(_open) > 0) show_beat_sfx(_open[0], snd_crowd_cheer);
+    show_append(_beats, show_group(_open, _g++));
+
+    var _players = global.match.players_joined;
+    for (var _p = 0; _p < array_length(_players); _p++) {
+        var _pl  = _players[_p];
+        _pl.nick = show_pick(_in.nick_a) + " " + show_pick(_in.nick_b);
+        var _hat = _pl.hat_index;
+        var _tok = {
+            n:     _p + 1,
+            color: string_lower(global.player_palette[_pl.color_index].name),
+            gorro: string_lower(hat_get_name(_hat)),
+            apodo: _pl.nick,
+            dato:  show_pick(_in.facts)
+        };
+        var _line = show_pick((_hat > 0) ? _in.competitor_hat : _in.competitor_nohat);
+        var _b = show_beat_sfx(new BeatSay("rocco", _line, show_scene_card, _tok, { player: _p, fact: _tok.dato }),
+                               snd_card_whoosh);   // la tarjeta entra deslizándose
+        show_append(_beats, show_group([show_beat_cut(), _b], _g++));
+    }
+
+    show_append(_beats, show_group([show_beat_cut()], _g));
+    show_append(_beats, show_group(show_beats_from_lines(show_pick(_in.predictions)), _g++));
+    show_append(_beats, show_group([show_beat_cut()], _g));
+    show_append(_beats, show_group(show_beats_from_lines(_in.close, show_scene_stage), _g++));
+
+    var _r = show_runner_create(_beats, lobby_tv_tokens());
+    _r.skip_to = array_length(_beats);                 // el SKIP lleva al cierre...
+    show_append(_beats, show_group(show_beats_ending(), _g++));   // ...que es estática y la tele que se apaga
+    return _r;
+}
+
 // =============================================================================
-// ESCENAS Y CAJA DE DIÁLOGO (dibujan en la superficie de la TV, 0..TV_W x 0..TV_H)
+// ESCENAS (fondos de BeatSay): function(beat, r, talking). Dibujan en 0..TV_W x 0..TV_H.
 // =============================================================================
+
+/// @desc Pose de la boca de quien habla (o parpadeo si está callado).
+function show_host_pose(_talking, _t, _seed) {
+    if (_talking) return [1, 2, 1, 0][(_t div SHOW_MOUTH_FRAMES) mod 4];
+    return (((global.tv.frame + _seed * 53) mod SHOW_BLINK_EVERY) < SHOW_BLINK_FRAMES) ? 3 : 0;
+}
+
+function show_scene_studio(_beat, _r, _talking) {
+    show_draw_studio(_beat.who, _talking, _r.t);
+}
+
+/// @desc El escenario del estadio: público, reflectores y el presentador grande en el centro.
+function show_scene_stage(_beat, _r, _talking) {
+    tv_draw_stadium(global.tv.frame);
+    // Cono de luz sobre el escenario.
+    gpu_set_blendmode(bm_add);
+    draw_triangle_colour(TV_W / 2, -10, TV_W / 2 - 70, 140, TV_W / 2 + 70, 140,
+                         make_colour_rgb(60, 56, 30), c_black, c_black, false);
+    gpu_set_blendmode(bm_normal);
+    draw_rectangle_colour(TV_W / 2 - 60, 128, TV_W / 2 + 60, 136, TV_COL_BRAND, TV_COL_BRAND, c_maroon, c_maroon, false);
+    var _sp = tv_speaker(_beat.who);
+    if (_sp != undefined) {
+        draw_sprite_ext(spr_tv_hosts, _sp.frame + show_host_pose(_talking, _r.t, 0), TV_W / 2, 130,
+                        SHOW_STAGE_SCALE, SHOW_STAGE_SCALE, 0, c_white, 1);
+    }
+}
+
+/// @desc Tarjeta de un competidor: entra deslizándose, con su mapache de su color y su gorro, su
+///       número, su apodo y un dato inventado. (beat.data = { player, fact })
+function show_scene_card(_beat, _r, _talking) {
+    var _p   = _beat.data.player;
+    var _pl  = global.match.players_joined[_p];
+    var _col = global.player_palette[_pl.color_index].mid;
+    var _dark = merge_colour(_col, c_black, 0.6);
+    var _slide = power(1 - min(1, _r.t / SHOW_CARD_SLIDE_FRAMES), 3) * TV_W;   // entra desde la derecha
+
+    // Fondo: franjas diagonales del color del jugador.
+    draw_rectangle_colour(0, 0, TV_W, TV_H, _dark, _dark, c_black, c_black, false);
+    for (var _k = -TV_H; _k < TV_W; _k += 24) {
+        var _x0 = _k + _slide + (global.tv.frame mod 24);
+        draw_triangle_colour(_x0, 0, _x0 + 12, 0, _x0 - TV_H + 12, TV_H, _col, _col, _col, false);
+    }
+    draw_set_alpha(0.55);
+    draw_rectangle_colour(0, 0, TV_W, TV_H, c_black, c_black, c_black, c_black, false);
+    draw_set_alpha(1);
+
+    // El mapache del jugador, grande, con su color y su gorro.
+    var _mx = 78 + _slide;
+    var _my = 118;
+    var _s  = SHOW_CARD_SCALE;
+    palette_apply(_pl.color_index);
+    draw_sprite_ext(spr_player_run, 0, _mx, _my, _s, _s, 0, c_white, 1);
+    palette_reset();
+    if (_pl.hat_index > 0) {
+        var _hp = global.equip_poses[EQUIP_SLOT.HEAD].run[0];
+        draw_sprite_ext(spr_hats, _pl.hat_index, _mx + (_hp[0] + HAT_WORN_DX) * _s, _my + _hp[1] * _s, _s, _s, 0, c_white, 1);
+    }
+
+    // Textos a la derecha.
+    var _tx = 150 + _slide;
+    tv_text(_tx, 22, "COMPETIDOR " + string(_p + 1), TV_TEXT_SMALL, TV_COL_GOLD, fa_left);
+    tv_text(_tx, 34, "JUGADOR " + string(_p + 1), TV_TEXT_BIG, c_white, fa_left);
+    tv_text_ext(_tx, 58, _pl.nick, TV_TEXT_SMALL, _col == c_white ? c_white : merge_colour(_col, c_white, 0.5), 160, SHOW_LINE_H);
+    tv_text_ext(_tx, 86, _beat.data.fact, TV_TEXT_SMALL, c_ltgray, 160, SHOW_LINE_H);
+}
 
 /// @desc El estudio de TCTV: pared con el logo, monitores, escritorio y los tres presentadores. El que
 ///       habla mueve la boca; los demás parpadean de vez en cuando.
@@ -170,12 +345,7 @@ function show_draw_studio(_speaker, _talking, _t) {
     for (var _i = 0; _i < 3; _i++) {
         var _sp = tv_speaker(_keys[_i]);
         if (_sp == undefined) continue;
-        var _pose = 0;
-        if (_keys[_i] == _speaker && _talking) {
-            _pose = [1, 2, 1, 0][(_t div SHOW_MOUTH_FRAMES) mod 4];
-        } else if (((_f + _i * 53) mod SHOW_BLINK_EVERY) < SHOW_BLINK_FRAMES) {
-            _pose = 3;
-        }
+        var _pose = show_host_pose(_keys[_i] == _speaker && _talking, _t, _i);
         var _col = (_keys[_i] == _speaker || _speaker == "") ? c_white : SHOW_COL_DIM;
         draw_sprite_ext(spr_tv_hosts, _sp.frame + _pose, _sp.x, SHOW_HOSTS_Y, 1, 1, 0, _col, 1);
     }
