@@ -30,6 +30,7 @@ function match_start() {
     global.match.round_participants = match_all_participants();
     global.match.map_bag = [];
     match_stats_reset_match();   // estadísticas en cero (scr_match_events)
+    highlights_clear();          // y sin mejores momentos (scr_highlights)
     match_begin_round();
 }
 /// @desc Actualiza el flujo de la partida. Se llama cada frame desde obj_game_manager.
@@ -42,6 +43,7 @@ function match_update() {
 		    if (--_m.timer <= 0) {
 		        _m.state = MATCH_STATE.PLAYING;
 		        match_stats_begin_round();
+		        highlights_begin_round();
 		    }
 		break;
 		
@@ -93,6 +95,7 @@ function match_update() {
 		    if (_m.rounds_played_in_block >= _m.settings.rounds_per_block) {
 		        _m.state = MATCH_STATE.INTERMISSION;
 		        _m.timer = MATCH_INTERMISSION_FRAMES;
+		        highlights_end_block();   // el último clip se completa; el búfer se libera
 		    } else {
 		        match_begin_round();
 		    }
@@ -111,6 +114,7 @@ function match_update() {
 		        _m.rounds_played_in_block = 0;
 		        _m.round_participants = match_all_participants();
 		        match_stats_begin_block();
+		        highlights_clear();   // los clips ya se mostraron
 		        match_begin_round();
 		        break;
 		    }
@@ -163,6 +167,19 @@ function match_draw_debug() {
                       + "  ultimo " + string(_b.last_deaths[i]);
         }
         ui_draw_body_list(_lines, 0.3);
+        // TEMPORAL (prueba de la Parte 7.5.2): los clips del bloque, en loop, abajo.
+        var _clips = highlights_get_clips();
+        var _gw = display_get_gui_width();
+        var _gh = display_get_gui_height();
+        var _cw = _gw / 4;
+        var _ch = _cw * TV_H / TV_W;
+        for (var c = 0; c < array_length(_clips); c++) {
+            var _cx = _gw / 8 + c * (_cw + _gw / 16);
+            var _cy = _gh - _ch - 24;
+            highlight_clip_draw(_clips[c], global.tv.frame mod highlight_clip_length(_clips[c]), _cx, _cy, _cw, _ch);
+            draw_set_font(fnt_body);
+            draw_text(_cx, _cy - 24, match_event_name(_clips[c].event.type) + " (" + string(_clips[c].score) + ")");
+        }
 
     } else if (_m.state == MATCH_STATE.MATCH_OVER) {
         ui_draw_title("GANADOR: J" + string(_m.winner + 1), 0.15);

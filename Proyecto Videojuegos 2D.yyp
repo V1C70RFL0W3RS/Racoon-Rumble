@@ -135,6 +135,7 @@
     {"id":{"name":"scr_equipment","path":"scripts/scr_equipment/scr_equipment.yy",},},
     {"id":{"name":"scr_fx","path":"scripts/scr_fx/scr_fx.yy",},},
     {"id":{"name":"scr_hats","path":"scripts/scr_hats/scr_hats.yy",},},
+    {"id":{"name":"scr_highlights","path":"scripts/scr_highlights/scr_highlights.yy",},},
     {"id":{"name":"scr_holdable","path":"scripts/scr_holdable/scr_holdable.yy",},},
     {"id":{"name":"scr_interact","path":"scripts/scr_interact/scr_interact.yy",},},
     {"id":{"name":"scr_lobby","path":"scripts/scr_lobby/scr_lobby.yy",},},

@@ -1,3 +1,6 @@
+// Mejores momentos: la foto se toma aquí, con la imagen del juego completa y sin la interfaz encima.
+highlights_update();
+
 // TEMPORAL: mismo guard que en Step, ver comentario ahí.
 if (variable_struct_exists(global.match, "state")) {
     match_draw_debug();

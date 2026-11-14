@@ -291,6 +291,17 @@ enum HIT_ZONE { HEAD, BODY, TOP }
 #macro MATCH_SCORE_CRUSH          80
 #macro MATCH_SCORE_MULTI_KILL     100    // + la cantidad de bajas de la racha
 
+// --- Mejores momentos (scr_highlights, ADR-006) ---
+// Memoria: cada foto es de TV_W x TV_H (≈ 225 KB). Búfer HL_RING fotos + cada clip (HL_RING + HL_AFTER)
+// fotos: con 16 + 8 son ≈ 3,6 MB de búfer y ≈ 5,4 MB por clip (≈ 16 MB los 3 clips, solo en el entretiempo).
+#macro HL_CAPTURE_EVERY 6      // una foto cada tantos frames (10 por segundo)
+#macro HL_RING          16     // fotos guardadas del "antes" (1,6 s)
+#macro HL_AFTER         8      // fotos del "después" del momento (0,8 s)
+#macro HL_MAX_CLIPS     3      // clips por bloque
+#macro HL_MIN_SCORE     MATCH_SCORE_KILL   // puntaje de espectáculo mínimo para guardar un clip
+#macro HL_PLAY_FRAMES   12     // en la repetición, cada foto dura esto (el doble que al grabarla: cámara lenta)
+#macro HL_CIRCLE_R      14     // radio del círculo del telestrador (px de la TV)
+
 // Valores con que arranca la PC del host (global.match.lobby_settings).
 #macro MATCH_DEFAULT_SCORE_TO_WIN     3
 #macro MATCH_DEFAULT_ROUNDS_PER_BLOCK 3

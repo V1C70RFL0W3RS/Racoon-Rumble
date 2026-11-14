@@ -3,7 +3,7 @@
 > Para retomar: este doc + `contexto_fase7_completa.md` + `plan_fase5_ragdoll_lobby_tv.md` (§5.3–5.5),
 > **ADR-005 Shows como datos**, `guia_documentacion_tecnica.md` y el Manual de Optimización.
 
-## Estado: Fase 7, Parte 5 — Parte 1 (registro de eventos) HECHA y confirmada
+## Estado: Fase 7, Parte 5 — Partes 1 (registro de eventos) y 2 (mejores momentos) HECHAS y confirmadas
 
 Se trabaja en `.claude/worktrees/gifted-haibt-18fae0` (rama `claude/gifted-haibt-18fae0`); al cerrar cada
 parte, commit y fast-forward de `main` (sin push). No se commitean `options/<plataforma>` ni
@@ -38,7 +38,18 @@ parte, commit y fast-forward de `main` (sin push). No se commitean `options/<pla
 - Al quedar uno solo vivo, no gana al instante: `MATCH_LAST_ALIVE_FRAMES` (3 s). Si muere en ese tiempo,
   **empate** (nadie suma) y evento `LAST_STANDING_DEATH`. `global.match.last_alive` (se reinicia por ronda).
 
+## Parte 7.5.2 — Mejores momentos (`scr_highlights`, ADR-006)
+- Búfer circular de `HL_RING` (16) superficies 320×180, una foto cada `HL_CAPTURE_EVERY` (6) frames, tomada
+  en el Draw GUI de `obj_game_manager` (`highlights_update`), copiada OPACA (la application_surface tiene alfa).
+  Con cada foto: vista de la cámara y posición de cada jugador (para el telestrador).
+- Oyente del registro (`highlights_on_event`): puntaje ≥ `HL_MIN_SCORE` → copia del búfer (GPU→GPU) + `HL_AFTER`
+  (8) fotos; un evento mejor mientras se arma mejora el mismo clip. Conversión a sprite de a una foto por
+  frame; superficie perdida = clip descartado. Máximo `HL_MAX_CLIPS` (3), reemplaza al peor.
+- Ciclo: `highlights_begin_round` (vacía el búfer), `highlights_end_block` (al entrar al entretiempo: completa
+  el clip y libera el búfer), `highlights_clear` (bloque/partida nueva: `sprite_delete`).
+- `highlight_clip_draw(clip, t, x, y, w, h)`: cámara lenta (`HL_PLAY_FRAMES`) + círculo rojo que late desde el
+  momento del evento. `highlights_get_clips()` = de mejor a peor.
+
 ## Pendiente de esta parte
-- Parte 7.5.2: mejores momentos por clips de superficies (ADR-006).
 - Parte 7.5.3: show de entretiempo (estudio, comentarios por estadísticas, clips, pase al estadio).
 - `match_draw_debug` muestra (TEMPORAL) las estadísticas del bloque en INTERMISSION.
