@@ -6,7 +6,9 @@
 /// Cada beat es un struct con:
 ///   start(r)  una vez, al empezar;   step(r) → true cuando terminó;   draw(r) dibuja en la TV;
 ///   subtitle(r) → texto del subtítulo ("" si no habla nadie);   group → número de ESCENA.
-/// "Saltar" (todos de acuerdo) salta TODO el programa hasta su cierre (skip_to): un solo voto alcanza.
+/// "Saltar" (todos de acuerdo) salta TODO el programa hasta su cierre (skip_to). Si el show tiene un punto de
+/// AVANCE RÁPIDO (ff_to), saltar antes de ese punto no corta: adelanta el show como una cinta en avance rápido
+/// (x SHOW_FF_SPEED, mudo, con el efecto de VHS) hasta ese punto, y desde ahí se puede volver a saltar.
 /// El runner guarda lo común: beat actual (i), frames dentro del beat (t) y tokens (para {marcas}).
 /// Agregar un tipo de beat = una función constructora nueva; el runner no cambia.
 
@@ -18,11 +20,30 @@
 /// @param {Struct} [_tokens] Valores para las {marcas} de los textos (tv_format).
 function show_runner_create(_beats, _tokens = {}) {
     // skip_to: beat donde empieza el CIERRE (transición de salida). Saltar lleva ahí; por defecto, al final.
-    return { beats: _beats, i: 0, t: 0, done: false, tokens: _tokens, gain: 1, skip_to: array_length(_beats) };
+    // ff_to: beat hasta donde ADELANTA el saltar (-1 = no hay: saltar va directo al cierre). ff: adelantando.
+    return { beats: _beats, i: 0, t: 0, done: false, tokens: _tokens, gain: 1, skip_to: array_length(_beats),
+             ff_to: -1, ff: false };
 }
 
-/// @desc Un frame del show. Llamar una vez por Step.
+/// @desc Un frame del show. Llamar una vez por Step. En avance rápido corre SHOW_FF_SPEED frames del show
+///       por cada frame del juego, sin sonido, hasta llegar a ff_to.
 function show_runner_step(_r) {
+    if (!_r.ff) { show_runner_tick(_r); return; }
+    var _gain = _r.gain;
+    _r.gain = 0;   // mudo: las voces a toda velocidad serían un ruido
+    repeat (SHOW_FF_SPEED) {
+        show_runner_tick(_r);
+        if (_r.done || _r.i >= _r.ff_to) break;
+    }
+    _r.gain = _gain;
+    if (_r.done || _r.i >= _r.ff_to) {   // llegó: velocidad normal, y ya no hay a dónde adelantar
+        _r.ff = false;
+        _r.ff_to = -1;
+    }
+}
+
+/// @desc Avanza el show UN frame.
+function show_runner_tick(_r) {
     if (_r.done) return;
     var _b = _r.beats[_r.i];
     if (_r.t == 0) _b.start(_r);
@@ -37,10 +58,13 @@ function show_runner_next(_r) {
     if (_r.i >= array_length(_r.beats)) _r.done = true;
 }
 
-/// @desc Salta TODO el programa: va directo al cierre (skip_to), que tiene su transición (estática y
-///       la tele que se apaga). Si ya está en el cierre, no hace nada.
+/// @desc SALTAR. Antes del punto de avance rápido (ff_to), adelanta hasta ahí (ff). Si no, salta TODO
+///       el programa: va directo al cierre (skip_to), con su transición (estática y la tele que se apaga).
+///       Si ya está en el cierre (o adelantando), no hace nada.
 function show_runner_skip(_r) {
-    if (_r.done || _r.i >= _r.skip_to) return;
+    if (_r.done || _r.ff) return;
+    if (_r.i < _r.ff_to) { _r.ff = true; return; }
+    if (_r.i >= _r.skip_to) return;
     _r.i = _r.skip_to;
     _r.t = 0;
     if (_r.i >= array_length(_r.beats)) _r.done = true;
@@ -73,6 +97,42 @@ function show_runner_hides_overlays(_r) {
 function show_runner_draw(_r) {
     if (_r.done || array_length(_r.beats) == 0) return;
     _r.beats[_r.i].draw(_r);
+    if (_r.ff) show_draw_fast_forward();
+}
+
+/// @desc Frames del show que pasan por cada frame del juego (para lo que se anima en el dibujo).
+function show_runner_speed(_r) {
+    return _r.ff ? SHOW_FF_SPEED : 1;
+}
+
+/// @desc Efecto de AVANCE RÁPIDO de una cinta VHS, encima de la imagen: líneas oscuras, bandas de ruido
+///       de "tracking" que bajan rápido y el cartel de la casetera con la velocidad.
+function show_draw_fast_forward() {
+    var _f = global.tv.frame;
+    // Líneas oscuras de la cinta (cada 2 px): la imagen se ve "lavada".
+    draw_set_alpha(0.18);
+    for (var _y = 0; _y < TV_H; _y += 2) draw_line_colour(0, _y, TV_W, _y, c_black, c_black);
+    // Dos bandas de ruido blanco que bajan y dan la vuelta.
+    for (var _b = 0; _b < 2; _b++) {
+        var _by = ((_f * 7 + _b * 101) mod (TV_H + 24)) - 12;
+        draw_set_alpha(0.22);
+        draw_rectangle_colour(0, _by, TV_W, _by + SHOW_FF_BAND_H, c_white, c_white, c_white, c_white, false);
+        draw_set_alpha(0.8);
+        repeat (30) {
+            var _nx = irandom(TV_W);
+            var _ny = _by + irandom(SHOW_FF_BAND_H);
+            draw_line_colour(_nx, _ny, _nx + 2 + irandom(10), _ny, c_white, c_white);
+        }
+    }
+    draw_set_alpha(1);
+    // Cartel de la casetera: dos triángulos y la velocidad (parpadea como en las videocaseteras).
+    if ((_f div 15) mod 2 == 0) {
+        var _x = 8;
+        var _y = 22;
+        draw_triangle_colour(_x, _y, _x, _y + 10, _x + 7, _y + 5, c_white, c_white, c_white, false);
+        draw_triangle_colour(_x + 7, _y, _x + 7, _y + 10, _x + 14, _y + 5, c_white, c_white, c_white, false);
+        tv_text(_x + 18, _y + 1, "x" + string(SHOW_FF_SPEED), TV_TEXT_SMALL, c_white, fa_left);
+    }
 }
 
 /// @desc Numera las escenas: a cada beat de _beats le pone el grupo _group (para el "saltar").
@@ -125,7 +185,7 @@ function BeatSay(_who, _text, _scene = show_scene_studio, _tokens = undefined, _
             if (floor(shown) div SHOW_VOICE_EVERY != _before div SHOW_VOICE_EVERY
                 && string_char_at(text, floor(shown)) != " ") {
                 var _sp = tv_speaker(who);
-                if (_sp != undefined && _sp.voice != -1) audio_play_sfx(_sp.voice, SHOW_VOICE_PITCH_VAR, SFX_PRIORITY_NORMAL, _r.gain);
+                if (_sp != undefined && _sp.voice != -1 && _r.gain > 0) audio_play_sfx(_sp.voice, SHOW_VOICE_PITCH_VAR, SFX_PRIORITY_NORMAL, _r.gain);
             }
             return false;
         }
@@ -166,7 +226,7 @@ function show_beat_sfx(_beat, _snd) {
 
 /// @desc Hace sonar el sonido del beat (si tiene), al volumen del show (la TV del lobby, más bajo).
 function show_beat_play_sfx(_beat, _r) {
-    if (_beat.sfx != -1) audio_play_sfx(_beat.sfx, 0.02, SFX_PRIORITY_NORMAL, _r.gain);
+    if (_beat.sfx != -1 && _r.gain > 0) audio_play_sfx(_beat.sfx, 0.02, SFX_PRIORITY_NORMAL, _r.gain);
 }
 
 /// @desc Arma la lista de beats de una charla del archivo de datos ([{who, text}, ...]).
@@ -270,13 +330,14 @@ function show_scene_stage(_beat, _r, _talking) {
     tv_draw_stadium(global.tv.frame);
     // Cono de luz sobre el escenario.
     gpu_set_blendmode(bm_add);
-    draw_triangle_colour(TV_W / 2, -10, TV_W / 2 - 70, 140, TV_W / 2 + 70, 140,
+    draw_triangle_colour(TV_W / 2, -10, TV_W / 2 - 70, SHOW_SAFE_BOTTOM, TV_W / 2 + 70, SHOW_SAFE_BOTTOM,
                          make_colour_rgb(60, 56, 30), c_black, c_black, false);
     gpu_set_blendmode(bm_normal);
-    draw_rectangle_colour(TV_W / 2 - 60, 128, TV_W / 2 + 60, 136, TV_COL_BRAND, TV_COL_BRAND, c_maroon, c_maroon, false);
+    // La tarima, entera arriba de la placa del diálogo (si no, la placa le tapa los pies a Rocco).
+    draw_rectangle_colour(TV_W / 2 - 60, SHOW_SAFE_BOTTOM - 7, TV_W / 2 + 60, SHOW_SAFE_BOTTOM, TV_COL_BRAND, TV_COL_BRAND, c_maroon, c_maroon, false);
     var _sp = tv_speaker(_beat.who);
     if (_sp != undefined) {
-        draw_sprite_ext(spr_tv_hosts, _sp.frame + show_host_pose(_talking, _r.t, 0), TV_W / 2, 130,
+        draw_sprite_ext(spr_tv_hosts, _sp.frame + show_host_pose(_talking, _r.t, 0), TV_W / 2, SHOW_SAFE_BOTTOM - 5,
                         SHOW_STAGE_SCALE, SHOW_STAGE_SCALE, 0, c_white, 1);
     }
 }
@@ -301,16 +362,7 @@ function show_scene_card(_beat, _r, _talking) {
     draw_set_alpha(1);
 
     // El mapache del jugador, grande, con su color y su gorro.
-    var _mx = 78 + _slide;
-    var _my = 118;
-    var _s  = SHOW_CARD_SCALE;
-    palette_apply(_pl.color_index);
-    draw_sprite_ext(spr_player_run, 0, _mx, _my, _s, _s, 0, c_white, 1);
-    palette_reset();
-    if (_pl.hat_index > 0) {
-        var _hp = global.equip_poses[EQUIP_SLOT.HEAD].run[0];
-        draw_sprite_ext(spr_hats, _pl.hat_index, _mx + (_hp[0] + HAT_WORN_DX) * _s, _my + _hp[1] * _s, _s, _s, 0, c_white, 1);
-    }
+    show_draw_racoon(_p, 78 + _slide, 118, SHOW_CARD_SCALE);
 
     // Textos a la derecha.
     var _tx = 150 + _slide;
@@ -318,6 +370,25 @@ function show_scene_card(_beat, _r, _talking) {
     tv_text(_tx, 34, "JUGADOR " + string(_p + 1), TV_TEXT_BIG, c_white, fa_left);
     tv_text_ext(_tx, 58, _pl.nick, TV_TEXT_SMALL, _col == c_white ? c_white : merge_colour(_col, c_white, 0.5), 160, SHOW_LINE_H);
     tv_text_ext(_tx, 86, _beat.data.fact, TV_TEXT_SMALL, c_ltgray, 160, SHOW_LINE_H);
+}
+
+/// @desc El mapache de un jugador en la TV, con su color y su gorro (tarjetas, pruebas, podio).
+/// @param {Real} _p player_index.
+/// @param {Real} _x, _y Dónde van los PIES (el origen de spr_player_run).
+/// @param {Real} [_scale] Escala.
+/// @param {Real} [_frame] Frame de spr_player_run (0 = quieto; 1-5 = corriendo).
+function show_draw_racoon(_p, _x, _y, _scale = 1, _frame = 0) {
+    var _pl = global.match.players_joined[_p];
+    _frame = _frame mod sprite_get_number(spr_player_run);
+    palette_apply(_pl.color_index);
+    draw_sprite_ext(spr_player_run, _frame, _x, _y, _scale, _scale, 0, c_white, 1);
+    palette_reset();
+    if (_pl.hat_index > 0) {
+        var _poses = global.equip_poses[EQUIP_SLOT.HEAD].run;
+        var _hp = _poses[min(_frame, array_length(_poses) - 1)];
+        draw_sprite_ext(spr_hats, _pl.hat_index, _x + (_hp[0] + HAT_WORN_DX) * _scale, _y + _hp[1] * _scale,
+                        _scale, _scale, 0, c_white, 1);
+    }
 }
 
 /// @desc El estudio de TCTV: pared con el logo, monitores, escritorio y los tres presentadores. El que
@@ -372,10 +443,10 @@ function show_draw_dialogue(_who, _text) {
     // Placa del nombre (naranja) y el rol (amarillo), apoyadas sobre la caja.
     var _nw = tv_text_width(_sp.name, TV_TEXT_SMALL) + 8;
     var _rw = tv_text_width(_sp.role, TV_TEXT_SMALL) + 8;
-    draw_rectangle_colour(6, _y0 - 10, 6 + _nw, _y0, TV_COL_BRAND, TV_COL_BRAND, TV_COL_BRAND, TV_COL_BRAND, false);
-    draw_rectangle_colour(6 + _nw, _y0 - 10, 6 + _nw + _rw, _y0, TV_COL_TICKER, TV_COL_TICKER, TV_COL_TICKER, TV_COL_TICKER, false);
-    tv_text(10, _y0 - 9, _sp.name, TV_TEXT_SMALL, c_white, fa_left);
-    tv_text(10 + _nw, _y0 - 9, _sp.role, TV_TEXT_SMALL, c_black, fa_left);
+    draw_rectangle_colour(6, _y0 - SHOW_NAMEPLATE_H, 6 + _nw, _y0, TV_COL_BRAND, TV_COL_BRAND, TV_COL_BRAND, TV_COL_BRAND, false);
+    draw_rectangle_colour(6 + _nw, _y0 - SHOW_NAMEPLATE_H, 6 + _nw + _rw, _y0, TV_COL_TICKER, TV_COL_TICKER, TV_COL_TICKER, TV_COL_TICKER, false);
+    tv_text(10, _y0 - SHOW_NAMEPLATE_H + 1, _sp.name, TV_TEXT_SMALL, c_white, fa_left);
+    tv_text(10 + _nw, _y0 - SHOW_NAMEPLATE_H + 1, _sp.role, TV_TEXT_SMALL, c_black, fa_left);
     // Texto, con salto de línea automático.
     tv_text_ext(12, _y0 + 4, _text, TV_TEXT_SMALL, c_white, TV_W - 24, SHOW_LINE_H);
 }

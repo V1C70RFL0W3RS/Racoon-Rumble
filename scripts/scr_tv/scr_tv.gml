@@ -18,6 +18,7 @@ function tv_init() {
         ticker_i: 0,      // noticia que está pasando
         last_render: -1,  // frame en que se dibujó por última vez (una vez por frame, aunque haya varias TV)
         chatter_bag: [],  // charlas del lobby que quedan sin usar (bag shuffle: no se repiten hasta agotarlas)
+        cheer: 0,         // 0..1: cuánto festeja el público del estadio (tv_crowd_cheer); se calma solo
         text_unit: 1      // escala de fnt_title para letras de TV_TEXT_PX (abajo)
     };
     // Se mide la fuente de verdad: "M" en Press Start 2P mide su tamaño en px (24 pt = 32 px).
@@ -29,6 +30,7 @@ function tv_init() {
 function tv_update() {
     var _t = global.tv;
     _t.frame++;
+    _t.cheer = max(0, _t.cheer - TV_CHEER_DECAY);
     _t.ticker_x -= TV_TICKER_SPEED;
     var _w = tv_text_width(tv_news_get(_t.ticker_i), TV_TICKER_SCALE);
     if (_t.ticker_x < TV_TICKER_LABEL_W - _w - TV_TICKER_GAP) {   // terminó de pasar: la siguiente
@@ -154,35 +156,185 @@ function tv_news_get(_i) {
 }
 
 // =============================================================================
-// PROGRAMAS (lo que se emite). Cada uno: function(info), dibuja en 0..TV_W x 0..TV_H.
+// ESTADIO VERTEDERO MUNICIPAL (fondo de Rocco, de las pruebas y de la placa del lobby)
+// DECISIÓN: todo con primitivas y SIN números al azar: cada espectador sale de un "hash" de su fila y su
+// asiento (siempre el mismo color, el mismo cartel), y se anima con el reloj del canal. Así no hay que
+// guardar ni crear nada (cero instancias, cero memoria) y el dibujo es igual en cada cuadro.
+// Unos 200 espectadores x 4-6 primitivas: barato en 320x180, también en celular.
 // =============================================================================
 
-/// @desc Fondo del estadio: cielo de noche, reflectores que barren y el público en las gradas.
+/// @desc El público festeja (salta más y levanta los brazos) y se calma solo de a poco.
+/// @param {Real} [_amount] 0..1, cuánto festeja.
+function tv_crowd_cheer(_amount = 1) {
+    global.tv.cheer = max(global.tv.cheer, _amount);
+}
+
+/// @desc Fondo del estadio: cielo con estrellas, torres de luces con reflectores que barren, las gradas con
+///       el público animado, el cartel LED de publicidad y el césped.
 function tv_draw_stadium(_f) {
-    // Cielo nocturno en franjas (degradé "pixelado").
-    for (var _i = 0; _i < 6; _i++) {
-        var _c = merge_colour(TV_COL_SKY_TOP, TV_COL_SKY_BOTTOM, _i / 5);
-        draw_rectangle_colour(0, _i * 26, TV_W, _i * 26 + 26, _c, _c, _c, _c, false);
+    // Cielo nocturno en franjas (degradé "pixelado") y estrellas que titilan.
+    for (var _i = 0; _i < 4; _i++) {
+        var _c = merge_colour(TV_COL_SKY_TOP, TV_COL_SKY_BOTTOM, _i / 3);
+        draw_rectangle_colour(0, _i * 18, TV_W, _i * 18 + 18, _c, _c, _c, _c, false);
     }
-    // Reflectores que barren el cielo (triángulos aditivos).
+    for (var _s = 0; _s < 24; _s++) {
+        var _h = (_s * 7919) mod 1000;
+        if (((_f div 8) + _h) mod 13 == 0) continue;   // titila
+        draw_point_colour((_h * 37) mod TV_W, 4 + (_h * 13) mod (TV_STAND_TOP - 10), c_ltgray);
+    }
+
+    // Reflectores: desde las torres de luces, barren el cielo (triángulos aditivos).
     gpu_set_blendmode(bm_add);
     for (var _k = 0; _k < 2; _k++) {
-        var _bx = (_k == 0) ? 60 : TV_W - 60;
-        var _a  = 90 + dsin(_f * 1.2 + _k * 140) * 35;
-        var _c2 = make_colour_rgb(70, 70, 40);
-        draw_triangle_colour(_bx, 150, _bx + lengthdir_x(220, _a - 6), 150 + lengthdir_y(220, _a - 6),
-                             _bx + lengthdir_x(220, _a + 6), 150 + lengthdir_y(220, _a + 6), _c2, c_black, c_black, false);
+        var _bx = (_k == 0) ? TV_LIGHT_X : TV_W - TV_LIGHT_X;
+        var _a  = 90 + dsin(_f * 1.2 + _k * 140) * 40;
+        draw_triangle_colour(_bx, TV_LIGHT_Y, _bx + lengthdir_x(240, _a - 6), TV_LIGHT_Y + lengthdir_y(240, _a - 6),
+                             _bx + lengthdir_x(240, _a + 6), TV_LIGHT_Y + lengthdir_y(240, _a + 6),
+                             make_colour_rgb(70, 70, 40), c_black, c_black, false);
     }
     gpu_set_blendmode(bm_normal);
-    // Gradas: escalones y cabecitas del público que saltan.
-    draw_rectangle_colour(0, 132, TV_W, TV_H, TV_COL_STAND, TV_COL_STAND, TV_COL_STAND, TV_COL_STAND, false);
-    for (var _x = 4; _x < TV_W; _x += 8) {
-        var _jump = ((_x * 7 + _f div 6) mod 9 == 0) ? 2 : 0;
-        var _hc = ((_x div 8) mod 3 == 0) ? TV_COL_CROWD_A : TV_COL_CROWD_B;
-        draw_circle_colour(_x, 136 - _jump, 3, _hc, _hc, false);
-        draw_circle_colour(_x + 4, 146 - ((_jump > 0) ? 0 : 1), 3, _hc, _hc, false);
+    for (var _k = 0; _k < 2; _k++) tv_draw_light_tower((_k == 0) ? TV_LIGHT_X : TV_W - TV_LIGHT_X, _f);
+
+    // Gradas: escalones de atrás (arriba, más oscuros) hacia adelante, cada uno con su fila de público.
+    var _rows = (TV_WALL_Y - TV_STAND_TOP) div TV_STAND_ROW;
+    for (var _r = 0; _r < _rows; _r++) {
+        var _y0 = TV_STAND_TOP + _r * TV_STAND_ROW;
+        var _sc = merge_colour(TV_COL_STAND, c_black, 0.35 * (1 - _r / _rows));
+        draw_rectangle_colour(0, _y0, TV_W, _y0 + TV_STAND_ROW, _sc, _sc, _sc, _sc, false);
+        draw_line_colour(0, _y0 + TV_STAND_ROW - 1, TV_W, _y0 + TV_STAND_ROW - 1, c_black, c_black);
+        tv_draw_crowd_row(_r, _rows, _y0 + TV_STAND_ROW - 1, _f);
+    }
+
+    // Flashes de cámaras en la tribuna (cada tanto, en un lugar distinto).
+    var _fl = (_f div 7) * 131;
+    if (_fl mod 5 == 0) {
+        var _fx = (_fl * 17) mod TV_W;
+        var _fy = TV_STAND_TOP + (_fl * 7) mod (TV_WALL_Y - TV_STAND_TOP - 6);
+        draw_line_colour(_fx - 2, _fy, _fx + 2, _fy, c_white, c_white);
+        draw_line_colour(_fx, _fy - 2, _fx, _fy + 2, c_white, c_white);
+    }
+
+    tv_draw_ad_board(_f);
+
+    // Césped de la cancha (las pruebas y el escenario se dibujan encima; cada prueba puede poner su piso).
+    tv_draw_grass(TV_WALL_Y + TV_WALL_H);
+}
+
+/// @desc Césped recién cortado: franjas verticales de dos verdes, más oscuro hacia abajo y una línea de cal
+///       arriba. Lo usan el estadio y las pruebas (con franjas a medida: la escoba, una por punto).
+/// @param {Real} _y0 Borde de arriba del césped.
+/// @param {Real} [_x0] Dónde empieza una franja clara (alinea las franjas con algo, p. ej. la largada).
+/// @param {Real} [_stripe] Ancho de cada franja.
+function tv_draw_grass(_y0, _x0 = 0, _stripe = TV_GRASS_STRIPE) {
+    _stripe = max(2, _stripe);
+    draw_rectangle_colour(0, _y0, TV_W, TV_H, TV_COL_GRASS, TV_COL_GRASS, TV_COL_GRASS, TV_COL_GRASS, false);
+    var _x = _x0 - ceil(_x0 / (_stripe * 2)) * _stripe * 2;   // la primera franja clara a la izquierda de la pantalla
+    for (; _x < TV_W; _x += _stripe * 2) {
+        draw_rectangle_colour(_x, _y0, _x + _stripe - 1, TV_H, TV_COL_GRASS_LIGHT, TV_COL_GRASS_LIGHT,
+                              TV_COL_GRASS_LIGHT, TV_COL_GRASS_LIGHT, false);
+    }
+    tv_draw_shade(_y0);
+    draw_line_colour(0, _y0, TV_W, _y0, TRIAL_COL_CHALK, TRIAL_COL_CHALK);
+}
+
+/// @desc Sombra que oscurece un piso de a poco hacia abajo (da profundidad), desde _y0 hasta el borde.
+///       Es un degradé MULTIPLICADO (blanco arriba = no cambia; gris abajo = más oscuro).
+function tv_draw_shade(_y0) {
+    gpu_set_blendmode_ext(bm_dest_colour, bm_zero);
+    draw_rectangle_colour(0, _y0, TV_W, TV_H, c_white, c_white, TV_COL_SHADE, TV_COL_SHADE, false);
+    gpu_set_blendmode(bm_normal);
+}
+
+/// @desc Una torre de luces: poste con travesaños y un panel de 3 focos que brillan.
+function tv_draw_light_tower(_x, _f) {
+    draw_line_width_colour(_x, TV_LIGHT_Y, _x, TV_WALL_Y, 2, c_dkgray, c_dkgray);
+    for (var _y = TV_LIGHT_Y + 8; _y < TV_WALL_Y; _y += 8) draw_line_colour(_x - 2, _y, _x + 2, _y - 4, c_gray, c_gray);
+    draw_rectangle_colour(_x - 8, TV_LIGHT_Y - 6, _x + 8, TV_LIGHT_Y, c_dkgray, c_dkgray, c_dkgray, c_dkgray, false);
+    for (var _i = -1; _i <= 1; _i++) {
+        draw_circle_colour(_x + _i * 5, TV_LIGHT_Y - 3, 2, c_white, c_yellow, false);
     }
 }
+
+/// @desc Una fila de público. Cada espectador sale de un hash (fila, asiento): color de la ropa, si salta,
+///       si saluda con los brazos, si tiene un cartel (del color de un competidor) o una bandera.
+///       Las filas de atrás son más oscuras; con global.tv.cheer saltan más y levantan los brazos.
+/// @param {Real} _r Fila (0 = la de más atrás).
+/// @param {Real} _base Y del escalón donde están sentados.
+function tv_draw_crowd_row(_r, _rows, _base, _f) {
+    static _shirts = [make_colour_rgb(150, 60, 60), make_colour_rgb(60, 100, 150), make_colour_rgb(160, 140, 60),
+                      make_colour_rgb(70, 130, 80), make_colour_rgb(120, 80, 140), make_colour_rgb(150, 150, 150)];
+    var _cheer = global.tv.cheer;
+    var _dim   = 0.45 * (1 - (_r + 1) / _rows);   // atrás, más en sombra
+    var _fur   = merge_colour(TV_COL_CROWD_A, c_black, _dim);
+    var _n_pl  = variable_global_exists("match") && variable_struct_exists(global.match, "players_joined")
+                 ? array_length(global.match.players_joined) : 0;
+
+    for (var _x = 3 + (_r mod 2) * 4; _x < TV_W; _x += TV_CROWD_GAP) {
+        var _h = ((_r + 3) * 7349 + _x * 3571) mod 997;   // "dado" fijo de este espectador
+        var _shirt = merge_colour(_shirts[_h mod array_length(_shirts)], c_black, _dim);
+        // Salta cuando su onda pasa un umbral; con festejo, el umbral baja (salta casi todo el mundo).
+        var _wave = dsin(_f * (3 + (_h mod 4)) + _h * 7);
+        var _jump = (_wave > 0.7 - _cheer * 1.2) ? 1 + round(_cheer * 2) : 0;
+        var _y = _base - _jump;
+        // Cuerpo y cabeza (con orejitas: también son mapaches, zarigüeyas, ratas...).
+        draw_rectangle_colour(_x - 2, _y - 5, _x + 2, _y, _shirt, _shirt, _shirt, _shirt, false);
+        draw_circle_colour(_x, _y - 7, 2, _fur, _fur, false);
+        draw_point_colour(_x - 2, _y - 9, _fur);
+        draw_point_colour(_x + 2, _y - 9, _fur);
+
+        var _type = _h mod 13;
+        if (_type == 0 && _n_pl > 0) {
+            // Cartel con el color de un competidor (su "hinchada").
+            var _pc = global.player_palette[global.match.players_joined[_h mod _n_pl].color_index].mid;
+            var _sy = _y - 15 - ((_f div 20 + _h) mod 2);
+            draw_line_colour(_x, _y - 5, _x, _sy + 4, c_ltgray, c_ltgray);
+            draw_rectangle_colour(_x - 4, _sy, _x + 4, _sy + 4, _pc, _pc, _pc, _pc, false);
+            draw_rectangle_colour(_x - 4, _sy, _x + 4, _sy + 4, c_white, c_white, c_white, c_white, true);
+        } else if (_type == 1) {
+            // Bandera del torneo que flamea.
+            var _fy = _y - 16;
+            var _wv = dsin(_f * 8 + _h) * 2;
+            draw_line_colour(_x + 2, _y - 4, _x + 2, _fy, c_ltgray, c_ltgray);
+            draw_triangle_colour(_x + 2, _fy, _x + 9, _fy + 2 + _wv, _x + 2, _fy + 5, TV_COL_BRAND, TV_COL_BRAND, TV_COL_BRAND, false);
+        } else if (_type <= 4 || _cheer > 0.4 && _type <= 8) {
+            // Brazos arriba, saludando de lado a lado.
+            var _ax = round(dsin(_f * 10 + _h) * 1.5);
+            draw_line_colour(_x - 2, _y - 4, _x - 3 + _ax, _y - 10, _fur, _fur);
+            draw_line_colour(_x + 2, _y - 4, _x + 3 + _ax, _y - 10, _fur, _fur);
+        }
+    }
+}
+
+/// @desc Muro de la cancha con un cartel LED de publicidad que corre (textos en "stadium_ads" del JSON).
+function tv_draw_ad_board(_f) {
+    var _y0 = TV_WALL_Y;
+    var _y1 = TV_WALL_Y + TV_WALL_H;
+    draw_rectangle_colour(0, _y0, TV_W, _y1, c_black, c_black, c_black, c_black, false);
+    var _ads = global.tv_ads;
+    var _n = array_length(_ads);
+    if (_n == 0) return;
+    // Largo total de la tira de anuncios, para que corra en círculo sin cortes.
+    var _total = 0;
+    for (var _i = 0; _i < _n; _i++) _total += tv_text_width(_ads[_i], TV_TEXT_SMALL) + TV_AD_GAP;
+    var _x = -((_f * TV_AD_SPEED) mod _total);
+    var _k = 0;
+    while (_x < TV_W) {
+        var _txt = _ads[_k mod _n];
+        var _w = tv_text_width(_txt, TV_TEXT_SMALL);
+        var _col = (_k mod 2 == 0) ? TV_COL_TICKER : TV_COL_BRAND;
+        if (_x + _w > 0) tv_text(_x, _y0 + 1, _txt, TV_TEXT_SMALL, _col, fa_left);
+        // Separador: un puntito naranja entre anuncio y anuncio.
+        draw_rectangle_colour(_x + _w + TV_AD_GAP / 2 - 1, _y0 + 4, _x + _w + TV_AD_GAP / 2, _y0 + 5,
+                              c_white, c_white, c_white, c_white, false);
+        _x += _w + TV_AD_GAP;
+        _k++;
+    }
+    draw_line_colour(0, _y0, TV_W, _y0, c_dkgray, c_dkgray);
+}
+
+// =============================================================================
+// PROGRAMAS (lo que se emite). Cada uno: function(info), dibuja en 0..TV_W x 0..TV_H.
+// =============================================================================
 
 /// @desc Cortina del canal (al empezar un show): "TCTV presenta", el XV que crece y un destello.
 ///       Recibe el runner (usa t = frames dentro del beat).
@@ -255,6 +407,9 @@ function tv_program_power_off(_r) {
 function tv_program_lobby_wait(_info) {
     var _f = global.tv.frame;
     tv_draw_stadium(_f);
+    draw_set_alpha(0.6);
+    draw_rectangle_colour(40, 24, TV_W - 40, 112, c_black, c_black, c_black, c_black, false);
+    draw_set_alpha(1);
 
     // Títulos.
     tv_text(TV_W / 2, 28, "XV GRAN TORNEO", TV_TEXT_SMALL, TV_COL_GOLD, fa_center);

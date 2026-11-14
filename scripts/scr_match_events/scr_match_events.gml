@@ -144,6 +144,7 @@ function match_stats_reset_match() {
         block: new MatchStats(_n),
         log:   [],                                    // eventos del bloque, en orden
         block_num: 1,                                 // número del bloque (1, 2, ...)
+        scores_before: variable_clone(global.match.scores),   // puntaje al empezar el bloque (pruebas del estadio)
         round_ragdoll: array_create(_n, false),       // ¿se hizo el muerto en esta ronda?
         round_start:   current_time,
         chain: { last: array_create(_n, -infinity), count: array_create(_n, 0) }   // rachas (MULTI_KILL)
@@ -156,6 +157,7 @@ function match_stats_begin_block() {
     _s.block = new MatchStats(array_length(global.match.players_joined));
     _s.log   = [];
     _s.block_num++;
+    _s.scores_before = variable_clone(global.match.scores);
 }
 
 /// @desc Empieza una ronda en juego (COUNTDOWN → PLAYING).

@@ -4,9 +4,10 @@
 ///      el que más bajas hizo y uno o dos datos "de color" (cajas, pisotones, muertes tontas...).
 ///   2. MEJORES MOMENTOS: cada clip (scr_highlights) en cámara lenta con el telestrador, y la frase de
 ///      Lalo y Gertrudis según qué pasó en él.
-///   3. Estadio: Rocco anuncia la tabla (en la Fase 8 serán las pruebas animadas) y si sigue la
-///      partida, hay desempate o tenemos campeón.
-///   4. Cierre estándar (estática y la tele que se apaga); el SKIP de todos lleva directo ahí.
+///   3. Estadio: Rocco presenta la PRUEBA del bloque (scr_score_trials: cada mapache suma sus puntos
+///      de a uno, de menor a mayor) y dice si sigue la partida, hay desempate o tenemos campeón.
+///   4. Cierre estándar (estática y la tele que se apaga).
+/// SKIP: el primero ADELANTA (avance rápido de cinta) hasta el estadio; durante la prueba, otro SKIP va al cierre.
 /// Es solo una LISTA DE BEATS (ADR-005): los textos salen de "intermission" en tv_es.json.
 
 /// @desc Arma el show de entretiempo del bloque que acaba de terminar.
@@ -38,12 +39,14 @@ function show_intermission_create() {
         }
     }
 
-    // 3. Pase al estadio: Rocco y la tabla.
+    // 3. Pase al estadio: Rocco y la PRUEBA que muestra el puntaje (scr_score_trials).
     show_append(_beats, show_group(show_beats_from_lines(show_im_pick("to_stadium")), _g++));
+    var _ff_to = array_length(_beats);   // el SKIP adelanta hasta aquí: el corte al estadio
     show_append(_beats, show_group([show_beat_cut()], _g));
-    show_append(_beats, show_group(show_intermission_scores(), _g++));
+    show_append(_beats, show_group(show_intermission_trial(), _g++));
 
     var _r = show_runner_create(_beats, show_intermission_tokens());
+    _r.ff_to = _ff_to;   // 1.er SKIP: avance rápido hasta la prueba; 2.o SKIP: al cierre
     _r.skip_to = array_length(_beats);                           // el SKIP lleva al cierre...
     show_append(_beats, show_group(show_beats_ending(), _g++));  // ...estática y la tele que se apaga
     return _r;
@@ -144,14 +147,18 @@ function show_victim_tokens(_p, _into) {
 }
 
 // =============================================================================
-// TABLA (Rocco en el estadio)
+// ESTADIO (Rocco y la prueba del bloque)
 // =============================================================================
 
-/// @desc Las líneas de Rocco con la tabla de fondo: apertura, quién lidera y qué sigue.
-function show_intermission_scores() {
+/// @desc Rocco en el estadio con la prueba del bloque (sorteada): apertura, presenta la prueba, los
+///       mapaches suman sus puntos de a uno (BeatScoreTrial), quién lidera y qué sigue. Todas las líneas
+///       comparten la misma prueba (data): la escena no vuelve a empezar entre una y otra.
+function show_intermission_trial() {
     var _in   = global.tv_intermission;
+    var _key  = score_trial_next();
+    var _data = score_trial_create(_key);
     var _lead = match_leaders();
-    var _tok  = { puntos: _lead.points };
+    var _tok  = { puntos: _lead.points, prueba: score_trial_title(_key) };
     var _one  = (array_length(_lead.players) == 1);
     if (_one) show_player_tokens(_lead.players[0], _tok);
 
@@ -159,11 +166,14 @@ function show_intermission_scores() {
     if (_lead.points < global.match.settings.score_to_win) _next = "scores_continue";
     else _next = _one ? "scores_winner" : "scores_tiebreak";
 
-    var _keys = ["scores_open", _one ? "scores_leader" : "scores_tie", _next];
+    var _info  = global.tv_trials[$ _key] ?? {};
+    // Líneas de Rocco: dos antes de la prueba y dos después (undefined = la animación de la prueba).
+    var _texts = [show_pick(_in[$ "scores_open"] ?? []), show_pick(_info[$ "intro"] ?? []), undefined,
+                  show_pick(_in[$ _one ? "scores_leader" : "scores_tie"] ?? []), show_pick(_in[$ _next] ?? [])];
     var _beats = [];
-    for (var _i = 0; _i < 3; _i++) {
-        var _text = show_pick(_in[$ _keys[_i]] ?? []);
-        if (_text != "") array_push(_beats, new BeatSay("rocco", _text, show_scene_scores, _tok));
+    for (var _i = 0; _i < array_length(_texts); _i++) {
+        if (_texts[_i] == undefined)  array_push(_beats, new BeatScoreTrial(_data));
+        else if (_texts[_i] != "")    array_push(_beats, new BeatSay("rocco", _texts[_i], show_scene_trial, _tok, _data));
     }
     return _beats;
 }
@@ -187,7 +197,7 @@ function show_scene_replay(_beat, _r, _talking) {
     draw_rectangle_colour(SHOW_REPLAY_X - 2, SHOW_REPLAY_Y - 2, SHOW_REPLAY_X + SHOW_REPLAY_W + 1,
                           SHOW_REPLAY_Y + SHOW_REPLAY_H + 1, TV_COL_BRAND, TV_COL_BRAND, TV_COL_BRAND, TV_COL_BRAND, false);
     highlight_clip_draw(_c, _d.t mod highlight_clip_length(_c), SHOW_REPLAY_X, SHOW_REPLAY_Y, SHOW_REPLAY_W, SHOW_REPLAY_H);
-    _d.t++;
+    _d.t += show_runner_speed(_r);   // en avance rápido, la repetición también corre
     // Cartel REPETICIÓN con el punto rojo que parpadea.
     var _lx = SHOW_REPLAY_X + 4;
     var _ly = SHOW_REPLAY_Y + 4;
@@ -199,34 +209,7 @@ function show_scene_replay(_beat, _r, _talking) {
     tv_text(_lx + 10, _ly + 2, "REPETICION", TV_TEXT_SMALL, c_white, fa_left);
 }
 
-/// @desc Tabla de puntajes en el estadio: Rocco a la izquierda; a la derecha, cada competidor con su
-///       color y una barra hasta la meta.
-function show_scene_scores(_beat, _r, _talking) {
-    tv_draw_stadium(global.tv.frame);
-    var _sp = tv_speaker("rocco");
-    if (_sp != undefined) {
-        draw_sprite_ext(spr_tv_hosts, _sp.frame + show_host_pose(_talking, _r.t, 0), 50, 128,
-                        SHOW_STAGE_SCALE, SHOW_STAGE_SCALE, 0, c_white, 1);
-    }
-
-    var _scores = global.match.scores;
-    var _n    = array_length(_scores);
-    var _goal = max(1, global.match.settings.score_to_win);
-    var _x0 = 100;
-    var _y0 = 20;
-    var _row = min(12, 92 / max(1, _n));
-    draw_set_alpha(0.8);
-    draw_rectangle_colour(_x0 - 4, _y0 - 2, TV_W - 6, _y0 + 12 + _n * _row, c_black, c_black, c_black, c_black, false);
-    draw_set_alpha(1);
-    tv_text(_x0, _y0, "TABLA - META " + string(_goal), TV_TEXT_SMALL, TV_COL_GOLD, fa_left);
-    for (var _p = 0; _p < _n; _p++) {
-        var _y   = _y0 + 12 + _p * _row;
-        var _col = global.player_palette[global.match.players_joined[_p].color_index].mid;
-        tv_text(_x0, _y + 1, "J" + string(_p + 1), TV_TEXT_SMALL, _col, fa_left);
-        var _bx = _x0 + 26;
-        var _bw = SHOW_SCORE_BAR_W * min(1, _scores[_p] / _goal);
-        draw_rectangle_colour(_bx, _y + 2, _bx + SHOW_SCORE_BAR_W, _y + _row - 3, c_dkgray, c_dkgray, c_dkgray, c_dkgray, false);
-        if (_bw > 0) draw_rectangle_colour(_bx, _y + 2, _bx + _bw, _y + _row - 3, _col, _col, _col, _col, false);
-        tv_text(_bx + SHOW_SCORE_BAR_W + 6, _y + 1, string(_scores[_p]), TV_TEXT_SMALL, c_white, fa_left);
-    }
+/// @desc La PRUEBA del bloque de fondo (mientras habla Rocco). beat.data = la prueba (score_trial_create).
+function show_scene_trial(_beat, _r, _talking) {
+    score_trial_draw(_beat.data);
 }

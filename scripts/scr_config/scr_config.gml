@@ -369,8 +369,22 @@ enum LOBBY_PHASE { WAIT, ZOOM, SHOW }
 #macro TV_COL_SKY_TOP    make_colour_rgb(10, 12, 34)
 #macro TV_COL_SKY_BOTTOM make_colour_rgb(40, 34, 80)
 #macro TV_COL_STAND      make_colour_rgb(30, 26, 40)
-#macro TV_COL_CROWD_A    make_colour_rgb(90, 84, 110)
-#macro TV_COL_CROWD_B    make_colour_rgb(64, 60, 84)
+#macro TV_COL_CROWD_A    make_colour_rgb(90, 84, 110)   // pelaje del público del estadio
+// --- Estadio (tv_draw_stadium): gradas, torres de luces y cartel LED, en px de la TV ---
+#macro TV_STAND_TOP      60      // donde empiezan las gradas (arriba, el cielo)
+#macro TV_STAND_ROW      9       // alto de cada escalón (una fila de público; las cabezas tapan un poco la fila de atrás)
+#macro TV_CROWD_GAP      7       // separación entre espectadores
+#macro TV_WALL_Y         (TRIAL_GROUND_Y - 12)   // y 98: muro con el cartel LED (el piso de las pruebas empieza justo debajo)
+#macro TV_WALL_H         10
+#macro TV_LIGHT_X        14      // torres de luces, a esta distancia de los bordes
+#macro TV_LIGHT_Y        30      // altura de los focos
+#macro TV_AD_SPEED       0.5     // px por frame que corre el cartel LED
+#macro TV_AD_GAP         16      // espacio entre anuncios
+#macro TV_CHEER_DECAY    0.012   // cuánto se calma el público por frame después de un festejo
+#macro TV_COL_GRASS      make_colour_rgb(40, 96, 50)     // césped: franja oscura...
+#macro TV_COL_GRASS_LIGHT make_colour_rgb(56, 120, 62)   // ...y franja clara
+#macro TV_GRASS_STRIPE   16      // ancho de las franjas del césped
+#macro TV_COL_SHADE      make_colour_rgb(80, 80, 90)    // lo más oscuro de la sombra de los pisos (abajo)
 #macro TV_DATA_FILE      "tv_es.json"   // textos del canal (Archivos Incluidos)
 // --- Shows (scr_show) ---
 #macro SHOW_TYPE_SPEED      0.6    // letras por frame que se escriben
@@ -383,6 +397,8 @@ enum LOBBY_PHASE { WAIT, ZOOM, SHOW }
 #macro SHOW_BLINK_FRAMES    8
 #macro SHOW_HOSTS_Y         118    // base de los bustos: el escritorio (y 112) tapa solo la parte de abajo y se ve la ropa
 #macro SHOW_DIALOG_Y        130    // borde de arriba de la caja de diálogo (3 líneas de texto hasta el zócalo)
+#macro SHOW_NAMEPLATE_H     10     // placa con el nombre de quien habla, apoyada arriba de la caja
+#macro SHOW_SAFE_BOTTOM     (SHOW_DIALOG_Y - SHOW_NAMEPLATE_H)   // y 120: lo que importa en una escena va ARRIBA de esto (abajo lo tapa el diálogo)
 #macro SHOW_LINE_H          10     // alto de cada línea de texto
 #macro SHOW_LOBBY_CARD_FRAMES 480  // en la TV del lobby, la placa del torneo dura 8 s entre charlas
 #macro SHOW_LOBBY_GAIN      0.35   // volumen de las voces en la TV del lobby
@@ -397,12 +413,14 @@ enum LOBBY_PHASE { WAIT, ZOOM, SHOW }
 #macro SHOW_CARD_SCALE      3      // el mapache en su tarjeta de competidor
 #macro SHOW_CARD_SLIDE_FRAMES 20   // la tarjeta entra deslizándose
 #macro SHOW_DIRECTOR_DEPTH  -10000 // el director de un show se crea con esta profundidad (no depende de las capas de la room)
-#macro SHOW_SCORE_BAR_W     120    // barra de puntaje en la tabla del estadio (px de la TV, puntaje = meta)
-#macro SHOW_REPLAY_X        46     // la repetición en la TV: un recuadro 16:9 arriba de la caja de diálogo
+#macro SHOW_REPLAY_X        57     // la repetición en la TV: un recuadro 16:9 que termina arriba de la placa del diálogo
 #macro SHOW_REPLAY_Y        2
-#macro SHOW_REPLAY_W        228
-#macro SHOW_REPLAY_H        128
+#macro SHOW_REPLAY_W        206
+#macro SHOW_REPLAY_H        116    // 2 + 116 = 118 < SHOW_SAFE_BOTTOM
 #macro SHOW_SUMMARY_TOPICS  2      // datos "de color" del bloque que comentan, además del goleador
+#macro SHOW_FF_SPEED        8      // avance rápido (SKIP en el entretiempo): frames del show por frame del juego
+#macro SHOW_FF_MUSIC_PITCH  1.6    // la música se acelera durante el avance rápido
+#macro SHOW_FF_BAND_H       8      // alto de las bandas de ruido de la cinta
 #macro SKIP_HAND_SPEED      0.12   // qué tan rápido sale/entra la manito con el cartel
 #macro SKIP_HAND_TOP        0.12   // altura de la primera manito (fracción de la pantalla)
 #macro SKIP_HAND_GAP        30     // separación vertical entre manitos del mismo lado (px del arte)
@@ -425,6 +443,42 @@ enum LOBBY_PHASE { WAIT, ZOOM, SHOW }
 #macro TV_SET_SCREEN_Y   8
 #macro TV_SET_SCREEN_W   96
 #macro TV_SET_SCREEN_H   54
+
+// =============================================================================
+// PREMIACIÓN (Fase 8): pruebas del estadio, podio...
+// =============================================================================
+// --- Pruebas que muestran el puntaje (scr_score_trials). Medidas en px de la TV (320x180) ---
+#macro TRIAL_FOCUS_FRAMES   30     // cada mapache: el reflector lo elige y se espera un momento...
+#macro TRIAL_HOLD_FRAMES    40     // ...y al terminar de sumar, queda así antes de pasar al siguiente
+#macro TRIAL_NOTHING_FRAMES 40     // si no sumó nada, un rato más de "silencio incómodo"
+#macro TRIAL_RISE_MAX       96     // lo más que tarda un mapache en sumar todos sus puntos del bloque...
+#macro TRIAL_POINT_MIN      14     // ...con cada punto entre esto...
+#macro TRIAL_POINT_MAX      32     // ...y esto (frames por punto)
+#macro TRIAL_TITLE_Y        20     // cartel con el nombre de la prueba (debajo del logo y del EN VIVO)
+#macro TRIAL_GROUND_Y       (SHOW_SAFE_BOTTOM - 10)   // y 110: piso de las pruebas; debajo, 8 px para los nombres (J1..J8), todo arriba de la placa de Rocco
+#macro TRIAL_TOP_Y          62     // lo más alto que llega la meta (deja lugar al cartel y al mapache arriba)
+#macro TRIAL_LANE_MAX       44     // ancho máximo del carril de cada jugador
+#macro TRIAL_CRATE_MIN      5      // torre: tamaño mínimo de una caja (con metas altas las cajas se achican)
+#macro TRIAL_JUMP_H         12     // torre: salto del mapache al meter la caja nueva debajo
+#macro TRIAL_CROWN_DY       36     // la corona del líder, sobre la cabeza (y el gorro) del mapache
+#macro TRIAL_CHEER_POINT    0.6    // cuánto festeja el público con cada punto (1 = llegó a la meta)
+#macro TRIAL_TRACK_X0       48     // carrera: largada (a la izquierda, el nombre y el mapache que empuja)...
+#macro TRIAL_TRACK_X1       290    // ...y meta
+#macro TRIAL_TRACK_Y0       72     // filas (carritos, escoba): lo más alto que llega la primera fila (arriba se ve el público)...
+#macro TRIAL_ROW_MAX        14     // ...y separación máxima entre filas
+#macro TRIAL_COL_TRACK      make_colour_rgb(58, 58, 70)   // asfalto del estacionamiento (carritos)
+#macro TRIAL_COL_PAINT      make_colour_rgb(240, 200, 40) // pintura amarilla del estacionamiento
+#macro TRIAL_COL_CONCRETE   make_colour_rgb(140, 140, 146) // baldosas del punto de reciclaje
+#macro TRIAL_MARK_MIN_GAP   18     // escoba: separación mínima entre los números de distancia (px)
+#macro TRIAL_TABLE_H        10     // pizza: alto de la mesa (tapa las piernas de los mapaches)
+#macro TRIAL_BROOM_ARC      36     // escoba: altura del vuelo
+#macro TRIAL_BIN_W          12     // contenedor: ancho del tubo
+#macro TRIAL_BAG_ARC        14     // contenedor: cuánto sube la bolsa por encima del borde
+#macro TRIAL_COL_TABLE      make_colour_rgb(120, 76, 44)   // madera de la mesa
+#macro TRIAL_COL_CHEESE     make_colour_rgb(250, 200, 70)  // queso de la pizza y cerdas de la escoba
+#macro TRIAL_COL_CRUST      make_colour_rgb(150, 96, 48)   // borde de la pizza y palo de la escoba
+#macro TRIAL_COL_CHALK      make_colour_rgb(200, 200, 190) // línea de cal
+#macro TRIAL_COL_BAG        make_colour_rgb(40, 80, 50)    // bolsa de basura
 
 // =============================================================================
 // CÁMARA

@@ -29,6 +29,7 @@ function match_start() {
     global.match.is_tiebreak = false;
     global.match.round_participants = match_all_participants();
     global.match.map_bag = [];
+    global.match.trial_bag = [];   // pruebas del estadio sin repetir (scr_score_trials)
     match_stats_reset_match();   // estadísticas en cero (scr_match_events)
     highlights_clear();          // y sin mejores momentos (scr_highlights)
     match_begin_round();

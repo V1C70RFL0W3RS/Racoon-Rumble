@@ -239,12 +239,39 @@
       [ { "who": "lalo", "text": "¡Vamos con Rocco en el estadio, que tiene la tabla!" } ],
       [ { "who": "gertrudis", "text": "Suficiente análisis. Rocco, los números." } ]
     ],
-    "scores_open":     ["¡Gracias, estudio! ¡Así está la tabla, Trash City!", "¡Atención, Vertedero! ¡Los puntos!"],
+    "scores_open":     ["¡Gracias, estudio! ¡Es hora de la prueba del Vertedero, Trash City!", "¡Atención, Vertedero! ¡Los puntos se ganan en la cancha... y se muestran aquí!"],
     "scores_leader":   ["¡{jugador} lidera con {puntos} puntos!", "¡Arriba de todo, {apodo}, con {puntos}!"],
     "scores_tie":      ["¡Empate arriba con {puntos} puntos! ¡Esto está que arde!"],
     "scores_continue": ["¡Nadie llegó a {meta} todavía! ¡Sigue el Rumble!", "¡Faltan puntos para los {meta}! ¡A sus puestos!"],
     "scores_winner":   ["¡{jugador} llegó a {meta}! ¡TENEMOS CAMPEÓN!"],
     "scores_tiebreak": ["¡Empate en la cima! ¡Se viene el DESEMPATE!"]
+  },
+
+  "stadium_ads": ["TC15 TRASH CITY TV", "BOTAS EL CHARCO", "PIZZA RANCIA DON TITO", "LATAS DORADAS S.A.",
+                  "XV GRAN TORNEO RUMBLE", "CAJAS DE MADERA PEPE", "VERTEDERO MUNICIPAL"],
+
+  "trials": {
+    "_comentario": "Pruebas del estadio que muestran el puntaje (scr_score_trials). Clave = la prueba del catálogo en código; title = cartel; intro = lo que dice Rocco al presentarla (una al azar). El dibujo y el sonido de cada prueba están en código.",
+    "tower": {
+      "title": "TORRE DE BASURA",
+      "intro": ["¡Prueba de esta noche: la TORRE DE BASURA! ¡Una caja por punto!", "¡A apilar cajas, competidores! ¡Cada punto, un piso más!"]
+    },
+    "carts": {
+      "title": "CARRERA DE CARRITOS",
+      "intro": ["¡CARRERA DE CARRITOS de súper! ¡Un tramo por punto, y la meta al fondo!", "¡Empujen esos carritos! ¡Cada punto los acerca a la meta!"]
+    },
+    "pizza": {
+      "title": "COMER PIZZA",
+      "intro": ["¡Concurso de COMER PIZZA del basurero! ¡Una porción por punto!", "¡Pizza de tres días, Trash City! ¡Cada punto es un plato vacío!"]
+    },
+    "broom": {
+      "title": "LANZAMIENTO DE ESCOBA",
+      "intro": ["¡LANZAMIENTO DE ESCOBA! ¡Más puntos, más lejos vuela!", "¡Escobas en mano! ¡La banderita marca hasta dónde llegó cada uno!"]
+    },
+    "bins": {
+      "title": "TIRO AL CONTENEDOR",
+      "intro": ["¡TIRO AL CONTENEDOR! ¡Una bolsa adentro por cada punto!", "¡A reciclar, competidores! ¡Cada punto, una bolsa en el contenedor!"]
+    }
   },
 
   "lobby_chatter": [

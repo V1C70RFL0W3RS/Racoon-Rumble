@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"scr_score_trials",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"scr_score_trials",
+  "parent":{
+    "name":"TV",
+    "path":"folders/Scripts/TV.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

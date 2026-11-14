@@ -1,6 +1,8 @@
 // SKIP: cada jugador levanta su cartel con SALTAR. DECISIÓN: no se puede bajar (no hay "me arrepiento");
 // volver a presionar lo AGITA, para apurar a los demás. Con TODOS levantados se salta TODO el programa
 // (va a su cierre: estática y la tele que se apaga). Los carteles quedan arriba hasta el final.
+// Si el show tiene AVANCE RÁPIDO (entretiempo), el primer salto adelanta hasta ese punto; al llegar, los
+// carteles bajan solos y se puede volver a votar para saltar el resto.
 var _n = array_length(global.match.players_joined);
 var _votes = 0;
 for (var i = 0; i < _n; i++) {
@@ -12,12 +14,18 @@ for (var i = 0; i < _n; i++) {
     if (skip_votes[i]) _votes++;
     hand_pos[i] = approach(hand_pos[i], skip_votes[i] ? 1 : 0, SKIP_HAND_SPEED);
 }
-if (_n > 0 && _votes >= _n && runner.i < runner.skip_to) {
+if (_n > 0 && _votes >= _n && runner.i < runner.skip_to && !runner.ff) {
     show_runner_skip(runner);
     audio_play_sfx(snd_pickup, 0.05, SFX_PRIORITY_HIGH);   // PLACEHOLDER: snd_skip_slap
+    if (runner.ff) audio_sound_pitch(music, SHOW_FF_MUSIC_PITCH);   // la cinta acelerada: música aguda
 }
 
+var _was_ff = runner.ff;
 show_runner_step(runner);
+if (_was_ff && !runner.ff) {   // terminó el avance rápido: música normal y los carteles bajan
+    audio_sound_pitch(music, 1);
+    for (var _k = 0; _k < _n; _k++) { skip_votes[_k] = false; hand_shake[_k] = 0; }
+}
 
 // En el cierre (estática y la tele que se apaga, con o sin SKIP) la música se desvanece.
 if (!music_fading && runner.i >= runner.skip_to) {
