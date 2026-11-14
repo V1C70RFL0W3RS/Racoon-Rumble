@@ -276,7 +276,6 @@ enum HIT_ZONE { HEAD, BODY, TOP }
 #macro LOBBY_JOIN_KEY            vk_space
 #macro MATCH_COUNTDOWN_SECONDS   3
 #macro MATCH_ROUND_END_FRAMES    150    // pausa tras terminar la ronda (2.5 s a 60 FPS)
-#macro MATCH_INTERMISSION_FRAMES 300    // 5 s a 60 FPS, mostrando puntajes
 #macro MATCH_LAST_ALIVE_FRAMES   180    // con uno solo en pie, 3 s de espera: si también muere, es empate
 #macro MAP_NAME_PREFIX           "rm_map_" // toda room con este prefijo entra al pool de mapas
 
@@ -397,6 +396,13 @@ enum LOBBY_PHASE { WAIT, ZOOM, SHOW }
 #macro SHOW_STAGE_SCALE     2      // el presentador en el escenario del estadio, al doble
 #macro SHOW_CARD_SCALE      3      // el mapache en su tarjeta de competidor
 #macro SHOW_CARD_SLIDE_FRAMES 20   // la tarjeta entra deslizándose
+#macro SHOW_DIRECTOR_DEPTH  -10000 // el director de un show se crea con esta profundidad (no depende de las capas de la room)
+#macro SHOW_SCORE_BAR_W     120    // barra de puntaje en la tabla del estadio (px de la TV, puntaje = meta)
+#macro SHOW_REPLAY_X        46     // la repetición en la TV: un recuadro 16:9 arriba de la caja de diálogo
+#macro SHOW_REPLAY_Y        2
+#macro SHOW_REPLAY_W        228
+#macro SHOW_REPLAY_H        128
+#macro SHOW_SUMMARY_TOPICS  2      // datos "de color" del bloque que comentan, además del goleador
 #macro SKIP_HAND_SPEED      0.12   // qué tan rápido sale/entra la manito con el cartel
 #macro SKIP_HAND_TOP        0.12   // altura de la primera manito (fracción de la pantalla)
 #macro SKIP_HAND_GAP        30     // separación vertical entre manitos del mismo lado (px del arte)

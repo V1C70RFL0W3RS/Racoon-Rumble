@@ -3,7 +3,7 @@
 > Para retomar: este doc + `contexto_fase7_completa.md` + `plan_fase5_ragdoll_lobby_tv.md` (§5.3–5.5),
 > **ADR-005 Shows como datos**, `guia_documentacion_tecnica.md` y el Manual de Optimización.
 
-## Estado: Fase 7, Parte 5 — Partes 1 (registro de eventos) y 2 (mejores momentos) HECHAS y confirmadas
+## Estado: Fase 7 COMPLETA — Parte 5 (registro de eventos, mejores momentos y show de entretiempo) HECHA y confirmada
 
 Se trabaja en `.claude/worktrees/gifted-haibt-18fae0` (rama `claude/gifted-haibt-18fae0`); al cerrar cada
 parte, commit y fast-forward de `main` (sin push). No se commitean `options/<plataforma>` ni
@@ -50,6 +50,24 @@ parte, commit y fast-forward de `main` (sin push). No se commitean `options/<pla
 - `highlight_clip_draw(clip, t, x, y, w, h)`: cámara lenta (`HL_PLAY_FRAMES`) + círculo rojo que late desde el
   momento del evento. `highlights_get_clips()` = de mejor a peor.
 
-## Pendiente de esta parte
-- Parte 7.5.3: show de entretiempo (estudio, comentarios por estadísticas, clips, pase al estadio).
-- `match_draw_debug` muestra (TEMPORAL) las estadísticas del bloque en INTERMISSION.
+## Parte 7.5.3 — Show de entretiempo (`scr_show_intermission`)
+- `INTERMISSION` ya no es un temporizador: `match_intermission_begin` crea `obj_show_director`
+  (`instance_create_depth`, `SHOW_DIRECTOR_DEPTH`) con `show_intermission_create()`; al terminar,
+  fundido desde negro + `match_intermission_end()` (otro bloque / desempate / ganador, con `match_leaders()`).
+  Red de seguridad: sin director en `INTERMISSION`, se sigue igual. `MATCH_INTERMISSION_FRAMES` eliminado y
+  la rama INTERMISSION de `match_draw_debug` también.
+- Show: corte → estudio (Lalo/Gertrudis: apertura + resumen) → mejores momentos (`show_scene_replay`: clip en
+  un recuadro 16:9 con telestrador y cartel REPETICION; las líneas del clip comparten `data` y la repetición no
+  se reinicia) → pase al estadio → Rocco con la tabla (`show_scene_scores`: barras hasta la meta) → cierre.
+- Resumen (`show_intermission_topics`): el de más bajas (o "quiet") + hasta `SHOW_SUMMARY_TOPICS` datos de color
+  al azar entre crushes, stomps, fake_wins, last_deaths, self_kills, multi_kills, falls (claves = campos de MatchStats).
+- Frase de cada clip (`show_clip_comment`): bullet, crush, stomp, thrown, multi, fake, last, fall, spikes,
+  own_crate, self.
+- Textos: `"intermission"` en `datafiles/tv_es.json` (variantes de listas de líneas). Marcas: {bloque}, {meta},
+  {jugador}, {apodo}, {n}, {victima}, {arma}, {puntos}. `show_beats_from_lines` acepta tokens y data.
+- `global.match.stats.block_num` = número de bloque.
+
+## Pendiente
+- Fase 8: el estadio con las pruebas animadas de puntaje reemplaza la tabla simple de Rocco; show final,
+  podio, periódico y votación (hoy MATCH_OVER sigue con el texto de depuración).
+- Arte propio para el estudio/repetición (hoy dibujado con primitivas), sonido de "repetición".

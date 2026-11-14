@@ -66,6 +66,187 @@
     ]
   },
 
+  "intermission": {
+    "_comentario": "Show de entretiempo. Marcas: {bloque}, {meta} (puntos para ganar), {jugador} (Jugador N), {apodo}, {n} (cantidad), {victima}, {arma}, {puntos}. Cada tema es una lista de VARIANTES; cada variante, una lista de líneas.",
+    "open": [
+      [
+        { "who": "lalo",      "text": "¡Volvimos a TCTV! ¡Terminó el bloque {bloque} y qué bloque, Gertrudis!" },
+        { "who": "gertrudis", "text": "Hubo de todo, Lalo. Sobre todo errores." }
+      ],
+      [
+        { "who": "lalo",      "text": "¡Entretiempo en el Vertedero! ¡Bloque {bloque} terminado!" },
+        { "who": "gertrudis", "text": "Aprovechen para respirar. Y para buscar sus gorros." }
+      ],
+      [
+        { "who": "gertrudis", "text": "Bienvenidos de nuevo. Acabo de ver el bloque {bloque}. Necesito un café." },
+        { "who": "lalo",      "text": "¡Yo necesito tres! ¡Qué emoción!" }
+      ]
+    ],
+    "top_killer": [
+      [
+        { "who": "lalo",      "text": "¡{jugador} se llevó {n} bajas! ¡Una máquina de reciclar rivales!" },
+        { "who": "gertrudis", "text": "Apunta, dispara, repite. No es ciencia. Pero lo hace bien." }
+      ],
+      [
+        { "who": "lalo",      "text": "¡{apodo} hizo honor a su nombre: {n} bajas en el bloque!" },
+        { "who": "gertrudis", "text": "Los demás deberían tomar nota. O esconderse." }
+      ],
+      [
+        { "who": "gertrudis", "text": "El dato del bloque: {jugador}, {n} bajas. El resto, turismo." },
+        { "who": "lalo",      "text": "¡Turismo de alto riesgo, Gertrudis!" }
+      ]
+    ],
+    "quiet": [
+      [
+        { "who": "lalo",      "text": "¡Gertrudis! ¡Nadie le ganó a nadie en todo el bloque!" },
+        { "who": "gertrudis", "text": "Se eliminaron solos, Lalo. Es más eficiente." }
+      ]
+    ],
+    "crushes": [
+      [
+        { "who": "lalo",      "text": "¡{jugador} aplastó a {n} con cajas! ¡Correo urgente!" },
+        { "who": "gertrudis", "text": "Mirar hacia arriba. Lección número uno." }
+      ],
+      [
+        { "who": "gertrudis", "text": "{jugador} usa las cajas como argumento. {n} veces le funcionó." },
+        { "who": "lalo",      "text": "¡Un argumento pesado!" }
+      ]
+    ],
+    "stomps": [
+      [
+        { "who": "lalo",      "text": "¡{jugador} pisó {n} cabezas! ¡Con botas y sin piedad!" },
+        { "who": "gertrudis", "text": "El calzado correcto cambia carreras." }
+      ]
+    ],
+    "fake_wins": [
+      [
+        { "who": "lalo",      "text": "¡{jugador} se hizo el muerto... y le FUNCIONÓ!" },
+        { "who": "gertrudis", "text": "La técnica de la zarigüeya. Rocco debe estar orgulloso." },
+        { "who": "rocco",     "text": "¡Es patrimonio familiar!" }
+      ]
+    ],
+    "last_deaths": [
+      [
+        { "who": "lalo",      "text": "¡{jugador} era el último en pie y cayó igual! ¡Le robaron el punto!" },
+        { "who": "gertrudis", "text": "Celebró antes de tiempo. Clásico." }
+      ],
+      [
+        { "who": "gertrudis", "text": "{jugador} tenía la ronda ganada. Tenía." },
+        { "who": "lalo",      "text": "¡Qué dolor! ¡Qué drama! ¡Qué televisión!" }
+      ]
+    ],
+    "self_kills": [
+      [
+        { "who": "lalo",      "text": "¡{jugador} se eliminó solo {n} veces! ¡Autosuficiente!" },
+        { "who": "gertrudis", "text": "No necesita rivales. Se tiene a sí mismo." }
+      ]
+    ],
+    "multi_kills": [
+      [
+        { "who": "lalo",      "text": "¡{jugador} hizo rachas de bajas! ¡Dos por uno!" },
+        { "who": "gertrudis", "text": "Eficiencia. Me gusta. Me asusta un poco, pero me gusta." }
+      ]
+    ],
+    "falls": [
+      [
+        { "who": "lalo",      "text": "¡{jugador} se cayó del mapa {n} veces!" },
+        { "who": "gertrudis", "text": "Decidió explorar el fondo. Valiente. Equivocado, pero valiente." }
+      ]
+    ],
+    "highlights_intro": [
+      [ { "who": "lalo", "text": "¡Y ahora, lo que todos esperaban: los MEJORES MOMENTOS!" } ],
+      [ { "who": "lalo", "text": "¡Gertrudis, pasemos la repetición! ¡En cámara lenta!" } ]
+    ],
+    "no_highlights": [
+      [
+        { "who": "lalo",      "text": "¡Vamos con los mejores momentos!" },
+        { "who": "gertrudis", "text": "No hubo, Lalo. Pasemos al estadio." }
+      ]
+    ],
+    "highlights": {
+      "bullet": [
+        [
+          { "who": "lalo",      "text": "¡Miren esto! ¡{jugador} encuentra a {victima} con la {arma}!" },
+          { "who": "gertrudis", "text": "Limpio. Sin dudar. {victima} no lo vio venir." }
+        ],
+        [
+          { "who": "lalo",      "text": "¡Ahí está! ¡La {arma} de {jugador} hace su trabajo!" },
+          { "who": "gertrudis", "text": "{victima} estaba parado justo ahí. Error de principiante." }
+        ]
+      ],
+      "crush": [
+        [
+          { "who": "lalo",      "text": "¡A {victima} le cayó una caja en la cabeza! ¡Envío de {jugador}!" },
+          { "who": "gertrudis", "text": "Mirar hacia arriba. Lección número uno." }
+        ]
+      ],
+      "stomp": [
+        [
+          { "who": "lalo",      "text": "¡PISOTÓN! ¡{jugador} le cae encima a {victima}!" },
+          { "who": "gertrudis", "text": "Usar la cabeza del rival de trampolín. Elegante." }
+        ]
+      ],
+      "thrown": [
+        [
+          { "who": "lalo",      "text": "¡{jugador} lanza a {victima} al vacío como una bolsa de basura!" },
+          { "who": "gertrudis", "text": "Reciclaje. Todo termina abajo." }
+        ]
+      ],
+      "multi": [
+        [
+          { "who": "lalo",      "text": "¡{n} DE UN SAQUE! ¡{jugador} está imparable!" },
+          { "who": "gertrudis", "text": "Tenía a todos de frente. Eso es leer el mapa." }
+        ]
+      ],
+      "fake": [
+        [
+          { "who": "lalo",      "text": "¡Miren a {jugador}! ¡Tirado en el piso, parece muerto!" },
+          { "who": "gertrudis", "text": "Parece. Y así ganó. La técnica de la zarigüeya." }
+        ]
+      ],
+      "last": [
+        [
+          { "who": "lalo",      "text": "¡{victima} era el último en pie! ¡Ya se veía ganador y...!" },
+          { "who": "gertrudis", "text": "...y no. Nunca festejen antes del silbato." }
+        ]
+      ],
+      "fall": [
+        [
+          { "who": "lalo",      "text": "¡{victima} decidió explorar el fondo del mapa!" },
+          { "who": "gertrudis", "text": "Valiente. Equivocado, pero valiente." }
+        ]
+      ],
+      "spikes": [
+        [
+          { "who": "lalo",      "text": "¡{victima} se sentó en los pinchos! ¡Ay, ay, ay!" },
+          { "who": "gertrudis", "text": "Los pinchos no se mueven, {victima}. Vos sí podías." }
+        ]
+      ],
+      "own_crate": [
+        [
+          { "who": "lalo",      "text": "¡{victima} lanzó una caja... y le volvió a la cabeza!" },
+          { "who": "gertrudis", "text": "Le llegó su propio paquete. Sin costo de envío." }
+        ]
+      ],
+      "self": [
+        [
+          { "who": "lalo",      "text": "¡{victima} se eliminó solito! ¡Nadie lo tocó!" },
+          { "who": "gertrudis", "text": "El rival más difícil es uno mismo. En su caso, el único." }
+        ]
+      ]
+    },
+    "to_stadium": [
+      [ { "who": "lalo", "text": "¡Vamos con Rocco en el estadio, que tiene la tabla!" } ],
+      [ { "who": "gertrudis", "text": "Suficiente análisis. Rocco, los números." } ]
+    ],
+    "scores_open":     ["¡Gracias, estudio! ¡Así está la tabla, Trash City!", "¡Atención, Vertedero! ¡Los puntos!"],
+    "scores_leader":   ["¡{jugador} lidera con {puntos} puntos!", "¡Arriba de todo, {apodo}, con {puntos}!"],
+    "scores_tie":      ["¡Empate arriba con {puntos} puntos! ¡Esto está que arde!"],
+    "scores_continue": ["¡Nadie llegó a {meta} todavía! ¡Sigue el Rumble!", "¡Faltan puntos para los {meta}! ¡A sus puestos!"],
+    "scores_winner":   ["¡{jugador} llegó a {meta}! ¡TENEMOS CAMPEÓN!"],
+    "scores_tiebreak": ["¡Empate en la cima! ¡Se viene el DESEMPATE!"]
+  },
+
   "lobby_chatter": [
     [
       { "who": "rocco",     "text": "¡Buenas noches, Trash City! Faltan minutos para el XV Gran Torneo Rumble." },

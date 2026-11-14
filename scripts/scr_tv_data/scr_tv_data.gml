@@ -11,11 +11,13 @@ function tv_data_init() {
         show_debug_message("tv_data_init: no se pudo leer " + TV_DATA_FILE + "; se usan textos de emergencia.");
         _data = { speakers: {}, news: ["TCTV - Trash City TV"], lobby_chatter: [],
                   intro: { open: [], competitor_hat: ["{apodo}"], competitor_nohat: ["{apodo}"], nick_a: ["Jugador"],
-                           nick_b: [""], facts: [""], predictions: [[]], close: [] } };
+                           nick_b: [""], facts: [""], predictions: [[]], close: [] },
+                  intermission: {} };   // sin textos: el show de entretiempo queda con cortes y la tabla
     }
     global.tv_news          = _data.news;
     global.tv_lobby_chatter = _data.lobby_chatter;
     global.tv_intro         = _data.intro;   // textos del show de presentación (show_intro_create)
+    global.tv_intermission  = _data[$ "intermission"] ?? {};   // show de entretiempo (scr_show_intermission)
 
     // Presentadores: el nombre de la voz del archivo pasa a ser el sonido de verdad.
     global.tv_speakers = _data.speakers;

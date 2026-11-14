@@ -94,44 +94,17 @@ function match_update() {
 
 		    if (_m.rounds_played_in_block >= _m.settings.rounds_per_block) {
 		        _m.state = MATCH_STATE.INTERMISSION;
-		        _m.timer = MATCH_INTERMISSION_FRAMES;
 		        highlights_end_block();   // el último clip se completa; el búfer se libera
+		        match_intermission_begin();
 		    } else {
 		        match_begin_round();
 		    }
 		break;
 		
 		case MATCH_STATE.INTERMISSION:
-		    if (--_m.timer > 0) break;
-
-		    var _max_score = 0;
-		    for (var i = 0; i < array_length(_m.scores); i++) {
-		        _max_score = max(_max_score, _m.scores[i]);
-		    }
-
-		    if (_max_score < _m.settings.score_to_win) {
-		        // Nadie llegó todavía: otro bloque de rondas, con todos jugando.
-		        _m.rounds_played_in_block = 0;
-		        _m.round_participants = match_all_participants();
-		        match_stats_begin_block();
-		        highlights_clear();   // los clips ya se mostraron
-		        match_begin_round();
-		        break;
-		    }
-
-		    var _leaders = [];
-		    for (var i = 0; i < array_length(_m.scores); i++) {
-		        if (_m.scores[i] == _max_score) array_push(_leaders, i);
-		    }
-
-		    if (array_length(_leaders) == 1) {
-		        _m.winner = _leaders[0];
-		        _m.state = MATCH_STATE.MATCH_OVER;
-		    } else {
-		        _m.is_tiebreak = true;
-		        _m.round_participants = _leaders; // solo juegan los empatados
-		        match_begin_round();
-		    }
+		    // Lo maneja el show de entretiempo (obj_show_director); al terminar llama a
+		    // match_intermission_end. Red de seguridad: si el director no existe, se sigue igual.
+		    if (!instance_exists(obj_show_director)) match_intermission_end();
 		break;
 		
 		case MATCH_STATE.MATCH_OVER:
@@ -153,34 +126,6 @@ function match_draw_debug() {
     } else if (_m.state == MATCH_STATE.ROUND_OVER) {
         ui_draw_title((_m.winner >= 0) ? "Gana J" + string(_m.winner + 1) : "Empate");
 
-    } else if (_m.state == MATCH_STATE.INTERMISSION) {
-        ui_draw_title("PUNTAJES", 0.15);
-        // TEMPORAL (prueba de la Parte 7.5): estadísticas del bloque, hasta que las cuente el entretiempo.
-        var _b = _m.stats.block;
-        var _lines = array_create(array_length(_m.scores));
-        for (var i = 0; i < array_length(_lines); i++) {
-            _lines[i] = "J" + string(i + 1) + ": " + string(_m.scores[i])
-                      + "   bajas " + string(_b.kills[i]) + "  muertes " + string(_b.deaths[i])
-                      + "  solo " + string(_b.self_kills[i]) + "  cajas " + string(_b.crushes[i])
-                      + "  pisot. " + string(_b.stomps[i]) + "  rachas " + string(_b.multi_kills[i])
-                      + "  muerto " + string(_b.ragdolls[i]) + "/" + string(_b.fake_wins[i])
-                      + "  ultimo " + string(_b.last_deaths[i]);
-        }
-        ui_draw_body_list(_lines, 0.3);
-        // TEMPORAL (prueba de la Parte 7.5.2): los clips del bloque, en loop, abajo.
-        var _clips = highlights_get_clips();
-        var _gw = display_get_gui_width();
-        var _gh = display_get_gui_height();
-        var _cw = _gw / 4;
-        var _ch = _cw * TV_H / TV_W;
-        for (var c = 0; c < array_length(_clips); c++) {
-            var _cx = _gw / 8 + c * (_cw + _gw / 16);
-            var _cy = _gh - _ch - 24;
-            highlight_clip_draw(_clips[c], global.tv.frame mod highlight_clip_length(_clips[c]), _cx, _cy, _cw, _ch);
-            draw_set_font(fnt_body);
-            draw_text(_cx, _cy - 24, match_event_name(_clips[c].event.type) + " (" + string(_clips[c].score) + ")");
-        }
-
     } else if (_m.state == MATCH_STATE.MATCH_OVER) {
         ui_draw_title("GANADOR: J" + string(_m.winner + 1), 0.15);
         var _lines = array_create(array_length(_m.scores) + 1);
@@ -192,6 +137,53 @@ function match_draw_debug() {
         ui_draw_body_list(_lines, 0.3);
     }
 }
+/// @desc Empieza el ENTRETIEMPO: el show de TCTV a pantalla completa (scr_show_intermission). Los
+///       jugadores quedan quietos mientras dura (obj_player no se mueve con un director en la room).
+function match_intermission_begin() {
+    instance_create_depth(0, 0, SHOW_DIRECTOR_DEPTH, obj_show_director, {
+        runner: show_intermission_create(),
+        on_finish: function() {
+            screen_fade_from_black();   // la tele se apagó: la partida vuelve desde negro
+            match_intermission_end();
+        }
+    });
+}
+
+/// @desc Termina el entretiempo: otro bloque, el desempate entre los empatados o el ganador.
+function match_intermission_end() {
+    var _m = global.match;
+    var _lead = match_leaders();
+
+    if (_lead.points < _m.settings.score_to_win) {
+        // Nadie llegó todavía: otro bloque de rondas, con todos jugando.
+        _m.rounds_played_in_block = 0;
+        _m.round_participants = match_all_participants();
+        match_stats_begin_block();
+        highlights_clear();   // los clips ya se mostraron
+        match_begin_round();
+        return;
+    }
+    if (array_length(_lead.players) == 1) {
+        _m.winner = _lead.players[0];
+        _m.state = MATCH_STATE.MATCH_OVER;
+    } else {
+        _m.is_tiebreak = true;
+        _m.round_participants = _lead.players; // solo juegan los empatados
+        match_begin_round();
+    }
+}
+
+/// @desc Quién va primero: { points: puntaje más alto, players: [player_index de los que lo tienen] }.
+///       Lo usan el fin del entretiempo y el show (para anunciar al líder).
+function match_leaders() {
+    var _scores = global.match.scores;
+    var _max = 0;
+    for (var i = 0; i < array_length(_scores); i++) _max = max(_max, _scores[i]);
+    var _players = [];
+    for (var i = 0; i < array_length(_scores); i++) if (_scores[i] == _max) array_push(_players, i);
+    return { points: _max, players: _players };
+}
+
 /// <summary>
 /// Crea global.match con la configuración de una partida nueva. Se llama al salir
 /// del lobby (Paso 2c), no al entrar — en LOBBY todavía no hace falta esta info.

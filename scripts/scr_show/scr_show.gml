@@ -171,10 +171,12 @@ function show_beat_play_sfx(_beat, _r) {
 
 /// @desc Arma la lista de beats de una charla del archivo de datos ([{who, text}, ...]).
 /// @param {Function} [_scene] Escena de fondo de todas las líneas.
-function show_beats_from_lines(_lines, _scene = show_scene_studio) {
+/// @param {Struct} [_tokens] {marcas} propias de estas líneas (p. ej. quién es {jugador}).
+/// @param {Struct} [_data] Datos para la escena, compartidos por todas las líneas (p. ej. el clip).
+function show_beats_from_lines(_lines, _scene = show_scene_studio, _tokens = undefined, _data = undefined) {
     var _beats = [];
     for (var _i = 0; _i < array_length(_lines); _i++) {
-        array_push(_beats, new BeatSay(_lines[_i].who, _lines[_i].text, _scene));
+        array_push(_beats, new BeatSay(_lines[_i].who, _lines[_i].text, _scene, _tokens, _data));
     }
     return _beats;
 }
