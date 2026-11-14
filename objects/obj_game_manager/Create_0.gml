@@ -10,6 +10,7 @@ tv_init();            // el canal (scr_tv): después de sus textos
 ammo_data_init();
 player_shoulder_table_init();
 player_equip_table_init();  // dónde va cada ranura de equipo en cada pose (scr_player_visuals)
+match_events_init();  // registro de eventos de la partida (estadísticas y quien más escuche)
 global.match = {}; // se va completando a medida que avanza cada fase del flujo
 lobby_reset();
 room_goto(rm_menu);

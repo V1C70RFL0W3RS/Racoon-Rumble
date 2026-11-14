@@ -29,6 +29,7 @@ function match_start() {
     global.match.is_tiebreak = false;
     global.match.round_participants = match_all_participants();
     global.match.map_bag = [];
+    match_stats_reset_match();   // estadísticas en cero (scr_match_events)
     match_begin_round();
 }
 /// @desc Actualiza el flujo de la partida. Se llama cada frame desde obj_game_manager.
@@ -40,6 +41,7 @@ function match_update() {
 		case MATCH_STATE.COUNTDOWN:
 		    if (--_m.timer <= 0) {
 		        _m.state = MATCH_STATE.PLAYING;
+		        match_stats_begin_round();
 		    }
 		break;
 		
@@ -53,8 +55,22 @@ function match_update() {
 		    }
 
 		    if (_alive <= 1) {
+		        // ÚLTIMO EN PIE: no gana al instante. Se espera MATCH_LAST_ALIVE_FRAMES por si también
+		        // muere (una caja que venía cayendo, una bala en el aire, se cae del mapa...): entonces es
+		        // empate y nadie suma. last_alive lo usa el registro (evento LAST_STANDING_DEATH).
+		        // El timer de COUNTDOWN ya no se usa en PLAYING: se reutiliza para la espera.
+		        if (_alive == 1 && _m.last_alive < 0) {
+		            _m.last_alive = _last;
+		            _m.timer = MATCH_LAST_ALIVE_FRAMES;
+		        }
+		        if (_alive == 1 && --_m.timer > 0) break;
+
 		        _m.winner = (_alive == 1) ? _last : -1;
 		        if (_m.winner >= 0 && !_m.is_tiebreak) _m.scores[_m.winner]++;
+		        // Se avisa ANTES de salir de PLAYING (match_event solo registra rondas en juego).
+		        var _secs = match_stats_round_seconds();
+		        if (_m.winner >= 0) match_event(MATCH_EVENT.ROUND_WIN, { winner: _m.winner, duration: _secs });
+		        else                match_event(MATCH_EVENT.ROUND_DRAW, { duration: _secs });
 		        _m.state = MATCH_STATE.ROUND_OVER;
 		        _m.timer = MATCH_ROUND_END_FRAMES;
 		    }
@@ -94,6 +110,7 @@ function match_update() {
 		        // Nadie llegó todavía: otro bloque de rondas, con todos jugando.
 		        _m.rounds_played_in_block = 0;
 		        _m.round_participants = match_all_participants();
+		        match_stats_begin_block();
 		        match_begin_round();
 		        break;
 		    }
@@ -134,9 +151,16 @@ function match_draw_debug() {
 
     } else if (_m.state == MATCH_STATE.INTERMISSION) {
         ui_draw_title("PUNTAJES", 0.15);
+        // TEMPORAL (prueba de la Parte 7.5): estadísticas del bloque, hasta que las cuente el entretiempo.
+        var _b = _m.stats.block;
         var _lines = array_create(array_length(_m.scores));
         for (var i = 0; i < array_length(_lines); i++) {
-            _lines[i] = "J" + string(i + 1) + ": " + string(_m.scores[i]);
+            _lines[i] = "J" + string(i + 1) + ": " + string(_m.scores[i])
+                      + "   bajas " + string(_b.kills[i]) + "  muertes " + string(_b.deaths[i])
+                      + "  solo " + string(_b.self_kills[i]) + "  cajas " + string(_b.crushes[i])
+                      + "  pisot. " + string(_b.stomps[i]) + "  rachas " + string(_b.multi_kills[i])
+                      + "  muerto " + string(_b.ragdolls[i]) + "/" + string(_b.fake_wins[i])
+                      + "  ultimo " + string(_b.last_deaths[i]);
         }
         ui_draw_body_list(_lines, 0.3);
 
@@ -212,6 +236,7 @@ function match_begin_round() {
     global.match.state = MATCH_STATE.COUNTDOWN;
     global.match.timer = MATCH_COUNTDOWN_SECONDS * room_speed;
     global.match.winner = -1;
+    global.match.last_alive = -1;   // nadie quedó solo todavía (ver PLAYING)
     room_goto(match_bag_next_map());
 }
 

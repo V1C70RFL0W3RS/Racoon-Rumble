@@ -15,7 +15,7 @@ while (_t != noone) {
     var _victim = (_t.object_index == obj_player) ? _t : _t.body_of;
     if (_victim != noone) {
         if (_t != _victim) holdable_take_shot(_t, _dir, impact, object_damage);
-        player_take_hit(_victim, damage, _dir, impact, hit_zone_of(_t, prev_x, prev_y, x, y));
+        player_take_hit(_victim, damage, _dir, impact, hit_zone_of(_t, prev_x, prev_y, x, y), source);
         instance_destroy();
         exit;
     }

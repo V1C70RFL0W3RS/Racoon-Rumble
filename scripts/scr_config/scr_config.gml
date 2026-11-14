@@ -277,7 +277,19 @@ enum HIT_ZONE { HEAD, BODY, TOP }
 #macro MATCH_COUNTDOWN_SECONDS   3
 #macro MATCH_ROUND_END_FRAMES    150    // pausa tras terminar la ronda (2.5 s a 60 FPS)
 #macro MATCH_INTERMISSION_FRAMES 300    // 5 s a 60 FPS, mostrando puntajes
+#macro MATCH_LAST_ALIVE_FRAMES   180    // con uno solo en pie, 3 s de espera: si también muere, es empate
 #macro MAP_NAME_PREFIX           "rm_map_" // toda room con este prefijo entra al pool de mapas
+
+// --- Registro de eventos (scr_match_events) ---
+#macro MATCH_MULTI_KILL_MS        1500   // 2+ bajas del mismo asesino en este tiempo = MULTI_KILL
+// "Puntaje de espectáculo": qué tan buen "mejor momento" es cada evento (más alto = mejor).
+#macro MATCH_SCORE_KILL           30
+#macro MATCH_SCORE_SELF_KILL      45     // morirse solo es gracioso
+#macro MATCH_SCORE_STOMP          60
+#macro MATCH_SCORE_FAKE_DEATH_WIN 70
+#macro MATCH_SCORE_LAST_STANDING  75     // era el último en pie y murió igual (se quedó sin el punto)
+#macro MATCH_SCORE_CRUSH          80
+#macro MATCH_SCORE_MULTI_KILL     100    // + la cantidad de bajas de la racha
 
 // Valores con que arranca la PC del host (global.match.lobby_settings).
 #macro MATCH_DEFAULT_SCORE_TO_WIN     3

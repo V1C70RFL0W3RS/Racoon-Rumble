@@ -4,6 +4,9 @@
 
 // Quién lo sostiene. noone = está suelto en el mundo.
 holder = noone;
+// player_index del último que lo soltó o lanzó (-1 = nadie). Una caja que aplasta a alguien se le
+// atribuye a él (registro de eventos, scr_match_events).
+last_thrower = -1;
 
 // Físicas manuales, mismo criterio que obj_player.
 hsp = 0;

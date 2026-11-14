@@ -56,6 +56,9 @@ function holdable_resolve_overlap(_h, _away) {
 /// @desc Saca un objeto de las manos de alguien y lo deja suelto con la velocidad
 ///       indicada. Único lugar donde un holdable pasa de "sostenido" a "suelto".
 function holdable_eject(_h, _x, _y, _facing, _hsp, _vsp, _spin) {
+    if (_h.holder != noone && instance_exists(_h.holder) && _h.holder.object_index == obj_player) {
+        _h.last_thrower = _h.holder.player_index;   // para atribuirle un aplastamiento
+    }
     _h.holder = noone;
     _h.image_xscale = _facing;
     _h.image_yscale = 1;
@@ -227,11 +230,12 @@ function holdable_try_crush(_fall, _b0) {
     if (crush_speed <= 0 || _fall < crush_speed) return;
     var _h = id;
     var _crushed = false;
+    var _src = hit_source(KILL_CAUSE.CRUSH, last_thrower);   // la culpa es de quien la lanzó
     with (obj_player) {
         if (!player_is_upright()) continue;            // muerto, o en ragdoll (se prueba su cuerpo abajo)
         if (_b0 > bbox_top) continue;                   // ya estaba a la altura del cuerpo: no es la cabeza
         if (!place_meeting(x, y, _h)) continue;
-        player_take_hit(id, PLAYER_MAX_HP, 270, _fall, HIT_ZONE.TOP);   // el cadáver sale hacia abajo; un casco lo salva
+        player_take_hit(id, PLAYER_MAX_HP, 270, _fall, HIT_ZONE.TOP, _src);   // el cadáver sale hacia abajo; un casco lo salva
         _crushed = true;
     }
     // Cuerpos de jugadores en ragdoll: tirados en el piso, también se los aplasta.
@@ -239,7 +243,7 @@ function holdable_try_crush(_fall, _b0) {
         if (body_of == noone || holder != noone || id == _h) continue;
         if (_b0 > bbox_top) continue;
         if (!place_meeting(x, y, _h)) continue;
-        player_take_hit(body_of, PLAYER_MAX_HP, 270, _fall, HIT_ZONE.BODY);
+        player_take_hit(body_of, PLAYER_MAX_HP, 270, _fall, HIT_ZONE.BODY, _src);
         _crushed = true;
     }
     // Rebota en la cabeza: un saltito hacia arriba (sigue cayendo después con la gravedad).

@@ -253,12 +253,13 @@ function player_try_stomp(_b0, _fall) {
     if (_fall < PLAYER_STOMP_MIN_FALL || !player_feet_have("stomps")) return;
     var _me  = id;
     var _hit = false;
+    var _src = hit_source(KILL_CAUSE.STOMP, player_index);
     with (obj_player) {
         if (id == _me || !player_is_upright()) continue;
         if (_b0 > bbox_top) continue;                    // ya venía a la altura del cuerpo: no es la cabeza
         if (_me.bbox_bottom < bbox_top) continue;        // todavía no la alcanza
         if (_me.bbox_right < bbox_left || _me.bbox_left > bbox_right) continue;
-        player_take_hit(id, PLAYER_MAX_HP, 270, _fall, HIT_ZONE.TOP);
+        player_take_hit(id, PLAYER_MAX_HP, 270, _fall, HIT_ZONE.TOP, _src);
         _hit = true;
     }
     if (_hit) {
@@ -271,6 +272,6 @@ function player_try_stomp(_b0, _fall) {
 ///       tirado siempre se pincha: ver player_ragdoll_update.
 function player_check_spikes() {
     if (player_feet_have("spike_proof") || !place_meeting(x, y, obj_spikes)) return false;
-    player_die(90, PLAYER_SPIKE_POP);
+    player_die(90, PLAYER_SPIKE_POP, hit_source(KILL_CAUSE.SPIKES));
     return true;
 }

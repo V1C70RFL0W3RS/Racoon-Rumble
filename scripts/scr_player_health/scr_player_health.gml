@@ -4,12 +4,13 @@
 /// @param {Real} [_dir] Dirección del golpe en grados (la de la bala). Opcional.
 /// @param {Real} [_power] Empujón del golpe (AmmoDef.impact). 0 = sin empujón.
 /// @param {Real} [_zone] HIT_ZONE donde pegó (decide qué equipo lo puede detener).
-function player_take_hit(_player, _damage, _dir = 0, _power = 0, _zone = HIT_ZONE.BODY) {
+/// @param {Struct} [_src] Quién y cómo (hit_source, scr_match_events). Si lo mata, va al evento KILL.
+function player_take_hit(_player, _damage, _dir = 0, _power = 0, _zone = HIT_ZONE.BODY, _src = undefined) {
     with (_player) {
         if (state == PLAYER_STATE.DEAD) return; // no se puede matar dos veces
         if (player_equip_try_block(_zone, _dir)) return;   // un casco o un chaleco lo detuvo
         hp -= _damage;
-        if (hp <= 0) player_die(_dir, _power);
+        if (hp <= 0) player_die(_dir, _power, _src);
     }
 }
 
@@ -19,7 +20,12 @@ function player_take_hit(_player, _damage, _dir = 0, _power = 0, _zone = HIT_ZON
 ///       recrea a los jugadores.
 /// @param {Real} [_dir] Dirección del golpe que lo mató (grados).
 /// @param {Real} [_power] Empujón de ese golpe. 0 (por defecto) = muerte sin golpe (caída).
-function player_die(_dir = 0, _power = 0) {
+/// @param {Struct} [_src] Quién y cómo (hit_source). Sin él: una caída sin culpable.
+function player_die(_dir = 0, _power = 0, _src = undefined) {
+    // Se avisa la baja (scr_match_events): lo escuchan las estadísticas y los mejores momentos.
+    if (_src == undefined) _src = hit_source(KILL_CAUSE.FALL);
+    match_event(MATCH_EVENT.KILL, { victim: player_index, killer: _src.killer, cause: _src.cause, weapon: _src.weapon });
+
     // DECISIÓN: la velocidad se lee ANTES de ponerla en cero, para que las
     // piezas del cadáver hereden la inercia del jugador.
     var _hsp = hsp;

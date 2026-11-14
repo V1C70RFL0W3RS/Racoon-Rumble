@@ -28,6 +28,7 @@ function player_ragdoll_enter() {
                              player_get_color_index(player_index), hsp * RAGDOLL_TUMBLE, id);
     ragdoll_upper = _pair.upper;
     ragdoll_lower = _pair.lower;
+    match_event(MATCH_EVENT.RAGDOLL, { player: player_index });   // "se hizo el muerto" (registro)
 
     state   = PLAYER_STATE.RAGDOLL;
     visible = false;   // el cuerpo lo dibujan las piezas; con visible = false no corre el Draw
@@ -52,12 +53,16 @@ function player_ragdoll_update(_in) {
     }
 
     player_ragdoll_follow();
-    if (y > room_height + ROOM_FALL_KILL_MARGIN) { player_die(); return; }
+    // Caerse del mapa en ragdoll: si alguien lo había lanzado, la culpa es de ese alguien.
+    if (y > room_height + ROOM_FALL_KILL_MARGIN) {
+        player_die(0, 0, hit_source(KILL_CAUSE.FALL, max(ragdoll_upper.last_thrower, ragdoll_lower.last_thrower)));
+        return;
+    }
     // El cuerpo tirado sobre pinchos se pincha (las botas solo protegen los pies al estar de pie).
     var _spiked = false;
     with (ragdoll_upper) if (place_meeting(x, y, obj_spikes)) _spiked = true;
     with (ragdoll_lower) if (place_meeting(x, y, obj_spikes)) _spiked = true;
-    if (_spiked) { player_die(90, PLAYER_SPIKE_POP); return; }
+    if (_spiked) { player_die(90, PLAYER_SPIKE_POP, hit_source(KILL_CAUSE.SPIKES)); return; }
 
     var _u = ragdoll_upper;
     var _w = ragdoll_lower;

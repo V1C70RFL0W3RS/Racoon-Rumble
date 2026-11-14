@@ -7,7 +7,8 @@
 /// @param {Real} [_origin_x] Inicio del primer segmento de detección (la mano).
 /// @param {Real} [_origin_y]
 /// @param {Real} [_impact_mult] × _ammo.impact (WeaponDef.impact_mult). 1 = el de la munición.
-function projectile_spawn(_x, _y, _angle, _ammo, _owner, _origin_x = undefined, _origin_y = undefined, _impact_mult = 1) {
+/// @param {String} [_weapon_name] Arma que la disparó (para el registro de eventos).
+function projectile_spawn(_x, _y, _angle, _ammo, _owner, _origin_x = undefined, _origin_y = undefined, _impact_mult = 1, _weapon_name = "") {
     if (is_undefined(_origin_x)) _origin_x = _x;
     if (is_undefined(_origin_y)) _origin_y = _y;
 
@@ -20,6 +21,8 @@ function projectile_spawn(_x, _y, _angle, _ammo, _owner, _origin_x = undefined, 
         object_damage: _ammo.object_damage,
         pierce: _ammo.pierce,   // se descuenta en cada objeto atravesado
         owner:  _owner,
+        // Quién disparó y con qué, guardado al nacer: si el tirador muere, la bala igual sabe de quién es.
+        source: hit_source(KILL_CAUSE.BULLET, _owner.player_index, _weapon_name),
         prev_x: _origin_x,
         prev_y: _origin_y,
         // Estela: nace en la boca del cañón y crece hasta trail_length (no atraviesa el arma).
