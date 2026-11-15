@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"scr_gaceta",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"scr_gaceta",
+  "parent":{
+    "name":"TV",
+    "path":"folders/Scripts/TV.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

@@ -20,7 +20,8 @@ function tv_data_init() {
     global.tv_intermission  = _data[$ "intermission"] ?? {};   // show de entretiempo (scr_show_intermission)
     global.tv_trials        = _data[$ "trials"] ?? {};         // pruebas del estadio (scr_score_trials)
     global.tv_ads           = _data[$ "stadium_ads"] ?? [];    // cartel LED de publicidad del estadio
-    global.tv_final         = _data[$ "final"] ?? {};          // show final: cohete y podio (scr_show_final)
+    global.tv_final         = _data[$ "final"] ?? {};          // pase al podio (scr_show_final)
+    global.tv_gaceta        = _data[$ "gaceta"] ?? {};         // La Gaceta de Trash City (scr_gaceta)
 
     // Presentadores: el nombre de la voz del archivo pasa a ser el sonido de verdad.
     global.tv_speakers = _data.speakers;

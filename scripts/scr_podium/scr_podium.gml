@@ -7,12 +7,12 @@
 ///   - 4.º a 8.º: dentro de botes de basura a los costados (asoman la cabeza; pueden salir saltando).
 ///   - Profundidad: el estadio de la TV de fondo (1:1), cancha en perspectiva, escalones con volumen,
 ///     pancarta con el nombre del campeón entre dos postes (que marcan el borde de la zona jugable).
-///   - Para terminar, el HOST aprieta Enter (Start): VOTACIÓN Revancha / Volver a la casa (mayoría;
-///     empate = decide el host).
+///   - Para terminar, el HOST aprieta Enter (Start): flash y foto → La Gaceta de Trash City (scr_gaceta) →
+///     VOTACIÓN Revancha / Volver a la casa (mayoría; empate = decide el host).
 /// Lo maneja obj_podium_controller. Las medidas de los escalones COINCIDEN con los tiles de colisión de
 /// rm_podium (tiles de 16 px): si se cambia uno, cambiar el otro.
 
-enum PODIUM_PHASE { PLAY, VOTE, DONE }
+enum PODIUM_PHASE { PLAY, PHOTO, PAPER, VOTE, DONE }   // jugar → foto → periódico → votar
 enum PODIUM_VOTE { NONE = -1, REMATCH = 0, HOME = 1 }
 
 // =============================================================================
@@ -156,43 +156,45 @@ function podium_vote_apply(_result) {
     }
 }
 
-/// @desc Panel de la votación (Draw GUI): las dos opciones y, debajo de cada una, las fichas de color de
-///       los que la eligieron. Arriba, la cuenta cuando ya votaron todos.
+/// @desc Franja de la votación (Draw GUI), DEBAJO del periódico: las dos opciones y, debajo de cada una, las
+///       fichas de color de los que la eligieron; abajo, la cuenta cuando ya votaron todos.
 function podium_vote_draw() {
     var _gw = display_get_gui_width();
     var _gh = display_get_gui_height();
-    draw_set_alpha(0.6);
-    draw_rectangle_colour(0, 0, _gw, _gh, c_black, c_black, c_black, c_black, false);
+    draw_set_alpha(0.75);
+    draw_rectangle_colour(0, _gh * PODIUM_VOTE_TOP, _gw, _gh * PODIUM_VOTE_BOTTOM, c_black, c_black, c_black, c_black, false);
     draw_set_alpha(1);
-    ui_draw_title("¿Y AHORA?", 0.18);
     var _labels = ["< REVANCHA", "VOLVER A LA CASA >"];
     var _n = array_length(global.match.players_joined);
-    var _chip = _gh * 0.05;
+    var _sc = max(0.4, _gh / 1350);
     for (var _o = 0; _o < 2; _o++) {
         var _cx = _gw * (_o == 0 ? 0.3 : 0.7);
         draw_set_font(fnt_title);
         draw_set_halign(fa_center);
         draw_set_valign(fa_middle);
-        var _sc = max(0.5, _gh / 1080);
-        draw_text_transformed_colour(_cx, _gh * 0.45, _labels[_o], _sc, _sc, 0, c_white, c_white, c_white, c_white, 1);
-        // Fichas de los que votaron esto, en fila.
+        draw_text_transformed_colour(_cx, _gh * (PODIUM_VOTE_TOP + 0.045), _labels[_o], _sc, _sc, 0, c_white, c_white, c_white, c_white, 1);
+        // La CABEZA del mapache de cada uno que votó esto (con su color y su gorro), en fila, saltando un
+        // poquito; debajo, su número.
         var _who = [];
         for (var _p = 0; _p < _n; _p++) if (votes[_p] == _o) array_push(_who, _p);
+        var _hs = max(1, floor(_gh * PODIUM_VOTE_HEAD / RACOON_HEAD_H));   // escala entera: nítido
         for (var _k = 0; _k < array_length(_who); _k++) {
             var _p = _who[_k];
-            var _x = _cx + (_k - (array_length(_who) - 1) / 2) * _chip * 1.3;
+            var _x = _cx + (_k - (array_length(_who) - 1) / 2) * (RACOON_HEAD_W + 4) * _hs;
+            var _y = _gh * (PODIUM_VOTE_TOP + 0.1) - abs(dsin(global.tv.frame * 6 + _p * 50)) * _hs * 2;
+            show_draw_racoon_head(_p, _x, _y, _hs);
             var _col = global.player_palette[global.match.players_joined[_p].color_index].mid;
-            draw_roundrect_colour(_x - _chip / 2, _gh * 0.56 - _chip / 2, _x + _chip / 2, _gh * 0.56 + _chip / 2, _col, _col, false);
             draw_set_font(fnt_body);
-            draw_text_colour(_x, _gh * 0.56, "J" + string(_p + 1), c_white, c_white, c_white, c_white, 1);
+            draw_text_colour(_x, _gh * (PODIUM_VOTE_TOP + 0.1) + RACOON_HEAD_H / 2 * _hs + 10, "J" + string(_p + 1), _col, _col, _col, _col, 1);
         }
     }
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
     var _all = true;
     for (var _p = 0; _p < _n; _p++) if (votes[_p] == PODIUM_VOTE.NONE) _all = false;
-    if (_all) ui_draw_body("Decidido en " + string(ceil(vote_timer / room_speed)) + "...", 0.72, TV_COL_GOLD);
-    else      ui_draw_body("Cada uno elige: izquierda o derecha. Empate: decide el host.", 0.72);
+    var _info_y = PODIUM_VOTE_BOTTOM - 0.035;
+    if (_all) ui_draw_body("Decidido en " + string(ceil(vote_timer / room_speed)) + "...", _info_y, TV_COL_GOLD);
+    else      ui_draw_body("Cada uno elige: izquierda o derecha. Empate: decide el host.", _info_y);
 }
 
 // =============================================================================
@@ -280,7 +282,7 @@ function podium_draw_banner(_f) {
     draw_text_transformed_colour(room_width / 2, _y0 + 7 + _cy, _name, TV_TEXT_BIG, TV_TEXT_BIG, 0, c_black, c_black, c_black, c_black, 1);
     var _nick = _pl[$ "nick"] ?? "";
     var _dark = merge_colour(_col, c_black, 0.3);
-    if (_nick != "") draw_text_transformed_colour(room_width / 2, _y0 + 24 + _cy, string_upper(_nick), TV_TEXT_SMALL,
+    if (_nick != "") draw_text_transformed_colour(room_width / 2, _y0 + 24 + _cy, tv_upper(_nick), TV_TEXT_SMALL,
                                                   TV_TEXT_SMALL, 0, _dark, _dark, _dark, _dark, 1);
     draw_set_halign(fa_left);
     var _half = tv_text_width(_name, TV_TEXT_BIG) / 2 + 12;

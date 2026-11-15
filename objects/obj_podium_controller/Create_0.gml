@@ -1,10 +1,15 @@
 // Controlador del PODIO jugable (rm_podium, ver scr_podium). Pone a cada jugador en su lugar (el campeón,
 // con el trofeo en la mano), dibuja el estadio, la cancha, la pancarta, los escalones y los botes, y tira
-// confeti. Para terminar, el host aprieta Enter/Start y se vota Revancha / Volver a la casa.
+// confeti. Para terminar, el host aprieta Enter/Start: FLASH y foto → La Gaceta de Trash City (scr_gaceta)
+// → votación Revancha / Volver a la casa.
 podium_check_room();
 rank  = match_final_ranking();
 phase = PODIUM_PHASE.PLAY;
 continue_timer = PODIUM_CONTINUE_FRAMES;   // un momento antes de que el host pueda seguir (que se vea el podio)
+flash = 0;                                 // frames que le quedan al destello de la cámara
+photo = -1;                                // sprite con la foto del podio (se saca en el Post Draw)
+paper = -1;                                // sprite con la portada del periódico
+paper_t = 0;                               // frames desde que apareció el periódico
 var _n = array_length(global.match.players_joined);
 votes       = array_create(_n, PODIUM_VOTE.NONE);
 vote_last_x = array_create(_n, 0);         // para votar con un TOQUE (no con la dirección sostenida)

@@ -509,6 +509,31 @@ enum LOBBY_PHASE { WAIT, ZOOM, SHOW }
 #macro PODIUM_CONFETTI_STREAM -6   // negativo = 1 papelito de cada color cada ~6 frames (suave)
 #macro PODIUM_CONFETTI_DEPTH  -50  // el confeti cae por delante de todo
 #macro PODIUM_ON_TV         true   // PRUEBA: el podio se ve "en la TV" (efecto CRT, logo, EN VIVO, zócalo); false = directo
+#macro PODIUM_VOTE_TOP      0.72   // franja de la votación (fracción de la pantalla), debajo del periódico...
+#macro PODIUM_VOTE_BOTTOM   0.90   // ...y arriba del zócalo de noticias
+#macro PODIUM_VOTE_HEAD     0.055  // alto de las cabezas de mapache que muestran los votos (fracción de la pantalla)
+#macro RACOON_HEAD_X        7      // recorte de la CABEZA dentro de spr_player_run (frame 0): x, y...
+#macro RACOON_HEAD_Y        5
+#macro RACOON_HEAD_W        17     // ...ancho y alto (de las orejas a la barbilla)
+#macro RACOON_HEAD_H        14
+// --- La Gaceta de Trash City (scr_gaceta). Medidas de la portada en sus propios px ---
+#macro GACETA_W             400    // portada (se arma una vez como sprite y se escala en la interfaz)
+#macro GACETA_H             280
+#macro GACETA_LINE_BIG      18     // separación de renglones del titular...
+#macro GACETA_LINE_SMALL    10     // ...y del texto chico
+#macro GACETA_NOTE_GAP      8      // espacio entre notas (con un separador al medio)
+#macro GACETA_FOOT_H        16     // pie de página (abajo de todo)
+#macro GACETA_PHOTO_W       224    // ancho de la foto (alto: 16:9)
+#macro GACETA_MAX_NOTES     3      // notas con estadísticas en la columna
+#macro GACETA_FLASH_FRAMES  24     // destello de la cámara
+#macro GACETA_SPIN_FRAMES   55     // el periódico entra girando
+#macro GACETA_READ_FRAMES   150    // tiempo para leerlo antes de que aparezca la votación (2,5 s)
+#macro GACETA_GUI_H         0.66   // alto del periódico en pantalla (fracción)...
+#macro GACETA_GUI_Y         0.37   // ...y altura de su centro
+#macro GACETA_COL_PAPER     make_colour_rgb(238, 231, 214)
+#macro GACETA_COL_PAPER_DARK make_colour_rgb(216, 205, 182)
+#macro GACETA_COL_INK       make_colour_rgb(32, 28, 24)
+#macro GACETA_COL_FADED     make_colour_rgb(95, 85, 72)
 #macro TROPHY_GRIP_Y        2      // trofeo: la mano lo toma un poco abajo del centro
 #macro TROPHY_FLOOR_BOUNCE  0.3    // trofeo: rebota un poco al caer (es de lata)
 

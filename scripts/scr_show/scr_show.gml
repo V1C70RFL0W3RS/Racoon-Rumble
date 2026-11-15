@@ -437,6 +437,28 @@ function show_draw_racoon(_p, _x, _y, _scale = 1, _frame = 0, _arm = 270) {
     }
 }
 
+/// @desc Solo la CABEZA del mapache de un jugador (recortada del sprite real), con su color y su gorro.
+///       Para fichas e íconos (la votación del podio). Funciona en la interfaz y en el mundo.
+/// @param {Real} _x, _y Centro de la cabeza.
+/// @param {Real} _scale Escala (entera para que el pixel art quede nítido).
+function show_draw_racoon_head(_p, _x, _y, _scale) {
+    var _pl = global.match.players_joined[_p];
+    var _l = RACOON_HEAD_X;   // recorte de la cabeza dentro de spr_player_run (frame 0, quieto)
+    var _t = RACOON_HEAD_Y;
+    var _x0 = _x - RACOON_HEAD_W / 2 * _scale;
+    var _y0 = _y - RACOON_HEAD_H / 2 * _scale;
+    palette_apply(_pl.color_index);
+    draw_sprite_part_ext(spr_player_run, 0, _l, _t, RACOON_HEAD_W, RACOON_HEAD_H, _x0, _y0, _scale, _scale, c_white, 1);
+    palette_reset();
+    if (_pl.hat_index > 0) {
+        // El gorro va donde lo pone la tabla de la cabeza, pasada a coordenadas del recorte.
+        var _hp = global.equip_poses[EQUIP_SLOT.HEAD].run[0];
+        var _hx = sprite_get_xoffset(spr_player_run) + _hp[0] + HAT_WORN_DX - _l;
+        var _hy = sprite_get_yoffset(spr_player_run) + _hp[1] - _t;
+        draw_sprite_ext(spr_hats, _pl.hat_index, _x0 + _hx * _scale, _y0 + _hy * _scale, _scale, _scale, 0, c_white, 1);
+    }
+}
+
 /// @desc El estudio de TCTV: pared con el logo, monitores, escritorio y los tres presentadores. El que
 ///       habla mueve la boca; los demás parpadean de vez en cuando.
 /// @param {String} _speaker Clave de quien habla ("" = nadie).

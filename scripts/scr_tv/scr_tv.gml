@@ -176,6 +176,16 @@ function tv_text_ext(_x, _y, _str, _scale, _col, _w, _sep) {
                                      _col, _col, _col, _col, 1);
 }
 
+/// @desc Mayúsculas para carteles (titular de La Gaceta, pancarta del podio). DECISIÓN: la fuente (fnt_title) no dibuja bien las MAYÚSCULAS con
+///       tilde (salían en minúscula: "EDICIóN"), así que en mayúsculas van sin tilde, como en el resto de
+///       los carteles de la TV ("CAMPEON", "REPETICION"). Igual con la Ñ.
+function tv_upper(_str) {
+    static _map = [["á", "A"], ["é", "E"], ["í", "I"], ["ó", "O"], ["ú", "U"], ["ü", "U"], ["ñ", "N"], ["Ñ", "N"],
+                   ["Á", "A"], ["É", "E"], ["Í", "I"], ["Ó", "O"], ["Ú", "U"]];
+    for (var _i = 0; _i < array_length(_map); _i++) _str = string_replace_all(_str, _map[_i][0], _map[_i][1]);
+    return string_upper(_str);
+}
+
 function tv_text_width(_str, _scale) {
     draw_set_font(fnt_title);
     return string_width(_str) * _scale;

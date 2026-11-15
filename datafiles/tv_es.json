@@ -688,6 +688,70 @@
       ]
     ]
   },
+  "gaceta": {
+    "_comentario": "La Gaceta de Trash City (scr_gaceta). headlines y caption: una al azar; {jugador}/{apodo} = el campeón, {puntos} = sus puntos, {bajas} = sus bajas en la partida (el titular sale en MAYÚSCULAS). notes: una nota por estadística de la partida (clave = campo de MatchStats: kills, crushes, stomps, falls, self_kills, fake_wins, ragdolls, last_deaths, multi_kills, deaths); {jugador}/{apodo} = el que más tiene, {n} = cuánto. filler: relleno si sobran lugares.",
+    "name": "LA GACETA DE TRASH CITY",
+    "tagline": "Noticias frescas desde 1987. Bueno, noticias.",
+    "edition": "EDICION ESPECIAL: XV TORNEO",
+    "price": "PRECIO: 2 TAPITAS",
+    "notes_title": "LA NOCHE EN CIFRAS",
+    "headlines": [
+      "¡{jugador} conquista el XV Torneo!",
+      "¡{apodo} es el rey del basurero!",
+      "¡{jugador} arrasa: {bajas} bajas!",
+      "¡Coronado! {jugador} se lleva la lata dorada",
+      "¡{apodo} hace historia en el Vertedero!",
+      "¡{jugador} gana con {puntos} puntos y nadie lo puede creer!"
+    ],
+    "caption": [
+      "{jugador} levanta la lata dorada ante un Vertedero repleto.",
+      "El podio del XV Torneo. Algunos sonríen, otros salen de un bote.",
+      "Foto: TCTV. El olor no sale en la foto, por suerte.",
+      "{apodo}, campeón, minutos antes de que intentaran robarle el trofeo."
+    ],
+    "notes": {
+      "kills": ["Más bajas de la noche: {jugador}, con {n}.", "{jugador} eliminó a {n} rivales. Los vecinos piden calma."],
+      "crushes": [
+        "Récord de la noche: {n} cajas en la cabeza, cortesía de {jugador}.",
+        "{jugador} aplastó a {n} con cajas. El correo, celoso."
+      ],
+      "stomps": [
+        "{jugador} pisó {n} cabezas. Los podólogos, preocupados.",
+        "{n} pisotones de {jugador}. Botas El Charco agradece."
+      ],
+      "falls": [
+        "{jugador} cayó del mapa {n} veces. Lo buscan los bomberos.",
+        "Explorador del abismo: {jugador}, {n} caídas."
+      ],
+      "self_kills": [
+        "{jugador} se eliminó solo {n} veces. 'Fue a propósito', declaró.",
+        "Autogol de la noche: {jugador}, {n} veces."
+      ],
+      "fake_wins": [
+        "{jugador} ganó {n} rondas haciéndose el muerto. Rocco, emocionado.",
+        "Técnica zarigüeya: {jugador} ganó {n} rondas sin moverse."
+      ],
+      "ragdolls": [
+        "{jugador} se tiró al piso {n} veces. Sus rodillas lo saben.",
+        "Siesta competitiva: {jugador}, {n} veces en el suelo."
+      ],
+      "last_deaths": [
+        "{jugador} perdió {n} puntos por festejar antes de tiempo.",
+        "Último en pie... por poco: {jugador}, {n} veces."
+      ],
+      "multi_kills": ["{jugador} hizo {n} rachas de bajas. Oferta 2x1.", "Combo de la noche: {jugador}, {n} rachas."],
+      "deaths": ["El más castigado: {jugador}, eliminado {n} veces. Fuerza.", "{jugador} murió {n} veces y sigue sonriendo."]
+    },
+    "filler": [
+      "CLASIFICADOS: se vende tapa de basurero, poco uso.",
+      "CLIMA: nublado, con olor a pescado.",
+      "HORÓSCOPO: hoy no es su día. Mañana tampoco.",
+      "AVISO: el camión de la basura vuelve a pasar el martes. Quizás.",
+      "RECETA: pizza de tres días. Ingredientes: paciencia."
+    ],
+    "footer": "Página 1 de 1. Las demás se las comió una cabra."
+  },
+
   "trials": {
     "_comentario": "Pruebas del estadio que muestran el puntaje (scr_score_trials). Clave = la prueba del catálogo en código; title = cartel; intro = lo que dice Rocco al presentarla (una al azar). El dibujo y el sonido de cada prueba están en código.",
     "tower": {
