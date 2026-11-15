@@ -10,7 +10,8 @@ function input_empty() {
         grab_pressed: false,
         ragdoll_pressed: false,
         up_held:      false,
-        down_held:    false
+        down_held:    false,
+        start_pressed: false   // Enter / Start: confirmar (p. ej. el host sigue desde el podio)
     };
 }
 
@@ -37,6 +38,7 @@ function get_player_input(player_index) {
         _input.ragdoll_pressed = keyboard_check_pressed(ord("X"));
         _input.up_held      = keyboard_check(ord("W"));
         _input.down_held    = keyboard_check(ord("S"));
+        _input.start_pressed = keyboard_check_pressed(vk_enter) && !keyboard_check(vk_alt);   // Alt+Enter = pantalla completa
 
     } else if (_device.device_type == "keyboard2") {
         // TEMPORAL: segundo jugador de testeo, mismo teclado (flechas + numpad).
@@ -49,6 +51,7 @@ function get_player_input(player_index) {
         _input.ragdoll_pressed = keyboard_check_pressed(vk_numpad3);
         _input.up_held      = keyboard_check(vk_up);
         _input.down_held    = keyboard_check(vk_down);
+        _input.start_pressed = keyboard_check_pressed(vk_enter) && !keyboard_check(vk_alt);
 
     } else { // "gamepad"
         var _gp = _device.device_index; // viene guardado directo, no es player_index - 1
@@ -67,6 +70,7 @@ function get_player_input(player_index) {
             _input.fire_held    = gamepad_button_check(_gp, gp_shoulderrb);
             _input.grab_pressed = gamepad_button_check_pressed(_gp, gp_face3);
             _input.ragdoll_pressed = gamepad_button_check_pressed(_gp, gp_face4);   // Y / Triángulo
+            _input.start_pressed   = gamepad_button_check_pressed(_gp, gp_start);
         }
     }
 

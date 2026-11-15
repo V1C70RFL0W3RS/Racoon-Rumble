@@ -34,7 +34,7 @@ function score_trial_catalog() {
     return _cat;
 }
 
-/// @desc Las pruebas que se sortean en los entretiempos (la de la final queda afuera).
+/// @desc Las pruebas que se sortean en los entretiempos.
 function score_trial_pool() {
     static _pool = ["tower", "carts", "pizza", "broom", "bins"];
     return _pool;
@@ -220,6 +220,13 @@ function score_trial_draw_spot(_x, _x0, _x1, _y) {
     gpu_set_blendmode(bm_normal);
 }
 
+/// @desc Sombra ovalada en el piso (bajo un mapache, una torre...): ayuda a ver que están PARADOS en la cancha.
+function score_trial_draw_shadow(_x, _y, _w = TRIAL_SHADOW_W) {
+    draw_set_alpha(0.35);
+    draw_ellipse_colour(_x - _w / 2, _y - 2, _x + _w / 2, _y + 2, c_black, c_black, false);
+    draw_set_alpha(1);
+}
+
 /// @desc Nombre corto del jugador ("J3") en su color.
 function score_trial_draw_label(_p, _x, _y, _halign = fa_center) {
     tv_text(_x, _y, "J" + string(_p + 1), TV_TEXT_SMALL, score_trial_colour(_p), _halign);
@@ -243,9 +250,12 @@ function score_trial_unit(_d, _floor_y, _min, _max) {
     return clamp(floor((_floor_y - TRIAL_TOP_Y) / _d.span), _min, _max);
 }
 
-/// @desc Piso de la prueba y la línea de META horizontal (punteada, dorada) a la altura _goal_y.
+/// @desc Piso de la prueba (desde el muro del estadio: los mapaches quedan parados DENTRO de la cancha, con
+///       piso detrás y delante), una sombra en el piso en cada carril y la línea de META horizontal
+///       (punteada, dorada) a la altura _goal_y.
 function score_trial_draw_floor_goal(_d, _goal_y) {
-    _d.def.ground(_d, TRIAL_GROUND_Y);
+    _d.def.ground(_d, TV_WALL_Y + TV_WALL_H);
+    for (var _p = 0; _p < array_length(_d.after); _p++) score_trial_draw_shadow(score_trial_lane_x(_d, _p), TRIAL_GROUND_Y);
     for (var _x = 0; _x < TV_W; _x += 8) draw_line_colour(_x, _goal_y, _x + 4, _goal_y, TV_COL_GOLD, TV_COL_GOLD);
     tv_text(4, _goal_y - 9, "META " + string(_d.goal), TV_TEXT_SMALL, TV_COL_GOLD, fa_left);
 }
@@ -266,7 +276,7 @@ function score_trial_track_x(_d, _v) {
 
 /// @desc Piso de la prueba detrás de las filas y la META: línea a cuadros vertical en el puntaje para ganar.
 function score_trial_draw_field_goal(_d) {
-    var _y0 = score_trial_row_y(_d, 0) - 8;
+    var _y0 = min(score_trial_row_y(_d, 0) - 8, TV_WALL_Y + TV_WALL_H);   // desde el muro (o más arriba si hay muchas filas)
     _d.def.ground(_d, _y0);
     var _gx = score_trial_track_x(_d, _d.goal);
     for (var _y = _y0; _y < TRIAL_GROUND_Y + 2; _y += 3) {
@@ -313,7 +323,7 @@ function score_trial_draw_tower(_d) {
             _ry = lerp(_top, _top - _size, _k) - sin(pi * _k) * TRIAL_JUMP_H;
             _frame = 2;
         }
-        show_draw_racoon(_p, _x + _sway, _ry, 1, _frame);
+        show_draw_racoon(_p, _x + _sway, _ry, 1, _frame, (_k > 0) ? 90 : 270);   // salta con el brazo arriba
         if (score_trial_crowned(_d, _p)) score_trial_draw_crown(_x + _sway, _ry - TRIAL_CROWN_DY);
         score_trial_draw_label(_p, _x, TRIAL_GROUND_Y + 2);
     }
@@ -340,6 +350,7 @@ function score_trial_draw_carts(_d) {
         var _x  = score_trial_track_x(_d, score_trial_ease(_v));
         var _moving = (_p == _act && frac(_v) > 0);
         var _bump = _moving ? ((_f div 3) mod 2) : 0;   // el carrito traquetea al avanzar
+        score_trial_draw_shadow(_x - 10, _base, 30);   // sombra del mapache y su carrito
         // Carrito: canasta de rejilla, manija y dos ruedas.
         var _m = c_ltgray;
         draw_rectangle_colour(_x - 12, _base - 11 - _bump, _x, _base - 5 - _bump, _m, _m, _m, _m, true);
@@ -348,7 +359,7 @@ function score_trial_draw_carts(_d) {
         draw_circle_colour(_x - 10, _base - 2, 1.5, c_dkgray, c_dkgray, false);
         draw_circle_colour(_x - 2, _base - 2, 1.5, c_dkgray, c_dkgray, false);
         // El mapache empuja desde atrás (corre mientras avanza).
-        show_draw_racoon(_p, _x - 18, _base, 1, _moving ? 1 + (_f div 4) mod 5 : 0);
+        show_draw_racoon(_p, _x - 18, _base, 1, _moving ? 1 + (_f div 4) mod 5 : 0, 0);   // brazo en la manija
         if (score_trial_crowned(_d, _p)) score_trial_draw_crown(_x - 18, _base - TRIAL_CROWN_DY);
         score_trial_draw_label(_p, 4, _base - 8, fa_left);
     }
@@ -372,7 +383,9 @@ function score_trial_draw_pizza(_d) {
         var _x = score_trial_lane_x(_d, _p);
         if (_p == _act) score_trial_draw_spot(_x, _x - _lane / 2, _x + _lane / 2, TRIAL_GROUND_Y);
         var _eating = (_p == _act && frac(_d.shown[_p]) > 0);
-        show_draw_racoon(_p, _x - 6, TRIAL_GROUND_Y - (_eating ? (_f div 5) mod 2 : 0), 1, 0);
+        // Comiendo: el brazo sube y baja de la porción a la boca.
+        show_draw_racoon(_p, _x - 6, TRIAL_GROUND_Y - (_eating ? (_f div 5) mod 2 : 0), 1, 0,
+                         _eating ? (((_f div 8) mod 2 == 0) ? 20 : 60) : 270);
     }
     // 2) La mesa larga con mantel a cuadros rojos y blancos.
     draw_rectangle_colour(0, _table, TV_W, TRIAL_GROUND_Y, TRIAL_COL_TABLE, TRIAL_COL_TABLE, c_black, c_black, false);
@@ -441,8 +454,10 @@ function score_trial_draw_broom(_d) {
             draw_line_colour(_fx, _base, _fx, _base - 12, c_ltgray, c_ltgray);
             draw_triangle_colour(_fx, _base - 12, _fx + 7, _base - 10, _fx, _base - 8, _col, _col, _col, false);
         }
+        score_trial_draw_shadow(TRIAL_TRACK_X0 - 16, _base);
         // El mapache en la largada; al tirar, "brazo arriba" (frame de salto) un momento.
-        show_draw_racoon(_p, TRIAL_TRACK_X0 - 16, _base, 1, (_flying && _u < 0.2) ? 3 : 0);
+        var _throw = (_flying && _u < 0.2);
+        show_draw_racoon(_p, TRIAL_TRACK_X0 - 16, _base, 1, _throw ? 3 : 0, _throw ? 45 : 270);
         if (_flying) {
             // Vuelo en parábola desde la mano hasta la marca nueva; la escoba apunta hacia donde va.
             var _x0 = TRIAL_TRACK_X0 - 10;
@@ -513,7 +528,8 @@ function score_trial_draw_bins(_d) {
             var _c = _k * _k;
             score_trial_draw_bag(_a * _sx + _b * _qx + _c * _ex, _a * _sy + _b * _qy + _c * _ey, _unit / 2);
         }
-        show_draw_racoon(_p, _x - 8, TRIAL_GROUND_Y, 1, (_k > 0 && _k < 0.3) ? 3 : 0);
+        var _throw = (_k > 0 && _k < 0.3);
+        show_draw_racoon(_p, _x - 8, TRIAL_GROUND_Y, 1, _throw ? 3 : 0, _throw ? 60 : 270);
         if (score_trial_crowned(_d, _p)) score_trial_draw_crown(_x - 8, TRIAL_GROUND_Y - TRIAL_CROWN_DY);
         score_trial_draw_label(_p, _x, TRIAL_GROUND_Y + 2);
     }
@@ -529,16 +545,16 @@ function score_trial_draw_bag(_x, _y, _r) {
 // PISOS (uno por prueba: ground en el catálogo). function(d, y0): dibujan desde y0 hasta abajo.
 // =============================================================================
 
-/// @desc Césped de cancha a franjas (torre, pizza).
+/// @desc Césped de cancha en perspectiva (torre, pizza).
 function score_trial_ground_grass(_d, _y0) {
-    tv_draw_grass(_y0);
+    tv_draw_lawn(_y0);
 }
 
-/// @desc Cancha de lanzamiento: césped con UNA FRANJA POR PUNTO desde la largada, y líneas de distancia
-///       numeradas: se lee cuánto voló cada escoba.
+/// @desc Cancha de lanzamiento: césped en perspectiva (sin líneas que convergen: no se mezclan con las de
+///       distancia) y líneas de distancia numeradas: se lee cuánto voló cada escoba.
 function score_trial_ground_field(_d, _y0) {
+    tv_draw_floor_perspective(_y0, TV_COL_GRASS, TV_COL_GRASS_LIGHT, -1);
     var _step = score_trial_track_x(_d, 1) - score_trial_track_x(_d, 0);   // px de un punto
-    tv_draw_grass(_y0, TRIAL_TRACK_X0, _step);
     var _every = max(1, ceil(TRIAL_MARK_MIN_GAP / _step));   // con muchos puntos, un número cada tantos
     for (var _i = _every; _i <= _d.span; _i += _every) {
         var _x = score_trial_track_x(_d, _i);
@@ -548,14 +564,15 @@ function score_trial_ground_field(_d, _y0) {
     draw_line_colour(TRIAL_TRACK_X0, _y0, TRIAL_TRACK_X0, TRIAL_GROUND_Y, c_white, c_white);   // línea de lanzamiento
 }
 
-/// @desc Estacionamiento del súper (carritos): asfalto con manchitas, cordón amarillo y negro arriba.
+/// @desc Estacionamiento del súper (carritos): asfalto en perspectiva con las líneas amarillas de los cajones
+///       que se juntan al fondo, granito y el cordón pintado arriba.
 function score_trial_ground_parking(_d, _y0) {
-    draw_rectangle_colour(0, _y0, TV_W, TV_H, TRIAL_COL_TRACK, TRIAL_COL_TRACK, TRIAL_COL_TRACK, TRIAL_COL_TRACK, false);
+    tv_draw_floor_perspective(_y0, TRIAL_COL_TRACK, merge_colour(TRIAL_COL_TRACK, c_white, 0.06),
+                              merge_colour(TRIAL_COL_PAINT, TRIAL_COL_TRACK, 0.35), TV_FLOOR_LINE_FAR * 2, TV_FLOOR_LINE_NEAR * 2);
     for (var _i = 0; _i < 60; _i++) {   // granito del asfalto (fijo: sale de un hash, no del azar)
         var _h = (_i * 7919) mod 997;
         draw_point_colour((_h * 13) mod TV_W, _y0 + 3 + (_h * 7) mod (TV_H - _y0), c_dkgray);
     }
-    tv_draw_shade(_y0);
     for (var _x = 0; _x < TV_W; _x += 8) {   // cordón pintado a franjas
         var _col = ((_x div 8) mod 2 == 0) ? TRIAL_COL_PAINT : c_black;
         draw_rectangle_colour(_x, _y0, _x + 7, _y0 + 2, _col, _col, _col, _col, false);
@@ -563,13 +580,10 @@ function score_trial_ground_parking(_d, _y0) {
     draw_line_colour(TRIAL_TRACK_X0, _y0 + 3, TRIAL_TRACK_X0, TRIAL_GROUND_Y + 2, c_white, c_white);   // largada
 }
 
-/// @desc Punto de reciclaje (contenedores): baldosas de concreto con juntas.
+/// @desc Punto de reciclaje (contenedores): baldosas de concreto en perspectiva (filas que se ensanchan
+///       hacia adelante y juntas que se juntan al fondo).
 function score_trial_ground_concrete(_d, _y0) {
-    draw_rectangle_colour(0, _y0, TV_W, TV_H, TRIAL_COL_CONCRETE, TRIAL_COL_CONCRETE, TRIAL_COL_CONCRETE,
-                          TRIAL_COL_CONCRETE, false);
     var _joint = merge_colour(TRIAL_COL_CONCRETE, c_black, 0.35);
-    for (var _y = _y0 + 6; _y < TV_H; _y += 12) draw_line_colour(0, _y, TV_W, _y, _joint, _joint);
-    for (var _x = 0; _x < TV_W; _x += 24) draw_line_colour(_x, _y0, _x, TV_H, _joint, _joint);
-    tv_draw_shade(_y0);
+    tv_draw_floor_perspective(_y0, TRIAL_COL_CONCRETE, merge_colour(TRIAL_COL_CONCRETE, c_black, 0.1), _joint);
     draw_line_colour(0, _y0, TV_W, _y0, c_ltgray, c_ltgray);
 }

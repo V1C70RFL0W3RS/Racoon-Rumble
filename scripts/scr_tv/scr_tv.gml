@@ -67,7 +67,11 @@ function tv_render(_program, _info) {
 /// @desc Muestra la imagen del canal en un rectángulo, con el efecto de TV vieja.
 /// @param {Real} _strength 0..1 (0 = sin efecto).
 function tv_draw(_x, _y, _w, _h, _strength = TV_CRT_STRENGTH) {
-    var _s = tv_surface();
+    tv_draw_surface(tv_surface(), _x, _y, _w, _h, _strength);
+}
+
+/// @desc Muestra CUALQUIER superficie con el efecto de TV vieja (la del canal, o la imagen del juego).
+function tv_draw_surface(_s, _x, _y, _w, _h, _strength = TV_CRT_STRENGTH) {
     // DECISIÓN: la imagen del canal se muestra con filtro SUAVE (bilineal). En la TV del lobby se
     // achica un poco, y achicar "píxel a píxel" se salta filas enteras: las letras de 8 px quedaban
     // ilegibles. Solo la TV se filtra; el resto del juego sigue en pixel art nítido.
@@ -80,6 +84,32 @@ function tv_draw(_x, _y, _w, _h, _strength = TV_CRT_STRENGTH) {
     draw_surface_stretched(_s, _x, _y, _w, _h);
     shader_reset();
     gpu_set_texfilter(_filter);
+}
+
+/// @desc "EN LA TV": muestra la imagen del JUEGO (application_surface) como una transmisión del canal:
+///       le pone encima los agregados (logo TC15, EN VIVO, zócalo de noticias) y la pasa por el efecto de
+///       TV vieja, a pantalla completa 16:9 con franjas negras. Se llama en el Post Draw de quien lo use,
+///       con application_surface_draw_enable(false) (si no, GameMaker la dibujaría además sin efecto).
+///       La interfaz (Draw GUI) se dibuja después, nítida y sin efecto.
+function tv_present_world() {
+    var _as = application_surface;
+    if (!surface_exists(_as)) return;
+    // Agregados del canal, a la escala de la imagen (están pensados para TV_W x TV_H).
+    surface_set_target(_as);
+    var _m = matrix_get(matrix_world);
+    matrix_set(matrix_world, matrix_build(0, 0, 0, 0, 0, 0, surface_get_width(_as) / TV_W, surface_get_height(_as) / TV_H, 1));
+    tv_draw_overlays();
+    matrix_set(matrix_world, _m);
+    surface_reset_target();
+    // A la ventana, con franjas negras si no es 16:9. Sin mezcla: la imagen es opaca (como la dibuja GameMaker).
+    var _ww = window_get_width();
+    var _wh = window_get_height();
+    draw_rectangle_colour(0, 0, _ww, _wh, c_black, c_black, c_black, c_black, false);
+    var _h = min(_wh, _ww * TV_H / TV_W);
+    var _w = _h * TV_W / TV_H;
+    gpu_set_blendenable(false);
+    tv_draw_surface(_as, (_ww - _w) / 2, (_wh - _h) / 2, _w, _h);
+    gpu_set_blendenable(true);
 }
 
 // =============================================================================
@@ -217,24 +247,39 @@ function tv_draw_stadium(_f) {
     tv_draw_ad_board(_f);
 
     // Césped de la cancha (las pruebas y el escenario se dibujan encima; cada prueba puede poner su piso).
-    tv_draw_grass(TV_WALL_Y + TV_WALL_H);
+    tv_draw_lawn(TV_WALL_Y + TV_WALL_H);
 }
 
-/// @desc Césped recién cortado: franjas verticales de dos verdes, más oscuro hacia abajo y una línea de cal
-///       arriba. Lo usan el estadio y las pruebas (con franjas a medida: la escoba, una por punto).
-/// @param {Real} _y0 Borde de arriba del césped.
-/// @param {Real} [_x0] Dónde empieza una franja clara (alinea las franjas con algo, p. ej. la largada).
-/// @param {Real} [_stripe] Ancho de cada franja.
-function tv_draw_grass(_y0, _x0 = 0, _stripe = TV_GRASS_STRIPE) {
-    _stripe = max(2, _stripe);
-    draw_rectangle_colour(0, _y0, TV_W, TV_H, TV_COL_GRASS, TV_COL_GRASS, TV_COL_GRASS, TV_COL_GRASS, false);
-    var _x = _x0 - ceil(_x0 / (_stripe * 2)) * _stripe * 2;   // la primera franja clara a la izquierda de la pantalla
-    for (; _x < TV_W; _x += _stripe * 2) {
-        draw_rectangle_colour(_x, _y0, _x + _stripe - 1, TV_H, TV_COL_GRASS_LIGHT, TV_COL_GRASS_LIGHT,
-                              TV_COL_GRASS_LIGHT, TV_COL_GRASS_LIGHT, false);
+/// @desc Piso en PERSPECTIVA (da profundidad): franjas horizontales alternadas que se ensanchan hacia
+///       adelante y líneas que se juntan hacia un punto de fuga sobre el centro, más oscuro abajo. Lo usan
+///       el estadio, el podio y los pisos de las pruebas (cada uno con sus colores).
+/// @param {Real} _y0 Fondo del piso (lo más lejos). Llega hasta el borde de abajo (TV_H).
+/// @param {Constant.Colour} _col_a Franja de atrás (y las impares).
+/// @param {Constant.Colour} _col_b Franjas pares.
+/// @param {Constant.Colour} _line Color de las líneas (-1 = sin líneas que convergen).
+/// @param {Real} [_far] Separación de las líneas al fondo.
+/// @param {Real} [_near] Separación de las líneas adelante (mayor = más profundidad).
+function tv_draw_floor_perspective(_y0, _col_a, _col_b, _line, _far = TV_FLOOR_LINE_FAR, _near = TV_FLOOR_LINE_NEAR) {
+    var _h  = TV_H - _y0;
+    var _yb = _y0;
+    for (var _b = 0; _b < TV_FLOOR_BANDS; _b++) {
+        var _yn = _y0 + _h * power((_b + 1) / TV_FLOOR_BANDS, TV_FLOOR_POWER);
+        var _c = (_b mod 2 == 0) ? _col_a : _col_b;
+        draw_rectangle_colour(0, _yb, TV_W, _yn, _c, _c, _c, _c, false);
+        _yb = _yn;
     }
     tv_draw_shade(_y0);
-    draw_line_colour(0, _y0, TV_W, _y0, TRIAL_COL_CHALK, TRIAL_COL_CHALK);
+    if (_line == -1) return;
+    var _n = ceil(TV_W / 2 / _far) + 1;
+    for (var _i = -_n; _i <= _n; _i++) {
+        draw_line_colour(TV_W / 2 + _i * _far, _y0, TV_W / 2 + _i * _near, TV_H, _line, _line);
+    }
+}
+
+/// @desc Césped de cancha en perspectiva con su línea de cal al fondo (estadio, podio, torre, pizza).
+function tv_draw_lawn(_y0) {
+    tv_draw_floor_perspective(_y0, TV_COL_GRASS, TV_COL_GRASS_LIGHT, TRIAL_COL_CHALK);
+    draw_line_colour(0, _y0 + 1, TV_W, _y0 + 1, TRIAL_COL_CHALK, TRIAL_COL_CHALK);
 }
 
 /// @desc Sombra que oscurece un piso de a poco hacia abajo (da profundidad), desde _y0 hasta el borde.
@@ -255,32 +300,46 @@ function tv_draw_light_tower(_x, _f) {
     }
 }
 
-/// @desc Una fila de público. Cada espectador sale de un hash (fila, asiento): color de la ropa, si salta,
-///       si saluda con los brazos, si tiene un cartel (del color de un competidor) o una bandera.
+/// @desc Una fila de público. Cada espectador sale de un hash (fila, asiento): especie, pelaje, remera (a
+///       veces con raya), gorra, si salta, si saluda, si tiene un cartel (del color de un competidor), una
+///       bandera o una mano de espuma.
 ///       Las filas de atrás son más oscuras; con global.tv.cheer saltan más y levantan los brazos.
 /// @param {Real} _r Fila (0 = la de más atrás).
 /// @param {Real} _base Y del escalón donde están sentados.
 function tv_draw_crowd_row(_r, _rows, _base, _f) {
-    static _shirts = [make_colour_rgb(150, 60, 60), make_colour_rgb(60, 100, 150), make_colour_rgb(160, 140, 60),
-                      make_colour_rgb(70, 130, 80), make_colour_rgb(120, 80, 140), make_colour_rgb(150, 150, 150)];
-    var _cheer = global.tv.cheer;
-    var _dim   = 0.45 * (1 - (_r + 1) / _rows);   // atrás, más en sombra
-    var _fur   = merge_colour(TV_COL_CROWD_A, c_black, _dim);
-    var _n_pl  = variable_global_exists("match") && variable_struct_exists(global.match, "players_joined")
-                 ? array_length(global.match.players_joined) : 0;
+    static _shirts = [make_colour_rgb(160, 60, 60), make_colour_rgb(60, 100, 160), make_colour_rgb(170, 150, 60),
+                      make_colour_rgb(70, 140, 80), make_colour_rgb(130, 80, 150), make_colour_rgb(160, 160, 160),
+                      make_colour_rgb(200, 110, 40), make_colour_rgb(60, 150, 150)];
+    static _furs   = [make_colour_rgb(115, 110, 105), make_colour_rgb(125, 88, 60), make_colour_rgb(175, 145, 105),
+                      make_colour_rgb(75, 70, 78), make_colour_rgb(205, 205, 198)];
+    var _cheer  = global.tv.cheer;
+    var _dim    = 0.45 * (1 - (_r + 1) / _rows);   // atrás, más en sombra
+    var _detail = (_r >= _rows - 2);               // las dos filas de adelante tienen ojos y más detalle
+    var _n_pl   = variable_global_exists("match") && variable_struct_exists(global.match, "players_joined")
+                  ? array_length(global.match.players_joined) : 0;
 
     for (var _x = 3 + (_r mod 2) * 4; _x < TV_W; _x += TV_CROWD_GAP) {
         var _h = ((_r + 3) * 7349 + _x * 3571) mod 997;   // "dado" fijo de este espectador
         var _shirt = merge_colour(_shirts[_h mod array_length(_shirts)], c_black, _dim);
+        var _fur   = merge_colour(_furs[(_h div 8) mod array_length(_furs)], c_black, _dim);
         // Salta cuando su onda pasa un umbral; con festejo, el umbral baja (salta casi todo el mundo).
         var _wave = dsin(_f * (3 + (_h mod 4)) + _h * 7);
         var _jump = (_wave > 0.7 - _cheer * 1.2) ? 1 + round(_cheer * 2) : 0;
         var _y = _base - _jump;
-        // Cuerpo y cabeza (con orejitas: también son mapaches, zarigüeyas, ratas...).
+
+        // Cuerpo: remera (algunas con una raya más clara).
         draw_rectangle_colour(_x - 2, _y - 5, _x + 2, _y, _shirt, _shirt, _shirt, _shirt, false);
-        draw_circle_colour(_x, _y - 7, 2, _fur, _fur, false);
-        draw_point_colour(_x - 2, _y - 9, _fur);
-        draw_point_colour(_x + 2, _y - 9, _fur);
+        if ((_h div 3) mod 4 == 0) {
+            var _st = merge_colour(_shirt, c_white, 0.35);
+            draw_line_colour(_x - 2, _y - 3, _x + 3, _y - 3, _st, _st);
+        }
+        // Cabeza según la especie (son bichos de Trash City) y, algunos, gorra del canal.
+        tv_draw_fan_head((_h div 40) mod 4, _x, _y - 7, _fur, _dim, _detail);
+        if ((_h div 5) mod 9 == 0) {
+            var _cap = merge_colour(TV_COL_BRAND, c_black, _dim);
+            draw_rectangle_colour(_x - 2, _y - 10, _x + 2, _y - 9, _cap, _cap, _cap, _cap, false);
+            draw_point_colour(_x + 3, _y - 9, _cap);   // visera
+        }
 
         var _type = _h mod 13;
         if (_type == 0 && _n_pl > 0) {
@@ -296,12 +355,54 @@ function tv_draw_crowd_row(_r, _rows, _base, _f) {
             var _wv = dsin(_f * 8 + _h) * 2;
             draw_line_colour(_x + 2, _y - 4, _x + 2, _fy, c_ltgray, c_ltgray);
             draw_triangle_colour(_x + 2, _fy, _x + 9, _fy + 2 + _wv, _x + 2, _fy + 5, TV_COL_BRAND, TV_COL_BRAND, TV_COL_BRAND, false);
-        } else if (_type <= 4 || _cheer > 0.4 && _type <= 8) {
+        } else if (_type == 2) {
+            // Mano de espuma "#1", que sube y baja.
+            var _hy = _y - 12 - ((_f div 12 + _h) mod 2) * 2;
+            draw_line_colour(_x + 2, _y - 4, _x + 3, _hy + 3, _fur, _fur);
+            draw_rectangle_colour(_x + 2, _hy, _x + 5, _hy + 3, TV_COL_TICKER, TV_COL_TICKER, TV_COL_TICKER, TV_COL_TICKER, false);
+            draw_line_colour(_x + 3, _hy - 3, _x + 3, _hy, TV_COL_TICKER, TV_COL_TICKER);   // el dedo
+        } else if (_type <= 5 || _cheer > 0.4 && _type <= 9) {
             // Brazos arriba, saludando de lado a lado.
             var _ax = round(dsin(_f * 10 + _h) * 1.5);
             draw_line_colour(_x - 2, _y - 4, _x - 3 + _ax, _y - 10, _fur, _fur);
             draw_line_colour(_x + 2, _y - 4, _x + 3 + _ax, _y - 10, _fur, _fur);
         }
+    }
+}
+
+/// @desc Cabeza de un espectador según su especie: 0 mapache (antifaz), 1 ratón (orejas redondas),
+///       2 gaviota (blanca, con pico), 3 zarigüeya (cara blanca, orejas oscuras). _detail = ojos.
+function tv_draw_fan_head(_species, _x, _y, _fur, _dim, _detail) {
+    var _dark = merge_colour(c_black, _fur, 0.25);
+    switch (_species) {
+        case 0:   // mapache
+            draw_circle_colour(_x, _y, 2, _fur, _fur, false);
+            draw_point_colour(_x - 2, _y - 2, _fur);
+            draw_point_colour(_x + 2, _y - 2, _fur);
+            draw_line_colour(_x - 2, _y, _x + 3, _y, _dark, _dark);   // antifaz
+            break;
+        case 1:   // ratón
+            draw_circle_colour(_x - 2, _y - 2, 1, _fur, _fur, false);
+            draw_circle_colour(_x + 2, _y - 2, 1, _fur, _fur, false);
+            draw_circle_colour(_x, _y, 2, _fur, _fur, false);
+            if (_detail) draw_point_colour(_x + 2, _y - 2, make_colour_rgb(220, 140, 150));
+            break;
+        case 2:   // gaviota
+            var _wh = merge_colour(c_white, c_black, _dim);
+            draw_circle_colour(_x, _y, 2, _wh, _wh, false);
+            draw_point_colour(_x + 2, _y + 1, merge_colour(TV_COL_GOLD, c_black, _dim));   // pico
+            break;
+        default:  // zarigüeya
+            var _face = merge_colour(make_colour_rgb(225, 220, 215), c_black, _dim);
+            draw_circle_colour(_x, _y, 2, _face, _face, false);
+            draw_point_colour(_x - 2, _y - 2, _dark);
+            draw_point_colour(_x + 2, _y - 2, _dark);
+            break;
+    }
+    if (_detail) {
+        var _eye = (_species == 0) ? c_white : c_black;   // en el antifaz del mapache, el brillo del ojo
+        draw_point_colour(_x - 1, _y, _eye);
+        draw_point_colour(_x + 1, _y, _eye);
     }
 }
 

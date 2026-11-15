@@ -27,6 +27,7 @@ function match_start_from_lobby() {
 /// @desc Empieza (o reinicia) la partida: primer mapa, con cuenta regresiva.
 function match_start() {
     global.match.is_tiebreak = false;
+    global.match.scores = array_create(array_length(global.match.players_joined), 0);   // revancha: desde cero
     global.match.round_participants = match_all_participants();
     global.match.map_bag = [];
     global.match.trial_bag = [];   // pruebas del estadio sin repetir (scr_score_trials)
@@ -84,7 +85,13 @@ function match_update() {
 
 		    if (_m.is_tiebreak) {
 		        if (_m.winner >= 0) {
-		            _m.state = MATCH_STATE.MATCH_OVER; // ganó el desempate, es el ganador final
+		            // Ganó el desempate: es el campeón. Un show corto lo anuncia y manda a todos al podio.
+		            // (MATCH_OVER ya: si no, ROUND_OVER volvería a entrar aquí y crearía otro show cada frame.)
+		            _m.state = MATCH_STATE.MATCH_OVER;
+		            instance_create_depth(0, 0, SHOW_DIRECTOR_DEPTH, obj_show_director, {
+		                runner: show_final_create(),
+		                on_finish: function() { match_over_begin(); }
+		            });
 		        } else {
 		            match_begin_round(); // volvió a empatar: se repite (ADR-001)
 		        }
@@ -109,10 +116,8 @@ function match_update() {
 		break;
 		
 		case MATCH_STATE.MATCH_OVER:
-		    var _joined_count = array_length(global.match.players_joined);
-		    for (var _i = 0; _i < _joined_count; _i++) {
-		        if (get_player_input(_i).jump_pressed) { match_start(); break; }
-		    }
+		    // Lo maneja el podio (obj_podium_controller): el host sigue con Enter/Start y se vota
+		    // Revancha (match_start) o Volver a la casa (match_return_to_lobby).
 		break;
     }
 }
@@ -127,15 +132,6 @@ function match_draw_debug() {
     } else if (_m.state == MATCH_STATE.ROUND_OVER) {
         ui_draw_title((_m.winner >= 0) ? "Gana J" + string(_m.winner + 1) : "Empate");
 
-    } else if (_m.state == MATCH_STATE.MATCH_OVER) {
-        ui_draw_title("GANADOR: J" + string(_m.winner + 1), 0.15);
-        var _lines = array_create(array_length(_m.scores) + 1);
-        for (var i = 0; i < array_length(_m.scores); i++) {
-            _lines[i] = "J" + string(i + 1) + ": " + string(_m.scores[i]);
-        }
-        _lines[array_length(_m.scores)] = "";
-        ui_draw_body("Salto para reiniciar", 0.3 + (array_length(_m.scores) + 1) * 0.04);
-        ui_draw_body_list(_lines, 0.3);
     }
 }
 /// @desc Empieza el ENTRETIEMPO: el show de TCTV a pantalla completa (scr_show_intermission). Los
@@ -166,12 +162,36 @@ function match_intermission_end() {
     }
     if (array_length(_lead.players) == 1) {
         _m.winner = _lead.players[0];
-        _m.state = MATCH_STATE.MATCH_OVER;
+        match_over_begin();   // el show de entretiempo ya hizo el pase al podio
     } else {
         _m.is_tiebreak = true;
         _m.round_participants = _lead.players; // solo juegan los empatados
         match_begin_round();
     }
+}
+
+/// @desc Termina la partida (global.match.winner ya decidido; la TV ya hizo el pase): todos al PODIO
+///       jugable (rm_podium, scr_podium). PENDIENTE 8.4: foto, periódico y votación.
+function match_over_begin() {
+    global.match.state = MATCH_STATE.MATCH_OVER;
+    screen_fade_from_black();
+    room_goto(rm_podium);
+}
+
+/// @desc VOLVER A LA CASA: al lobby con los mismos jugadores (y sus colores, gorros y ajustes del host).
+///       Llegan otra vez por el tubo; con todos sentados empieza una partida nueva.
+function match_return_to_lobby() {
+    global.match.state = MATCH_STATE.LOBBY;
+    global.match.round_participants = match_all_participants();
+    highlights_clear();
+    room_goto(rm_lobby);
+}
+
+/// @desc El campeón si UNO SOLO llegó a la meta (el que más tiene), o -1 (nadie llegó, o hay empate arriba).
+function match_champion() {
+    var _lead = match_leaders();
+    if (_lead.points < global.match.settings.score_to_win || array_length(_lead.players) != 1) return -1;
+    return _lead.players[0];
 }
 
 /// @desc Quién va primero: { points: puntaje más alto, players: [player_index de los que lo tienen] }.

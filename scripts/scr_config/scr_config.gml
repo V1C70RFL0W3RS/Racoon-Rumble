@@ -371,10 +371,10 @@ enum LOBBY_PHASE { WAIT, ZOOM, SHOW }
 #macro TV_COL_STAND      make_colour_rgb(30, 26, 40)
 #macro TV_COL_CROWD_A    make_colour_rgb(90, 84, 110)   // pelaje del público del estadio
 // --- Estadio (tv_draw_stadium): gradas, torres de luces y cartel LED, en px de la TV ---
-#macro TV_STAND_TOP      60      // donde empiezan las gradas (arriba, el cielo)
+#macro TV_STAND_TOP      44      // donde empiezan las gradas (arriba, el cielo)
 #macro TV_STAND_ROW      9       // alto de cada escalón (una fila de público; las cabezas tapan un poco la fila de atrás)
 #macro TV_CROWD_GAP      7       // separación entre espectadores
-#macro TV_WALL_Y         (TRIAL_GROUND_Y - 12)   // y 98: muro con el cartel LED (el piso de las pruebas empieza justo debajo)
+#macro TV_WALL_Y         84      // muro con el cartel LED. Debajo empieza la cancha: los mapaches de las pruebas (TRIAL_GROUND_Y) quedan DENTRO del césped (profundidad)
 #macro TV_WALL_H         10
 #macro TV_LIGHT_X        14      // torres de luces, a esta distancia de los bordes
 #macro TV_LIGHT_Y        30      // altura de los focos
@@ -383,7 +383,10 @@ enum LOBBY_PHASE { WAIT, ZOOM, SHOW }
 #macro TV_CHEER_DECAY    0.012   // cuánto se calma el público por frame después de un festejo
 #macro TV_COL_GRASS      make_colour_rgb(40, 96, 50)     // césped: franja oscura...
 #macro TV_COL_GRASS_LIGHT make_colour_rgb(56, 120, 62)   // ...y franja clara
-#macro TV_GRASS_STRIPE   16      // ancho de las franjas del césped
+#macro TV_FLOOR_BANDS     8       // pisos en perspectiva (tv_draw_floor_perspective): franjas...
+#macro TV_FLOOR_POWER    1.6     // ...que se ensanchan hacia adelante (mayor = más profundidad)
+#macro TV_FLOOR_LINE_FAR  18     // líneas que convergen: separación al fondo...
+#macro TV_FLOOR_LINE_NEAR 46     // ...y adelante
 #macro TV_COL_SHADE      make_colour_rgb(80, 80, 90)    // lo más oscuro de la sombra de los pisos (abajo)
 #macro TV_DATA_FILE      "tv_es.json"   // textos del canal (Archivos Incluidos)
 // --- Shows (scr_show) ---
@@ -410,6 +413,9 @@ enum LOBBY_PHASE { WAIT, ZOOM, SHOW }
 #macro SHOW_MUSIC_GAIN      0.5    // la cortina va bajita: las voces tienen que entenderse
 #macro SHOW_MUSIC_FADE_MS   700    // la música se desvanece en el cierre del show
 #macro SHOW_STAGE_SCALE     2      // el presentador en el escenario del estadio, al doble
+#macro SHOW_STAGE_W         140    // escenario del estadio (su frente baja hasta el piso)
+#macro SHOW_LECTERN_W       90     // atril del locutor en el escenario (tapa donde termina el busto)
+#macro SHOW_LECTERN_H       20     // tapa el final del busto (ancho como él) sin tapar la boca
 #macro SHOW_CARD_SCALE      3      // el mapache en su tarjeta de competidor
 #macro SHOW_CARD_SLIDE_FRAMES 20   // la tarjeta entra deslizándose
 #macro SHOW_DIRECTOR_DEPTH  -10000 // el director de un show se crea con esta profundidad (no depende de las capas de la room)
@@ -461,6 +467,7 @@ enum LOBBY_PHASE { WAIT, ZOOM, SHOW }
 #macro TRIAL_CRATE_MIN      5      // torre: tamaño mínimo de una caja (con metas altas las cajas se achican)
 #macro TRIAL_JUMP_H         12     // torre: salto del mapache al meter la caja nueva debajo
 #macro TRIAL_CROWN_DY       36     // la corona del líder, sobre la cabeza (y el gorro) del mapache
+#macro TRIAL_SHADOW_W       18     // sombra en el piso bajo cada mapache (profundidad)
 #macro TRIAL_CHEER_POINT    0.6    // cuánto festeja el público con cada punto (1 = llegó a la meta)
 #macro TRIAL_TRACK_X0       48     // carrera: largada (a la izquierda, el nombre y el mapache que empuja)...
 #macro TRIAL_TRACK_X1       290    // ...y meta
@@ -479,6 +486,31 @@ enum LOBBY_PHASE { WAIT, ZOOM, SHOW }
 #macro TRIAL_COL_CRUST      make_colour_rgb(150, 96, 48)   // borde de la pizza y palo de la escoba
 #macro TRIAL_COL_CHALK      make_colour_rgb(200, 200, 190) // línea de cal
 #macro TRIAL_COL_BAG        make_colour_rgb(40, 80, 50)    // bolsa de basura
+// --- Podio JUGABLE (rm_podium, scr_podium). Room de 320x180 (cámara cerca), tiles de 16 ---
+// Los escalones (centro, ancho, alto) están en podium_step_x/w/top y COINCIDEN con los tiles de rm_podium.
+#macro PODIUM_FLOOR_Y       160    // piso de la room (borde de arriba de los tiles del suelo)
+#macro PODIUM_SLOT          16     // separación entre empatados en el mismo escalón
+#macro PODIUM_TOP_DEPTH     3      // cara de arriba de los escalones: cuánto "se aleja" (profundidad)
+#macro PODIUM_CAN_W         18     // bote de basura de los puestos 4.º-8.º...
+#macro PODIUM_CAN_H         14     // ...de este alto: el mapache adentro asoma solo la cabeza
+#macro PODIUM_POLE_W        4      // ancho del caño de los postes
+#macro PODIUM_POLE_ABOVE    8      // cuánto sobresale el poste por arriba de la pancarta
+#macro PODIUM_HINT_Y        0.85   // aviso "HOST: ENTER" (fracción de la pantalla): arriba del zócalo de noticias
+#macro PODIUM_POLE_X        24     // postes de la pancarta (y bordes de la zona jugable: paredes en x 0-32 y 288-320)
+#macro PODIUM_BANNER_Y      22     // pancarta con el nombre del campeón (debajo del logo TC15 y del EN VIVO de la TV)
+#macro PODIUM_BANNER_H      38
+#macro PODIUM_BANNER_SLICE  4      // la tela se dibuja en tiras de este ancho (para que flamee)
+#macro PODIUM_BANNER_WAVE   2      // cuánto sube y baja la tela en el centro (px)
+#macro PODIUM_PENNANT_W     8      // banderines bajo la pancarta
+#macro PODIUM_SHADOW_PAD    6      // la sombra del podio sobresale esto a cada lado
+#macro PODIUM_CHEER         0.6    // el público festeja todo el tiempo
+#macro PODIUM_CONTINUE_FRAMES 90   // el host puede seguir pasado este tiempo (1,5 s)
+#macro PODIUM_VOTE_FRAMES   180    // con todos votados, cuenta de 3 s (se puede cambiar el voto)
+#macro PODIUM_CONFETTI_STREAM -6   // negativo = 1 papelito de cada color cada ~6 frames (suave)
+#macro PODIUM_CONFETTI_DEPTH  -50  // el confeti cae por delante de todo
+#macro PODIUM_ON_TV         true   // PRUEBA: el podio se ve "en la TV" (efecto CRT, logo, EN VIVO, zócalo); false = directo
+#macro TROPHY_GRIP_Y        2      // trofeo: la mano lo toma un poco abajo del centro
+#macro TROPHY_FLOOR_BOUNCE  0.3    // trofeo: rebota un poco al caer (es de lata)
 
 // =============================================================================
 // CÁMARA
@@ -487,7 +519,7 @@ enum LOBBY_PHASE { WAIT, ZOOM, SHOW }
 #macro CAMERA_VIEW_W         320
 #macro CAMERA_VIEW_H         180
 #macro CAMERA_ASPECT         (CAMERA_VIEW_W / CAMERA_VIEW_H)   // 16:9: el ancho siempre sale de la altura
-#macro CAMERA_FIXED_ROOMS    [rm_lobby]   // rooms con cámara fija que encuadra la room entera
+#macro CAMERA_FIXED_ROOMS    [rm_lobby, rm_podium]   // rooms con cámara fija que encuadra la room entera
 
 // --- Zoom y bordes (biblia 11.6) ---
 #macro CAMERA_MIN_HEIGHT     60      // alto mínimo de la vista = zoom máximo (biblia: minSize)

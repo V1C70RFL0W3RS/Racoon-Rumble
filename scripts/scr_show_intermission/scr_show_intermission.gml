@@ -6,7 +6,7 @@
 ///      Lalo y Gertrudis según qué pasó en él.
 ///   3. Estadio: Rocco presenta la PRUEBA del bloque (scr_score_trials: cada mapache suma sus puntos
 ///      de a uno, de menor a mayor) y dice si sigue la partida, hay desempate o tenemos campeón.
-///   4. Cierre estándar (estática y la tele que se apaga).
+///   4. Si alguien llegó a la meta, el pase al podio (scr_show_final). Cierre estándar (estática y la tele que se apaga).
 /// SKIP: el primero ADELANTA (avance rápido de cinta) hasta el estadio; durante la prueba, otro SKIP va al cierre.
 /// Es solo una LISTA DE BEATS (ADR-005): los textos salen de "intermission" en tv_es.json.
 
@@ -44,6 +44,11 @@ function show_intermission_create() {
     var _ff_to = array_length(_beats);   // el SKIP adelanta hasta aquí: el corte al estadio
     show_append(_beats, show_group([show_beat_cut()], _g));
     show_append(_beats, show_group(show_intermission_trial(), _g++));
+    // ¿Hay campeón? El MISMO programa sigue con el pase al podio (no se apaga para volver a prenderse).
+    if (match_champion() >= 0) {
+        global.match.winner = match_champion();
+        show_append(_beats, show_group(show_final_beats_to_podium(), _g++));
+    }
 
     var _r = show_runner_create(_beats, show_intermission_tokens());
     _r.ff_to = _ff_to;   // 1.er SKIP: avance rápido hasta la prueba; 2.o SKIP: al cierre

@@ -276,7 +276,7 @@ function show_intro_create() {
     var _g = 0;
     var _beats = show_group([show_beat_sfx(new BeatProgram(tv_program_sting, SHOW_STING_FRAMES), snd_tv_jingle)], _g++);
     show_append(_beats, show_group([show_beat_cut()], _g));
-    var _open = show_beats_from_lines(_in.open, show_scene_stage);
+    var _open = show_beats_from_lines(show_pick_lines(_in.open), show_scene_stage);   // una variante al azar
     // El público recibe a Rocco. PENDIENTE: snd_crowd_cheer está en SILENCIO a pedido del usuario (las
     // versiones generadas no convencieron); reemplazar el archivo por una grabación (CC0) y listo.
     if (array_length(_open) > 0) show_beat_sfx(_open[0], snd_crowd_cheer);
@@ -303,7 +303,7 @@ function show_intro_create() {
     show_append(_beats, show_group([show_beat_cut()], _g));
     show_append(_beats, show_group(show_beats_from_lines(show_pick(_in.predictions)), _g++));
     show_append(_beats, show_group([show_beat_cut()], _g));
-    show_append(_beats, show_group(show_beats_from_lines(_in.close, show_scene_stage), _g++));
+    show_append(_beats, show_group(show_beats_from_lines(show_pick_lines(_in.close), show_scene_stage), _g++));
 
     var _r = show_runner_create(_beats, lobby_tv_tokens());
     _r.skip_to = array_length(_beats);                 // el SKIP lleva al cierre...
@@ -333,13 +333,54 @@ function show_scene_stage(_beat, _r, _talking) {
     draw_triangle_colour(TV_W / 2, -10, TV_W / 2 - 70, SHOW_SAFE_BOTTOM, TV_W / 2 + 70, SHOW_SAFE_BOTTOM,
                          make_colour_rgb(60, 56, 30), c_black, c_black, false);
     gpu_set_blendmode(bm_normal);
-    // La tarima, entera arriba de la placa del diálogo (si no, la placa le tapa los pies a Rocco).
-    draw_rectangle_colour(TV_W / 2 - 60, SHOW_SAFE_BOTTOM - 7, TV_W / 2 + 60, SHOW_SAFE_BOTTOM, TV_COL_BRAND, TV_COL_BRAND, c_maroon, c_maroon, false);
+    var _stage = SHOW_SAFE_BOTTOM - 7;   // la cara de arriba del escenario, donde apoya el atril
+    show_draw_stage_top(TV_W / 2, _stage);
     var _sp = tv_speaker(_beat.who);
     if (_sp != undefined) {
         draw_sprite_ext(spr_tv_hosts, _sp.frame + show_host_pose(_talking, _r.t, 0), TV_W / 2, SHOW_SAFE_BOTTOM - 5,
                         SHOW_STAGE_SCALE, SHOW_STAGE_SCALE, 0, c_white, 1);
     }
+    // El retrato es un BUSTO (cabeza y torso): delante va el atril, tan ancho como el busto, y delante de
+    // todo el frente del escenario, que BAJA HASTA EL PISO (no flota). Nunca se ve dónde termina el busto.
+    show_draw_lectern(TV_W / 2, _stage);
+    show_draw_stage_front(TV_W / 2, _stage);
+}
+
+/// @desc Cara de arriba del escenario (se ve un poco desde arriba: más angosta atrás).
+function show_draw_stage_top(_x, _y) {
+    var _w = SHOW_STAGE_W / 2;
+    var _c = merge_colour(TV_COL_BRAND, c_white, 0.15);
+    draw_triangle_colour(_x - _w + 6, _y - 5, _x + _w - 6, _y - 5, _x + _w, _y, _c, _c, TV_COL_BRAND, false);
+    draw_triangle_colour(_x - _w + 6, _y - 5, _x + _w, _y, _x - _w, _y, _c, TV_COL_BRAND, TV_COL_BRAND, false);
+}
+
+/// @desc Frente del escenario: un faldón del naranja del canal que baja hasta el borde de abajo de la imagen
+///       (el piso), con filete dorado arriba, pliegues verticales y más oscuro abajo.
+function show_draw_stage_front(_x, _y) {
+    var _w = SHOW_STAGE_W / 2;
+    var _dark = merge_colour(TV_COL_BRAND, c_black, 0.6);
+    draw_rectangle_colour(_x - _w, _y, _x + _w, TV_H, TV_COL_BRAND, TV_COL_BRAND, _dark, _dark, false);
+    var _fold = merge_colour(TV_COL_BRAND, c_black, 0.3);
+    for (var _fx = _x - _w + 6; _fx < _x + _w; _fx += 8) draw_line_colour(_fx, _y + 3, _fx, TV_H, _fold, _fold);
+    draw_rectangle_colour(_x - _w, _y, _x + _w, _y + 1, TV_COL_GOLD, TV_COL_GOLD, TV_COL_GOLD, TV_COL_GOLD, false);
+    draw_line_colour(_x - _w, _y, _x - _w, TV_H, _dark, _dark);
+    draw_line_colour(_x + _w, _y, _x + _w, TV_H, _dark, _dark);
+}
+
+/// @desc Atril del locutor: frente recto con el naranja del canal (tan ancho como el busto, para taparle
+///       el final), tapa gris que sobresale, franja oscura abajo y el logo XV.
+/// @param {Real} _x Centro.
+/// @param {Real} _base Donde apoya (la tarima).
+function show_draw_lectern(_x, _base) {
+    var _w    = SHOW_LECTERN_W / 2;
+    var _top  = _base - SHOW_LECTERN_H;
+    var _dark = merge_colour(TV_COL_BRAND, c_black, 0.45);
+    draw_rectangle_colour(_x - _w, _top, _x + _w, _base, TV_COL_BRAND, TV_COL_BRAND, _dark, _dark, false);
+    draw_rectangle_colour(_x - _w, _top, _x - _w + 3, _base, _dark, _dark, _dark, _dark, false);   // canto (volumen)
+    draw_rectangle_colour(_x + _w - 3, _top, _x + _w, _base, _dark, _dark, _dark, _dark, false);
+    draw_rectangle_colour(_x - _w - 3, _top - 3, _x + _w + 3, _top, c_ltgray, c_ltgray, c_gray, c_gray, false);
+    draw_circle_colour(_x, _top + 9, 6, TV_COL_GOLD, merge_colour(TV_COL_GOLD, c_black, 0.3), false);
+    tv_text(_x, _top + 5, "XV", TV_TEXT_SMALL, c_black, fa_center);
 }
 
 /// @desc Tarjeta de un competidor: entra deslizándose, con su mapache de su color y su gorro, su
@@ -377,11 +418,16 @@ function show_scene_card(_beat, _r, _talking) {
 /// @param {Real} _x, _y Dónde van los PIES (el origen de spr_player_run).
 /// @param {Real} [_scale] Escala.
 /// @param {Real} [_frame] Frame de spr_player_run (0 = quieto; 1-5 = corriendo).
-function show_draw_racoon(_p, _x, _y, _scale = 1, _frame = 0) {
+/// @param {Real} [_arm] Ángulo del brazo (como en el juego: 270 = colgando, 0 = adelante, 90 = arriba).
+function show_draw_racoon(_p, _x, _y, _scale = 1, _frame = 0, _arm = 270) {
     var _pl = global.match.players_joined[_p];
     _frame = _frame mod sprite_get_number(spr_player_run);
     palette_apply(_pl.color_index);
     draw_sprite_ext(spr_player_run, _frame, _x, _y, _scale, _scale, 0, c_white, 1);
+    // El brazo, en el hombro de este frame (misma tabla que el juego: player_shoulder_table_init).
+    var _sh = global.shoulder_offsets_run[_frame];
+    draw_sprite_ext(spr_player_arm, 0, _x + (PLAYER_SHOULDER_X + _sh[0]) * _scale, _y + (PLAYER_SHOULDER_Y + _sh[1]) * _scale,
+                    _scale, _scale, _arm, c_white, 1);
     palette_reset();
     if (_pl.hat_index > 0) {
         var _poses = global.equip_poses[EQUIP_SLOT.HEAD].run;

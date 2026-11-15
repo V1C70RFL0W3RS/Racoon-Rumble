@@ -1,8 +1,9 @@
 // --- obj_player → Step Event ---
 
 if (state == PLAYER_STATE.DEAD) { dead_frames++; exit; }
-// Durante un show (zoom a la TV o pantalla completa) nadie se mueve: los botones votan el SKIP.
-if (instance_exists(obj_show_director) || lobby_show_running()) exit;
+// Durante un show (zoom a la TV o pantalla completa) nadie se mueve: los botones votan el SKIP. Igual
+// votando en el podio (Revancha / Volver a la casa).
+if (instance_exists(obj_show_director) || lobby_show_running() || podium_locked()) exit;
 if (variable_struct_exists(global.match, "state") && global.match.state == MATCH_STATE.COUNTDOWN) exit;
 
 if (ragdoll_cooldown > 0) ragdoll_cooldown--;
