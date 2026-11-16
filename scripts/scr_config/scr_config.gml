@@ -4,6 +4,11 @@
 // Activa los afinadores y la depuración temporal (hombro, cadáver). Poner en false para publicar.
 #macro DEBUG_TOOLS false
 #macro Release:DEBUG_TOOLS false
+// Atajos de prueba en el menú (F4): saltar a cualquier parte del flujo (scr_debug_shortcuts). Release: no existen.
+#macro DEBUG_SHORTCUTS true
+#macro Release:DEBUG_SHORTCUTS false
+#macro DEBUG_SC_KEY     vk_f4   // abre/cierra el panel de atajos
+#macro DEBUG_SC_PLAYERS 4       // los atajos completan con jugadores de relleno hasta este número
 #macro DEBUG_DOT_HALF 1   // puntos de depuración: cuadro de (2 × esto + 1) px; 1 = 3x3, 2 = 5x5
 
 // =============================================================================
@@ -58,6 +63,25 @@ enum PLAYER_STATE { IDLE, RUN, JUMP, FALL, CROUCH, SLIDE, HURT, DEAD, RAGDOLL, S
 // INPUT
 // =============================================================================
 #macro INPUT_STICK_DEADZONE 0.25   // el stick debe pasar de esto para contar como movimiento
+
+// --- Controles táctiles (scr_touch) ---
+// Tamaños en fracciones del LADO CORTO de la pantalla (u): se ven igual en cualquier celular.
+#macro TOUCH_TOGGLE_KEY     vk_f9   // PC: prende/apaga los botones táctiles para probarlos con el mouse
+#macro TOUCH_MAX_FINGERS    5       // dedos que se leen a la vez (multitouch)
+#macro TOUCH_MARGIN         0.05    // separación de los bordes (× u)
+#macro TOUCH_DPAD_R         0.21    // radio de la cruceta (× u)
+#macro TOUCH_DPAD_HIT       1.45    // la cruceta toma dedos hasta este múltiplo de su radio
+#macro TOUCH_DPAD_DEAD      0.22    // centro muerto de la cruceta (fracción de su radio)
+#macro TOUCH_DPAD_DIAG      0.38    // sin(22.5°): umbral de cada eje (8 direcciones)
+#macro TOUCH_BTN_R          0.085   // radio base de los botones de acción (× u)
+#macro TOUCH_HIT_SCALE      1.25    // zona de toque de un botón = su radio × esto
+#macro TOUCH_ALPHA          0.7     // opacidad de los botones sueltos...
+#macro TOUCH_ALPHA_DOWN     0.95    // ...y apretados (el sprite además cambia al cuadro 1: hundido)
+#macro TOUCH_SKIP_SHOW_FRAMES 180   // en los shows, SKIP aparece al tocar la pantalla y se esconde a los 3 s
+#macro TOUCH_SKIP_FADE_FRAMES 12    // fundido de entrada y salida del botón SKIP
+#macro TOUCH_VOTE_X         0.13    // flechas de la votación del podio: distancia a cada borde (fracción del ancho)...
+#macro TOUCH_VOTE_H         0.12    // ...y tamaño del sprite (fracción del alto de la pantalla; escala entera)
+#macro TOUCH_ICON_FILL      0.92    // fracción del ancho del sprite spr_touch_* que ocupa el botón redondo
 
 // =============================================================================
 // OBJETOS AGARRABLES (todo lo que hereda de obj_holdable: armas, piezas de cadáver...)

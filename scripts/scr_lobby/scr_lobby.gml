@@ -77,6 +77,11 @@ function lobby_scan_join() {
         lobby_join_push(_new, "keyboard2", 0);
     }
 
+    // Celular (o PC con los botones táctiles prendidos): tocar la pantalla en cualquier lugar.
+    if (touch_enabled() && !lobby_device_joined("touch", 0) && global.touch.tapped) {
+        lobby_join_push(_new, "touch", 0);
+    }
+
     // Gamepads conectados (mismo botón que el salto: gp_face1).
     for (var g = 0; g < 12; g++) {
         if (!gamepad_is_connected(g)) continue;
@@ -84,6 +89,20 @@ function lobby_scan_join() {
         if (gamepad_button_check_pressed(g, gp_face1)) lobby_join_push(_new, "gamepad", g);
     }
     return _new;
+}
+
+/// @desc ¿Es un jugador de RELLENO de los atajos de prueba (scr_debug_shortcuts)? No aprieta nada: los shows
+///       le cuentan el SKIP como votado y en el podio vota lo mismo que el host, así uno solo puede probar.
+function lobby_is_dummy(_player_index) {
+    return global.match.players_joined[_player_index].device_type == "dummy";
+}
+
+/// @desc ¿Algún jugador unido apretó START (Enter / Start / botón táctil) este frame?
+function lobby_any_start_pressed() {
+    for (var i = 0; i < array_length(global.match.players_joined); i++) {
+        if (get_player_input(i).start_pressed) return true;
+    }
+    return false;
 }
 
 /// @desc Agrega un jugador y, si entró, anota su player_index en _list.

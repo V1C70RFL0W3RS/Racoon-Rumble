@@ -1,4 +1,5 @@
 settings_init();      // PRIMERO: ajustes del jugador (otros sistemas pueden leerlos)
+touch_init();         // controles táctiles (scr_touch): después de los ajustes
 audio_init();         // después de los ajustes: el audio lee el volumen
 player_palette_init(); // ANTES de fx_init: los efectos pueden leer los colores de jugador
 hats_init();          // catálogo de gorros (ver scr_hats)
@@ -14,6 +15,7 @@ match_events_init();  // registro de eventos de la partida (estadísticas y quie
 highlights_init();    // mejores momentos (escucha el registro)
 global.match = {}; // se va completando a medida que avanza cada fase del flujo
 lobby_reset();
+debug_shortcuts_init();   // atajos de prueba del menú (solo DEBUG_SHORTCUTS)
 room_goto(rm_menu);
 
 // Ventana (solo PC): arranca en ventana grande (el mayor múltiplo de 320x180 que entra). F11 /

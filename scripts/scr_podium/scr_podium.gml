@@ -134,6 +134,7 @@ function podium_vote_update() {
         var _mx = get_player_input(_p).move_x;
         if (_mx != 0 && _mx != vote_last_x[_p]) votes[_p] = (_mx < 0) ? PODIUM_VOTE.REMATCH : PODIUM_VOTE.HOME;
         vote_last_x[_p] = _mx;
+        if (lobby_is_dummy(_p)) votes[_p] = votes[LOBBY_HOST_INDEX];   // relleno de los atajos: como el host
         if (votes[_p] == PODIUM_VOTE.NONE) _all = false;
     }
     if (!_all) { vote_timer = PODIUM_VOTE_FRAMES; return PODIUM_VOTE.NONE; }
@@ -164,7 +165,8 @@ function podium_vote_draw() {
     draw_set_alpha(0.75);
     draw_rectangle_colour(0, _gh * PODIUM_VOTE_TOP, _gw, _gh * PODIUM_VOTE_BOTTOM, c_black, c_black, c_black, c_black, false);
     draw_set_alpha(1);
-    var _labels = ["< REVANCHA", "VOLVER A LA CASA >"];
+    // Con el táctil, las flechas de los costados ya indican el lado (touch_draw_vote): sin < >.
+    var _labels = touch_enabled() ? ["REVANCHA", "VOLVER A LA CASA"] : ["< REVANCHA", "VOLVER A LA CASA >"];
     var _n = array_length(global.match.players_joined);
     var _sc = max(0.4, _gh / 1350);
     for (var _o = 0; _o < 2; _o++) {
@@ -194,7 +196,8 @@ function podium_vote_draw() {
     for (var _p = 0; _p < _n; _p++) if (votes[_p] == PODIUM_VOTE.NONE) _all = false;
     var _info_y = PODIUM_VOTE_BOTTOM - 0.035;
     if (_all) ui_draw_body("Decidido en " + string(ceil(vote_timer / room_speed)) + "...", _info_y, TV_COL_GOLD);
-    else      ui_draw_body("Cada uno elige: izquierda o derecha. Empate: decide el host.", _info_y);
+    else      ui_draw_body(touch_enabled() ? "Cada uno elige: tocá una opción (o izquierda/derecha). Empate: decide el host."
+                                           : "Cada uno elige: izquierda o derecha. Empate: decide el host.", _info_y);
 }
 
 // =============================================================================

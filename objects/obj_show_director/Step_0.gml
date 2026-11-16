@@ -6,6 +6,7 @@
 var _n = array_length(global.match.players_joined);
 var _votes = 0;
 for (var i = 0; i < _n; i++) {
+    if (lobby_is_dummy(i)) skip_votes[i] = true;   // relleno de los atajos de prueba: ya votó
     if (get_player_input(i).jump_pressed) {
         if (!skip_votes[i]) skip_votes[i] = true;
         else hand_shake[i] = SKIP_SHAKE_FRAMES;

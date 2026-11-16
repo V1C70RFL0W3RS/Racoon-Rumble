@@ -25,3 +25,6 @@ if (instance_exists(obj_lobby_tube)) {
 
 // Casquillos: un solo controlador por room de juego (ver scr_fx, CASQUILLOS).
 if (layer_exists("layer_effects")) instance_create_layer(0, 0, "layer_effects", obj_fx_shells);
+
+// Atajos de prueba (solo DEBUG_SHORTCUTS): el paso que quedó pendiente para esta room.
+debug_shortcuts_room_start();

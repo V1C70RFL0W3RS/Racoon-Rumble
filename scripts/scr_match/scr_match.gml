@@ -86,12 +86,7 @@ function match_update() {
 		    if (_m.is_tiebreak) {
 		        if (_m.winner >= 0) {
 		            // Ganó el desempate: es el campeón. Un show corto lo anuncia y manda a todos al podio.
-		            // (MATCH_OVER ya: si no, ROUND_OVER volvería a entrar aquí y crearía otro show cada frame.)
-		            _m.state = MATCH_STATE.MATCH_OVER;
-		            instance_create_depth(0, 0, SHOW_DIRECTOR_DEPTH, obj_show_director, {
-		                runner: show_final_create(),
-		                on_finish: function() { match_over_begin(); }
-		            });
+		            match_final_show_begin();
 		        } else {
 		            match_begin_round(); // volvió a empatar: se repite (ADR-001)
 		        }
@@ -168,6 +163,16 @@ function match_intermission_end() {
         _m.round_participants = _lead.players; // solo juegan los empatados
         match_begin_round();
     }
+}
+
+/// @desc El campeón salió de un DESEMPATE (global.match.winner): un show corto lo anuncia (show_final_create)
+///       y al terminar, todos al podio. MATCH_OVER ya: si no, ROUND_OVER volvería a crear el show cada frame.
+function match_final_show_begin() {
+    global.match.state = MATCH_STATE.MATCH_OVER;
+    instance_create_depth(0, 0, SHOW_DIRECTOR_DEPTH, obj_show_director, {
+        runner: show_final_create(),
+        on_finish: function() { match_over_begin(); }
+    });
 }
 
 /// @desc Termina la partida (global.match.winner ya decidido; la TV ya hizo el pase): todos al PODIO

@@ -16,7 +16,7 @@ function input_empty() {
 }
 
 /// @description scr_player_input — devuelve un struct con el input de ESTE frame para un jugador dado.
-/// Único lugar que conoce teclado y mando: el resto del juego solo lee este struct.
+/// Único lugar que conoce teclado, mando y táctil: el resto del juego solo lee este struct.
 /// @param {real} player_index
 
 function get_player_input(player_index) {
@@ -52,6 +52,13 @@ function get_player_input(player_index) {
         _input.up_held      = keyboard_check(vk_up);
         _input.down_held    = keyboard_check(vk_down);
         _input.start_pressed = keyboard_check_pressed(vk_enter) && !keyboard_check(vk_alt);
+
+    } else if (_device.device_type == "touch") {
+        // Celular: cruceta + botones en pantalla (scr_touch arma el estado en el Begin Step).
+        touch_fill_input(_input);
+
+    } else if (_device.device_type == "dummy") {
+        // Jugador de RELLENO de los atajos de prueba (scr_debug_shortcuts): no aprieta nada.
 
     } else { // "gamepad"
         var _gp = _device.device_index; // viene guardado directo, no es player_index - 1
