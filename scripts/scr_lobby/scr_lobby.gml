@@ -2,7 +2,7 @@
 /// No sabe nada de UI ni de scr_match — solo mantiene global.match.players_joined.
 
 /// <summary>
-/// Reinicia la lista de jugadores unidos. Se llama al entrar a rm_menu (partida nueva).
+/// Reinicia la lista de jugadores unidos. Al arrancar el juego y al volver al menú principal.
 /// </summary>
 function lobby_reset() {
     global.match.players_joined = [];
@@ -14,10 +14,18 @@ function lobby_reset() {
     };
 }
 
-/// @desc ¿Es el host? En local, el primero que se unió. En LAN/online será quien creó la sala:
-///       se cambia AQUÍ y todo lo que pide permiso de host lo respeta.
+/// @desc player_index del host. En local, el primero que se unió. En una partida LAN abierta aquí, el
+///       primero que se unió EN ESTE EQUIPO (un jugador remoto puede haber entrado antes, pero no manda).
+function lobby_host_index() {
+    if (!net_is_host()) return LOBBY_HOST_INDEX;
+    var _list = global.match.players_joined;
+    for (var i = 0; i < array_length(_list); i++) if (_list[i].device_type != "net") return i;
+    return LOBBY_HOST_INDEX;
+}
+
+/// @desc ¿Es el host? Todo lo que pide permiso de host pasa por aquí.
 function lobby_is_host(_player_index) {
-    return _player_index == LOBBY_HOST_INDEX;
+    return _player_index == lobby_host_index();
 }
 
 /// <summary>
@@ -57,36 +65,36 @@ function lobby_add_player(_device_type, _device_index) {
     return true;
 }
 
+/// @desc Qué dispositivos de ESTE equipo apretaron el botón de unirse este frame (estén unidos o no):
+///       [[device_type, device_index], ...]. Lo usan el lobby (local / host) y el cliente LAN.
+function lobby_join_presses() {
+    var _out = [];
+    // Jugador teclado normal (WASD + espacio): uno solo posible.
+    if (keyboard_check_pressed(LOBBY_JOIN_KEY)) array_push(_out, ["keyboard", 0]);
+    // TEMPORAL: segundo teclado de testeo (flechas + numpad).
+    if (keyboard_check_pressed(LOBBY_JOIN_KEY_TEST)) array_push(_out, ["keyboard2", 0]);
+    // Celular (o PC con los botones táctiles prendidos): tocar la pantalla en cualquier lugar.
+    if (touch_enabled() && global.touch.tapped) array_push(_out, ["touch", 0]);
+    // Gamepads conectados (mismo botón que el salto: gp_face1).
+    for (var g = 0; g < 12; g++) {
+        if (gamepad_is_connected(g) && gamepad_button_check_pressed(g, gp_face1)) array_push(_out, ["gamepad", g]);
+    }
+    return _out;
+}
+
 /// <summary>
-/// Escanea teclado y gamepads buscando el botón de unirse. Si un dispositivo nuevo lo
-/// presiona y hay lugar (respetando max_players), lo agrega.
+/// Une a los dispositivos nuevos que apretaron el botón de unirse (y, si esta es una partida LAN
+/// abierta, a los jugadores remotos que lo pidieron). Respeta max_players.
 /// Se llama una vez por Step desde el controlador del menú/lobby.
 /// </summary>
 /// <returns>Array con el player_index de cada jugador que se unió en este frame (suele estar vacío).</returns>
 function lobby_scan_join() {
     var _new = [];
-    if (array_length(global.match.players_joined) >= lobby_get_max_players()) return _new;
-
-    // Jugador teclado normal (WASD + espacio): uno solo posible.
-    if (!lobby_device_joined("keyboard", 0) && keyboard_check_pressed(LOBBY_JOIN_KEY)) {
-        lobby_join_push(_new, "keyboard", 0);
-    }
-
-    // TEMPORAL: segundo teclado de testeo (flechas + numpad).
-    if (!lobby_device_joined("keyboard2", 0) && keyboard_check_pressed(LOBBY_JOIN_KEY_TEST)) {
-        lobby_join_push(_new, "keyboard2", 0);
-    }
-
-    // Celular (o PC con los botones táctiles prendidos): tocar la pantalla en cualquier lugar.
-    if (touch_enabled() && !lobby_device_joined("touch", 0) && global.touch.tapped) {
-        lobby_join_push(_new, "touch", 0);
-    }
-
-    // Gamepads conectados (mismo botón que el salto: gp_face1).
-    for (var g = 0; g < 12; g++) {
-        if (!gamepad_is_connected(g)) continue;
-        if (lobby_device_joined("gamepad", g)) continue;
-        if (gamepad_button_check_pressed(g, gp_face1)) lobby_join_push(_new, "gamepad", g);
+    net_host_scan_join(_new);   // jugadores remotos (scr_net): un dispositivo más
+    var _presses = lobby_join_presses();
+    for (var i = 0; i < array_length(_presses); i++) {
+        var _p = _presses[i];
+        if (!lobby_device_joined(_p[0], _p[1])) lobby_join_push(_new, _p[0], _p[1]);
     }
     return _new;
 }
@@ -105,11 +113,11 @@ function lobby_any_start_pressed() {
     return false;
 }
 
-/// @desc Agrega un jugador y, si entró, anota su player_index en _list.
+/// @desc Agrega un jugador y, si entró, anota su player_index en _list. Devuelve si entró.
 function lobby_join_push(_list, _device_type, _device_index) {
-    if (lobby_add_player(_device_type, _device_index)) {
-        array_push(_list, array_length(global.match.players_joined) - 1);
-    }
+    if (!lobby_add_player(_device_type, _device_index)) return false;
+    array_push(_list, array_length(global.match.players_joined) - 1);
+    return true;
 }
 
 // =============================================================================

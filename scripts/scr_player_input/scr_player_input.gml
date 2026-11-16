@@ -57,6 +57,10 @@ function get_player_input(player_index) {
         // Celular: cruceta + botones en pantalla (scr_touch arma el estado en el Begin Step).
         touch_fill_input(_input);
 
+    } else if (_device.device_type == "net") {
+        // Jugador de otro equipo en la LAN (scr_net): lo último que mandó su equipo.
+        net_fill_input(_device.device_index, _input);
+
     } else if (_device.device_type == "dummy") {
         // Jugador de RELLENO de los atajos de prueba (scr_debug_shortcuts): no aprieta nada.
 

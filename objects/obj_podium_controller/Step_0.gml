@@ -2,7 +2,7 @@ switch (phase) {
     case PODIUM_PHASE.PLAY:
         tv_crowd_cheer(PODIUM_CHEER);   // el público no para de festejar al campeón
         if (continue_timer > 0) { continue_timer--; break; }
-        if (get_player_input(LOBBY_HOST_INDEX).start_pressed) {
+        if (get_player_input(lobby_host_index()).start_pressed) {
             // ¡Una foto para la historia! Los jugadores se congelan (podium_locked) y la foto se saca en el
             // Post Draw de este mismo frame, antes del destello.
             phase = PODIUM_PHASE.PHOTO;

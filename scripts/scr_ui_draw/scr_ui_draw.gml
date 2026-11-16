@@ -3,6 +3,14 @@
 /// Todo texto de este juego pasa por acá — evita repetir
 /// draw_set_font/draw_set_halign sueltos en cada objeto de UI.
 
+/// @desc Escala de la interfaz. En PC 1 (como siempre). En el celular la pantalla tiene muchos píxeles
+///       en poco espacio: el texto se agranda en escala ENTERA (las fuentes pixel siguen nítidas) según el
+///       alto real de la pantalla, para que se lea y las opciones se puedan tocar con el dedo.
+function ui_scale() {
+    if (!touch_is_mobile()) return 1;
+    return max(1, floor(display_get_gui_height() / UI_MOBILE_REF_H));
+}
+
 /// @desc Dibuja una línea centrada horizontalmente, a una fracción de la
 ///       altura real de pantalla (0 = arriba, 1 = abajo). Restaura los
 ///       valores de dibujo por defecto al terminar.
@@ -10,7 +18,8 @@ function ui_draw_centered(_font, _text, _y_frac, _color = c_white) {
     draw_set_font(_font);
     draw_set_halign(fa_center);
     draw_set_color(_color);
-    draw_text(display_get_gui_width() / 2, display_get_gui_height() * _y_frac, _text);
+    var _s = ui_scale();
+    draw_text_transformed(display_get_gui_width() / 2, display_get_gui_height() * _y_frac, _text, _s, _s, 0);
     draw_set_color(c_white);
     draw_set_halign(fa_left);
 }
@@ -35,9 +44,10 @@ function ui_draw_body_list(_lines, _y_start_frac, _line_height = 24, _color = c_
 
     var _cx = display_get_gui_width() / 2;
     var _y  = display_get_gui_height() * _y_start_frac;
+    var _s  = ui_scale();
 
     for (var i = 0; i < array_length(_lines); i++) {
-        draw_text(_cx, _y + i * _line_height, _lines[i]);
+        draw_text_transformed(_cx, _y + i * _line_height * _s, _lines[i], _s, _s, 0);
     }
 
     draw_set_color(c_white);
@@ -77,14 +87,16 @@ function ui_draw_subtitle(_text, _gx, _gy, _max_w) {
     draw_set_font(fnt_body);
     draw_set_halign(fa_center);
     draw_set_valign(fa_top);
+    var _s  = ui_scale();
+    var _mw = _max_w / _s;   // el ancho máximo se mide en px de pantalla
     var _lh = string_height("M");
-    var _w  = min(string_width(_text), _max_w);
-    var _h  = string_height_ext(_text, _lh, _max_w);
+    var _w  = min(string_width(_text), _mw) * _s;
+    var _h  = string_height_ext(_text, _lh, _mw) * _s;
     draw_set_alpha(SUBTITLE_BG_ALPHA);
     draw_rectangle_colour(_gx - _w / 2 - 6, _gy - 2, _gx + _w / 2 + 6, _gy + _h + 2,
                           c_black, c_black, c_black, c_black, false);
     draw_set_alpha(1);
-    draw_text_ext_colour(_gx, _gy, _text, _lh, _max_w, c_white, c_white, c_white, c_white, 1);
+    draw_text_ext_transformed_colour(_gx, _gy, _text, _lh, _mw, _s, _s, 0, c_white, c_white, c_white, c_white, 1);
     draw_set_halign(fa_left);
 }
 
@@ -108,8 +120,130 @@ function ui_draw_hint_at(_text, _gx, _gy) {
     draw_set_font(fnt_body);
     draw_set_halign(fa_center);
     draw_set_valign(fa_bottom);
-    draw_text_colour(_gx + 1, _gy + 1, _text, c_black, c_black, c_black, c_black, 1);
-    draw_text_colour(_gx, _gy, _text, MENU_COLOR, MENU_COLOR, MENU_COLOR, MENU_COLOR, 1);
+    var _s = ui_scale();
+    draw_text_transformed_colour(_gx + _s, _gy + _s, _text, _s, _s, 0, c_black, c_black, c_black, c_black, 1);
+    draw_text_transformed_colour(_gx, _gy, _text, _s, _s, 0, MENU_COLOR, MENU_COLOR, MENU_COLOR, MENU_COLOR, 1);
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+}
+
+
+// =============================================================================
+// LISTA DE OPCIONES (menú principal, buscar partida, atajos de prueba)
+// Se elige con teclado (W/S o flechas + Enter/Espacio), con cualquier mando (cruceta + A) o
+// TOCANDO una fila (celular / mouse). Los ítems son structs con al menos { label } (label puede ser
+// una función que devuelve el texto, para filas que cambian); qué hacer al elegir lo decide quien la usa.
+// =============================================================================
+
+/// @desc Crea una lista. _top_frac: dónde empieza la primera fila (fracción del alto de pantalla).
+function ui_list_create(_items, _top_frac = 0.35, _row_frac = UI_LIST_ROW_FRAC) {
+    return { items: _items, cursor: 0, top: _top_frac, row: _row_frac };
+}
+
+/// @desc Fila _i de la lista: [y de arriba, alto] en la GUI.
+function ui_list_row(_list, _i) {
+    // Alta como para tocarla con el dedo, y nunca más baja que el texto (con la escala del celular).
+    draw_set_font(fnt_body);
+    var _h = max(UI_LIST_ROW_MIN, display_get_gui_height() * _list.row, string_height("M") * ui_scale() * 1.5);
+    return [display_get_gui_height() * _list.top + _i * _h, _h];
+}
+
+/// @desc Texto de un ítem.
+function ui_list_label(_item) {
+    return is_method(_item.label) ? _item.label() : _item.label;
+}
+
+/// @desc ¿El dedo / mouse tocó este frame? Devuelve [x, y] en la GUI o undefined.
+function ui_tap() {
+    if (!device_mouse_check_button_pressed(0, mb_left)) return undefined;
+    return [device_mouse_x_to_gui(0), device_mouse_y_to_gui(0)];
+}
+
+/// @desc Arriba (-1) / abajo (1) apretado este frame, con teclado o cualquier mando.
+function ui_nav_pressed() {
+    var _dir = (keyboard_check_pressed(ord("S")) || keyboard_check_pressed(vk_down))
+             - (keyboard_check_pressed(ord("W")) || keyboard_check_pressed(vk_up));
+    for (var g = 0; g < 12; g++) {
+        if (!gamepad_is_connected(g)) continue;
+        _dir += gamepad_button_check_pressed(g, gp_padd) - gamepad_button_check_pressed(g, gp_padu);
+    }
+    return sign(_dir);
+}
+
+/// @desc Confirmar: Enter (sin Alt: Alt+Enter es pantalla completa), Espacio o A de cualquier mando.
+function ui_confirm_pressed() {
+    if ((keyboard_check_pressed(vk_enter) && !keyboard_check(vk_alt)) || keyboard_check_pressed(vk_space)) return true;
+    for (var g = 0; g < 12; g++) {
+        if (gamepad_is_connected(g) && gamepad_button_check_pressed(g, gp_face1)) return true;
+    }
+    return false;
+}
+
+/// @desc Volver: Esc, el botón "atrás" de Android (llega como vk_backspace) o B de cualquier mando.
+function ui_back_pressed() {
+    if (keyboard_check_pressed(vk_escape) || keyboard_check_pressed(vk_backspace)) return true;
+    for (var g = 0; g < 12; g++) {
+        if (gamepad_is_connected(g) && gamepad_button_check_pressed(g, gp_face2)) return true;
+    }
+    return false;
+}
+
+/// @desc Step de la lista: mueve el cursor y devuelve el índice elegido este frame, o -1. Si eligió
+///       algo, quien la usa no debe leer más input este frame.
+function ui_list_step(_list) {
+    var _n = array_length(_list.items);
+    if (_n == 0) return -1;
+    _list.cursor = clamp(_list.cursor, 0, _n - 1);
+    _list.cursor = (_list.cursor + ui_nav_pressed() + _n) mod _n;
+
+    var _pick = ui_confirm_pressed() ? _list.cursor : -1;
+    var _tap = ui_tap();
+    if (_pick < 0 && _tap != undefined) {
+        for (var i = 0; i < _n; i++) {
+            var _r = ui_list_row(_list, i);
+            if (_tap[1] >= _r[0] && _tap[1] < _r[0] + _r[1]) { _pick = i; break; }
+        }
+    }
+    if (_pick >= 0) _list.cursor = _pick;
+    return _pick;
+}
+
+/// @desc Dibuja la lista centrada (Draw GUI). La fila elegida va en MENU_COLOR con > <.
+function ui_list_draw(_list) {
+    draw_set_font(fnt_body);
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_middle);
+    var _cx = display_get_gui_width() / 2;
+    var _s  = ui_scale();
+    for (var i = 0; i < array_length(_list.items); i++) {
+        var _r = ui_list_row(_list, i);
+        var _sel = (i == _list.cursor);
+        var _col = _sel ? MENU_COLOR : c_ltgray;
+        var _t = ui_list_label(_list.items[i]);
+        draw_text_transformed_colour(_cx, _r[0] + _r[1] / 2, _sel ? "> " + _t + " <" : _t, _s, _s, 0, _col, _col, _col, _col, 1);
+    }
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+}
+
+/// @desc Botón de texto en una esquina de arriba (GUI), p. ej. "[ VOLVER ]". Devuelve su rectángulo
+///       [x1, y1, x2, y2]; con ui_button_tapped se sabe si lo tocaron.
+function ui_corner_button_rect(_right = false) {
+    var _h = max(32 * ui_scale(), display_get_gui_height() * 0.06);
+    var _w = _h * 5;
+    var _x = _right ? display_get_gui_width() - 12 - _w : 12;
+    return [_x, 12, _x + _w, 12 + _h];
+}
+function ui_button_tapped(_rect) {
+    var _tap = ui_tap();
+    return _tap != undefined && point_in_rectangle(_tap[0], _tap[1], _rect[0], _rect[1], _rect[2], _rect[3]);
+}
+function ui_button_draw(_rect, _text) {
+    draw_set_font(fnt_body);
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_middle);
+    var _s = ui_scale();
+    draw_text_transformed_colour((_rect[0] + _rect[2]) / 2, (_rect[1] + _rect[3]) / 2, _text, _s, _s, 0, MENU_COLOR, MENU_COLOR, MENU_COLOR, MENU_COLOR, 1);
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
 }

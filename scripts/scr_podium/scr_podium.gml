@@ -134,7 +134,7 @@ function podium_vote_update() {
         var _mx = get_player_input(_p).move_x;
         if (_mx != 0 && _mx != vote_last_x[_p]) votes[_p] = (_mx < 0) ? PODIUM_VOTE.REMATCH : PODIUM_VOTE.HOME;
         vote_last_x[_p] = _mx;
-        if (lobby_is_dummy(_p)) votes[_p] = votes[LOBBY_HOST_INDEX];   // relleno de los atajos: como el host
+        if (lobby_is_dummy(_p)) votes[_p] = votes[lobby_host_index()];   // relleno de los atajos: como el host
         if (votes[_p] == PODIUM_VOTE.NONE) _all = false;
     }
     if (!_all) { vote_timer = PODIUM_VOTE_FRAMES; return PODIUM_VOTE.NONE; }
@@ -144,7 +144,7 @@ function podium_vote_update() {
     for (var _p = 0; _p < _n; _p++) if (votes[_p] == PODIUM_VOTE.REMATCH) _rematch++;
     if (_rematch * 2 > _n) return PODIUM_VOTE.REMATCH;
     if (_rematch * 2 < _n) return PODIUM_VOTE.HOME;
-    return votes[LOBBY_HOST_INDEX];   // empate: decide el host
+    return votes[lobby_host_index()];   // empate: decide el host
 }
 
 /// @desc Cumple lo votado: revancha (otra partida, misma configuración) o volver a la casa de los fans.

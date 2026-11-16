@@ -595,3 +595,23 @@ enum DISPLAY_MODE { WINDOW, BORDERLESS, FULLSCREEN }
 #macro WINDOW_MARGIN_H 100
 #macro CAMERA_RENDER_W 1920
 #macro CAMERA_RENDER_H 1080
+
+// =============================================================================
+// RED LAN (scr_net, ADR-007): el host simula, los clientes mandan input y dibujan
+// =============================================================================
+#macro NET_GAME_ID          "RACOON_RUMBLE"   // los anuncios de otros programas se ignoran
+#macro NET_VERSION          1      // host y cliente con versiones distintas no se conectan
+#macro NET_PORT_TCP         6510   // mensajes importantes (unirse, cambios de room, puntajes...)
+#macro NET_PORT_DISCOVERY   6512   // anuncios del host por broadcast (UDP) para encontrar la partida
+#macro NET_MAX_CLIENTS      7      // equipos conectados al host (cada uno puede traer varios jugadores)
+#macro NET_KEY_LOCALS       8      // device_index de un jugador remoto = socket * esto + su número local
+#macro NET_BEACON_MS        1000   // cada cuánto el host se anuncia y cada lado avisa "sigo acá"
+#macro NET_TIMEOUT_MS       6000   // sin noticias del otro lado en este tiempo = se cortó
+#macro NET_HOST_EXPIRE_MS   3500   // una partida que deja de anunciarse sale de la lista
+#macro NET_CONNECT_TIMEOUT_MS 4000
+#macro NET_BUFFER_SIZE      1024   // búfer de salida (crece solo si un mensaje es más grande)
+
+// --- Lista del menú (scr_ui_draw, ui_list) ---
+#macro UI_LIST_ROW_FRAC     0.07   // alto de cada fila, en fracción del alto de la pantalla
+#macro UI_LIST_ROW_MIN      30     // y como mínimo, en px (pantallas chicas: que se pueda tocar)
+#macro UI_MOBILE_REF_H      360    // celular: la interfaz se agranda x1 cada tantos px de alto (1080 → x3)

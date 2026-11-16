@@ -13,7 +13,7 @@
 
 /// @desc Estado de los atajos. Una vez, en el Create de obj_game_manager.
 function debug_shortcuts_init() {
-    global.debug_sc = { open: false, cursor: 0, pending: undefined, items: debug_shortcuts_items() };
+    global.debug_sc = { open: false, list: undefined, pending: undefined, items: debug_shortcuts_items() };
 }
 
 /// @desc La lista. Para agregar un atajo: una fila más aquí.
@@ -118,49 +118,21 @@ function debug_sc_run(_item) {
 // PANEL (en rm_menu)
 // =============================================================================
 
-/// @desc Rectángulo del botón [ATAJOS] (GUI): [x1, y1, x2, y2].
-function debug_sc_button_rect() {
-    var _h = max(32, display_get_gui_height() * 0.06);
-    return [12, 12, 12 + _h * 4, 12 + _h];
-}
-
-/// @desc Fila _i del panel: [y arriba, alto].
-function debug_sc_row(_i) {
-    var _h = max(30, display_get_gui_height() * 0.06);
-    return [display_get_gui_height() * 0.2 + _i * _h, _h];
-}
-
-/// @desc ¿El dedo / mouse tocó este frame? Devuelve [x, y] en la GUI o undefined.
-function debug_sc_tap() {
-    if (!device_mouse_check_button_pressed(0, mb_left)) return undefined;
-    return [device_mouse_x_to_gui(0), device_mouse_y_to_gui(0)];
-}
-
 /// @desc Step del menú. Devuelve true si el panel se quedó con el input (el menú no debe leerlo).
 function debug_shortcuts_step() {
     if (!DEBUG_SHORTCUTS) return false;
-    var _sc  = global.debug_sc;
-    var _tap = debug_sc_tap();
-
+    var _sc = global.debug_sc;
     if (!_sc.open) {
-        var _b = debug_sc_button_rect();
-        var _hit = _tap != undefined && point_in_rectangle(_tap[0], _tap[1], _b[0], _b[1], _b[2], _b[3]);
-        if (keyboard_check_pressed(DEBUG_SC_KEY) || _hit) { _sc.open = true; return true; }
+        if (keyboard_check_pressed(DEBUG_SC_KEY) || ui_button_tapped(ui_corner_button_rect())) {
+            _sc.open = true;
+            _sc.list = ui_list_create(_sc.items, 0.2, 0.06);   // la misma lista que el menú (scr_ui_draw)
+            return true;
+        }
         return false;
     }
-
     if (keyboard_check_pressed(DEBUG_SC_KEY) || keyboard_check_pressed(vk_escape)) { _sc.open = false; return true; }
-    var _n = array_length(_sc.items);
-    var _dir = (keyboard_check_pressed(ord("S")) || keyboard_check_pressed(vk_down))
-             - (keyboard_check_pressed(ord("W")) || keyboard_check_pressed(vk_up));
-    _sc.cursor = (_sc.cursor + _dir + _n) mod _n;
-    if (keyboard_check_pressed(vk_enter) || keyboard_check_pressed(vk_space)) { debug_sc_run(_sc.items[_sc.cursor]); return true; }
-    if (_tap != undefined) {
-        for (var _i = 0; _i < _n; _i++) {
-            var _r = debug_sc_row(_i);
-            if (_tap[1] >= _r[0] && _tap[1] < _r[0] + _r[1]) { debug_sc_run(_sc.items[_i]); break; }
-        }
-    }
+    var _pick = ui_list_step(_sc.list);
+    if (_pick >= 0) debug_sc_run(_sc.items[_pick]);
     return true;
 }
 
@@ -168,29 +140,21 @@ function debug_shortcuts_step() {
 function debug_shortcuts_draw() {
     if (!DEBUG_SHORTCUTS) return;
     var _sc = global.debug_sc;
-    draw_set_font(fnt_body);
-    draw_set_valign(fa_middle);
     if (!_sc.open) {
-        var _b = debug_sc_button_rect();
-        draw_set_halign(fa_center);
-        draw_text_colour((_b[0] + _b[2]) / 2, (_b[1] + _b[3]) / 2, "[ATAJOS] F4", MENU_COLOR, MENU_COLOR, MENU_COLOR, MENU_COLOR, 1);
-    } else {
-        var _w = display_get_gui_width();
-        draw_set_alpha(0.85);
-        draw_rectangle_colour(0, 0, _w, display_get_gui_height(), c_black, c_black, c_black, c_black, false);
-        draw_set_alpha(1);
-        draw_set_halign(fa_center);
-        var _t = debug_sc_row(-1);
-        draw_text_colour(_w / 2, _t[0] + _t[1] / 2, "ATAJOS DE PRUEBA (debug)  -  W/S + Enter, o tocá una fila  -  F4/Esc: cerrar",
-                         c_white, c_white, c_white, c_white, 1);
-        for (var _i = 0; _i < array_length(_sc.items); _i++) {
-            var _r = debug_sc_row(_i);
-            var _sel = (_i == _sc.cursor);
-            var _col = _sel ? MENU_COLOR : c_ltgray;
-            draw_text_colour(_w / 2, _r[0] + _r[1] / 2, (_sel ? "> " : "") + _sc.items[_i].label + (_sel ? " <" : ""),
-                             _col, _col, _col, _col, 1);
-        }
+        ui_button_draw(ui_corner_button_rect(), "[ATAJOS] F4");
+        return;
     }
+    var _w = display_get_gui_width();
+    draw_set_alpha(0.85);
+    draw_rectangle_colour(0, 0, _w, display_get_gui_height(), c_black, c_black, c_black, c_black, false);
+    draw_set_alpha(1);
+    var _t = ui_list_row(_sc.list, -1);
+    draw_set_font(fnt_body);
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_middle);
+    draw_text_colour(_w / 2, _t[0] + _t[1] / 2, "ATAJOS DE PRUEBA (debug)  -  W/S + Enter, o tocá una fila  -  F4/Esc: cerrar",
+                     c_white, c_white, c_white, c_white, 1);
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
+    ui_list_draw(_sc.list);
 }
