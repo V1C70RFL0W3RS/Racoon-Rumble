@@ -4,6 +4,14 @@
 // Mientras existe, los jugadores no se mueven (obj_player) y sus botones votan para saltar escenas.
 if (!variable_instance_exists(id, "runner"))    runner = show_runner_create([new BeatProgram(tv_program_static, 1)]);
 if (!variable_instance_exists(id, "on_finish")) on_finish = function() {};
+// LAN: qué show es (net_show_create). En el cliente este director es una marioneta: toma el show que armó
+// con la semilla del host y solo lo sigue (Step). Puede llegar antes que la semilla: lo vuelve a buscar.
+if (!variable_instance_exists(id, "net_tag")) net_tag = "";
+net_has_runner = !net_is_client();
+if (net_is_client()) {
+    var _r = net_show_runner(net_tag);
+    if (_r != undefined) { runner = _r; net_has_runner = true; }
+}
 
 skip_votes = array_create(MAX_PLAYERS, false);   // quién tiene el cartel de SKIP levantado
 hand_pos   = array_create(MAX_PLAYERS, 0);       // 0 = manito escondida, 1 = afuera del todo

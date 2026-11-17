@@ -103,6 +103,7 @@ function ui_draw_subtitle(_text, _gx, _gy, _max_w) {
 /// @desc Fundido desde negro: la pantalla arranca negra y se aclara (lo dibuja obj_game_manager, Draw
 ///       GUI, arriba de todo). Para pasar de un show a la partida sin un corte seco.
 function screen_fade_from_black() {
+    if (net_is_host()) net_call(screen_fade_from_black, []);   // LAN: el cliente también (llega antes que la room)
     global.screen_fade = 1;
 }
 

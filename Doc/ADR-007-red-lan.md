@@ -57,3 +57,14 @@ apilables), shows de TV por beats (ADR-005) y clips de mejores momentos (ADR-006
 - **Medido**: pérdida < 2 % y ~17 ms de ping en una red de casa. El cuello de botella era la CPU del celular con la
   VM: **en Android se compila con YYC**. El celular de host queda cerca del límite (cpu ~92 de 60): optimizar antes
   de sumar cosas pesadas.
+
+## Actualización — Parte 3 (partida completa)
+- **Shows con semilla**: en vez de mandar los textos ya armados (idea original del ADR-005), el host manda los datos
+  de la partida y una semilla; el cliente arma el mismo show (`net_show_create`). Mucho menos tráfico y ningún
+  formato nuevo, a cambio de que armar un show sea determinista dado (semilla, datos). Regla nueva: **un show no
+  puede depender de estado propio de cada equipo** (bolsas globales locales, instancias): lo que use, en `global.match`.
+- **El cliente nunca adelanta al host** en un show (`net_show_step`); el avance rápido también viaja.
+- **Mejores momentos**: cada equipo graba su propia pantalla (cambia ADR-006: ya no es "solo la imagen del host").
+  Los clips se alinean con los del host; si falta uno, hueco.
+- `net_call`: llamadas fiables host → cliente para lo que no se ve en la foto del mundo.
+- Desconectados: cuentan como relleno (no bloquean votos ni el arranque) y salen al volver a la casa.

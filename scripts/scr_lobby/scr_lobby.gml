@@ -103,7 +103,25 @@ function lobby_scan_join() {
 /// @desc ¿Es un jugador de RELLENO de los atajos de prueba (scr_debug_shortcuts)? No aprieta nada: los shows
 ///       le cuentan el SKIP como votado y en el podio vota lo mismo que el host, así uno solo puede probar.
 function lobby_is_dummy(_player_index) {
-    return global.match.players_joined[_player_index].device_type == "dummy";
+    var _p = global.match.players_joined[_player_index];
+    // LAN: un jugador cuyo equipo se desconectó (left) tampoco aprieta nada: cuenta igual que el relleno.
+    return _p.device_type == "dummy" || (_p[$ "left"] ?? false);
+}
+
+/// @desc Cuántos jugadores siguen en la partida (sin contar los que se desconectaron).
+function lobby_count_present() {
+    var _n = 0;
+    var _list = global.match.players_joined;
+    for (var i = 0; i < array_length(_list); i++) if (!(_list[i][$ "left"] ?? false)) _n++;
+    return _n;
+}
+
+/// @desc LAN: saca de la lista a los jugadores que se desconectaron. Solo al volver a la casa (todavía no
+///       hay instancias en la room nueva, así que correr los índices no rompe nada).
+function lobby_remove_left() {
+    var _list = global.match.players_joined;
+    for (var i = array_length(_list) - 1; i >= 0; i--) if (_list[i][$ "left"] ?? false) array_delete(_list, i, 1);
+    net_players_changed();
 }
 
 /// @desc ¿Algún jugador unido apretó START (Enter / Start / botón táctil) este frame?
@@ -128,7 +146,7 @@ function lobby_join_push(_list, _device_type, _device_index) {
 /// @desc ¿Están TODOS los jugadores unidos sentados, y son al menos LOBBY_MIN_PLAYERS? (Los que
 ///       todavía no salieron del tubo no tienen instancia: no cuentan como sentados.)
 function lobby_everyone_seated() {
-    var _n = array_length(global.match.players_joined);
+    var _n = lobby_count_present();   // LAN: un desconectado no puede sentarse; no se lo espera
     return _n >= LOBBY_MIN_PLAYERS && lobby_count_seated() >= _n;
 }
 
@@ -160,7 +178,7 @@ function lobby_tv_info() {
 /// @desc Todos se sentaron: arma el show de presentación y la cámara se acerca a la TV (si hay una;
 ///       si no, el show empieza directo). Ejecutar como obj_lobby_controller.
 function lobby_begin_intro() {
-    intro = show_intro_create();
+    intro = net_show_create("intro", show_intro_create);   // LAN: el cliente arma el mismo (misma semilla)
     var _tv = instance_find(obj_tv, 0);
     if (_tv != noone) {
         camera_zoom_to(_tv.x + TV_SET_SCREEN_X, _tv.y + TV_SET_SCREEN_Y, TV_SET_SCREEN_W, TV_SET_SCREEN_H, LOBBY_ZOOM_FRAMES);

@@ -21,12 +21,14 @@ enum NET_PKT { INPUT = 1, SNAPSHOT = 2 }
 // =============================================================================
 // QUÉ SE SINCRONIZA
 // Tipos de campo: "F" número interpolado, "A" ángulo interpolado, "f" número, "i" entero,
-//                 "b" sí/no, "a" asset (sprite), "r" instancia (otra marioneta), "j" datos (JSON)
+//                 "b" sí/no, "a" asset (sprite), "r" instancia (otra marioneta), "R" lista de instancias,
+//                 "s" texto, "j" datos (JSON; se convierten solo si cambiaron)
 // =============================================================================
 
 /// @desc Objetos raíz que viajan (con todos sus hijos).
 function net_sync_roots() {
-    static _roots = [obj_player, obj_holdable, obj_projectile, obj_lobby_controller];
+    static _roots = [obj_player, obj_holdable, obj_projectile, obj_lobby_controller, obj_show_director, obj_interactable,
+                     obj_podium_controller];
     return _roots;
 }
 
@@ -42,10 +44,21 @@ function net_sync_fields(_obj) {
     if (_obj == real(obj_player)) {
         _f = array_concat(_f, [["player_index", "i"], ["facing", "i"], ["state", "i"], ["held_item", "r"],
              ["hovering", "b"], ["sliding", "b"], ["aim_up", "b"], ["arm_raise", "f"],
-             ["ammo_pips_timer", "i"], ["equipped", "j"]]);
+             ["ammo_pips_timer", "i"], ["equipped", "j"],
+             ["using", "r"], ["menu_cursor", "j"], ["seat", "i"]]);   // ropero / PC / sofá: su menú y su asiento
     } else if (_obj == real(obj_lobby_controller)) {
         // Cuenta regresiva y fase (espera / zoom / show): la TV y la interfaz del cliente la leen.
         _f = array_concat(_f, [["phase", "i"], ["start_timer", "i"]]);
+    } else if (_obj == real(obj_podium_controller)) {
+        // Fase (jugar / foto / periódico / votar), destello y votos. La foto la saca cada equipo de su
+        // pantalla y La Gaceta se arma con la semilla del host (obj_podium_controller, Step).
+        _f = array_concat(_f, [["phase", "i"], ["flash", "i"], ["paper_t", "i"], ["continue_timer", "i"],
+             ["votes", "j"], ["vote_timer", "i"]]);
+    } else if (_obj == real(obj_show_director)) {
+        // Qué show es (el cliente lo arma igual: net_show_create) y los carteles de SKIP de cada uno.
+        _f = array_concat(_f, [["net_tag", "s"], ["skip_votes", "j"], ["hand_shake", "j"]]);
+    } else if (_obj == real(obj_interactable) || object_is_ancestor(_obj, obj_interactable)) {
+        _f = array_concat(_f, [["users", "R"]]);   // quién lo usa (cada uno ve su menú sobre la cabeza)
     } else if (_obj == real(obj_projectile)) {
         _f = array_concat(_f, [["hsp", "f"], ["vsp", "f"], ["start_x", "f"], ["start_y", "f"],
              ["trail_length", "f"], ["trail_width", "f"], ["trail_invert", "b"], ["trail_color", "i"],
@@ -92,6 +105,11 @@ function net_write_value(_b, _type, _v) {
         case "b": buffer_write(_b, buffer_u8, _v ? 1 : 0); break;
         case "a": buffer_write(_b, buffer_s32, real(_v)); break;
         case "r": buffer_write(_b, buffer_s32, instance_exists(_v) ? real(_v) : -1); break;
+        case "R":
+            buffer_write(_b, buffer_u8, array_length(_v));
+            for (var i = 0; i < array_length(_v); i++) buffer_write(_b, buffer_s32, instance_exists(_v[i]) ? real(_v[i]) : -1);
+            break;
+        case "s": buffer_write(_b, buffer_string, string(_v)); break;
         case "j": buffer_write(_b, buffer_string, json_stringify(net_plain(_v))); break;
     }
 }
@@ -101,7 +119,11 @@ function net_read_value(_b, _type) {
         case "F": case "A": case "f": return buffer_read(_b, buffer_f32);
         case "i": case "a": case "r": return buffer_read(_b, buffer_s32);
         case "b": return buffer_read(_b, buffer_u8) == 1;
-        case "j": return buffer_read(_b, buffer_string);   // texto: net_puppet_apply lo convierte si cambió
+        case "j": case "s": return buffer_read(_b, buffer_string);   // "j": net_puppet_apply lo convierte si cambió
+        case "R":
+            var _ids = array_create(buffer_read(_b, buffer_u8));
+            for (var i = 0; i < array_length(_ids); i++) _ids[i] = buffer_read(_b, buffer_s32);
+            return _ids;
     }
     return 0;
 }
@@ -274,6 +296,11 @@ function net_host_send_snapshot() {
     buffer_write(_b, buffer_s32, real(room));
     var _echo_at = buffer_tell(_b);
     buffer_write(_b, buffer_u32, 0);   // eco del último input de CADA cliente (se completa al mandar)
+    // Estado de la ronda (cuenta regresiva, "Gana J1", y si los mejores momentos graban): cambia cada frame.
+    var _m = global.match;
+    buffer_write(_b, buffer_s8,  _m[$ "state"] ?? -1);
+    buffer_write(_b, buffer_s32, _m[$ "timer"] ?? 0);
+    buffer_write(_b, buffer_s8,  _m[$ "winner"] ?? -1);
     var _count_at = buffer_tell(_b);
     buffer_write(_b, buffer_u16, 0);
     var _count = 0;
@@ -305,11 +332,27 @@ function net_client_read_snapshot(_b) {
     var _seq  = buffer_read(_b, buffer_u32);
     var _room = buffer_read(_b, buffer_s32);
     var _echo = buffer_read(_b, buffer_u32);
+    var _state  = buffer_read(_b, buffer_s8);
+    var _timer  = buffer_read(_b, buffer_s32);
+    var _winner = buffer_read(_b, buffer_s8);
     _n.stat_in++;
     // Ping = ida y vuelta: el host devuelve la hora (de ESTE equipo) del último input que le llegó.
     if (_echo > 0) _n.ping = (_n.ping < 0) ? current_time - _echo : lerp(_n.ping, current_time - _echo, 0.1);
     if (_seq <= _n.snap_seq || _room != real(room)) return;   // vieja, desordenada o de otra room
     _n.snap_seq = _seq;
+    if (_state >= 0) {
+        global.match.state  = _state;
+        global.match.timer  = _timer;
+        global.match.winner = _winner;
+    }
+
+    // Primero se borran las instancias PROPIAS del cliente (las que trae la room): ANTES de crear las
+    // marionetas, porque su Clean Up puede deshacer lo que hace el Create de la marioneta. (El podio:
+    // su Clean Up vuelve a prender el dibujo normal de la imagen y tapaba el efecto de TV vieja.)
+    var _roots = net_sync_roots();
+    for (var r = 0; r < array_length(_roots); r++) {
+        with (_roots[r]) if (!variable_instance_exists(id, "net_id")) instance_destroy(id, false);
+    }
 
     var _count = buffer_read(_b, buffer_u16);
     var _refs = [];   // [instancia, campo, id del host]: se resuelven al final (puede apuntar a una que viene después)
@@ -335,16 +378,23 @@ function net_client_read_snapshot(_b) {
     }
     for (var i = 0; i < array_length(_refs); i++) {
         var _r = _refs[i];
-        var _target = (_r[2] < 0) ? undefined : _n.puppets[$ string(_r[2])];
-        variable_instance_set(_r[0], _r[1], (_target != undefined && instance_exists(_target)) ? _target : noone);
+        if (is_array(_r[2])) {   // lista de instancias ("R"): las que todavía no existen se omiten
+            var _list = [];
+            for (var k = 0; k < array_length(_r[2]); k++) {
+                var _t = net_puppet_find(_r[2][k]);
+                if (_t != noone) array_push(_list, _t);
+            }
+            variable_instance_set(_r[0], _r[1], _list);
+        } else {
+            variable_instance_set(_r[0], _r[1], net_puppet_find(_r[2]));
+        }
     }
 
     var _fx = buffer_read(_b, buffer_string);
     if (_fx != "") net_client_play_cosmetics(json_parse(_fx));
 
-    // Lo que no vino en la foto ya no existe en el host. Tampoco quedan instancias propias del cliente
-    // (las que trae la room o crea algún Create): lo que se ve es solo lo del host.
-    var _roots = net_sync_roots();
+    // Lo que no vino en la foto ya no existe en el host. Tampoco quedan instancias propias que haya creado
+    // el Create de alguna marioneta (el podio crea jugadores): lo que se ve es solo lo del host.
     for (var r = 0; r < array_length(_roots); r++) {
         with (_roots[r]) {
             if (!variable_instance_exists(id, "net_seen") || net_seen != _seq) {
@@ -353,6 +403,13 @@ function net_client_read_snapshot(_b) {
             }
         }
     }
+}
+
+/// @desc Cliente: la marioneta de un id del host, o noone.
+function net_puppet_find(_net_id) {
+    if (_net_id < 0) return noone;
+    var _t = global.net.puppets[$ string(_net_id)];
+    return (_t != undefined && instance_exists(_t)) ? _t : noone;
 }
 
 /// @desc Pone los valores en una marioneta. Las posiciones y ángulos no saltan: se interpolan desde
@@ -364,7 +421,7 @@ function net_puppet_apply(_inst, _f, _vals, _new, _refs) {
         var _type = _f[k][1];
         var _v = _vals[$ _name];
         switch (_type) {
-            case "r": array_push(_refs, [_inst, _name, _v]); break;
+            case "r": case "R": array_push(_refs, [_inst, _name, _v]); break;
             case "j":
                 // Llega en CADA foto pero casi nunca cambia (lo que lleva puesto): se convierte solo si cambió.
                 var _cache = "net_json_" + _name;
@@ -372,7 +429,7 @@ function net_puppet_apply(_inst, _f, _vals, _new, _refs) {
                 variable_instance_set(_inst, _cache, _v);
                 var _data = json_parse(_v);
                 // null de JSON → undefined (p. ej. una ranura de equipo vacía)
-                if (is_array(_data)) for (var i = 0; i < array_length(_data); i++) if (!is_struct(_data[i]) && !is_array(_data[i])) _data[i] = undefined;
+                if (is_array(_data)) for (var i = 0; i < array_length(_data); i++) if (is_ptr(_data[i])) _data[i] = undefined;
                 variable_instance_set(_inst, _name, _data);
                 break;
             case "F": case "A":

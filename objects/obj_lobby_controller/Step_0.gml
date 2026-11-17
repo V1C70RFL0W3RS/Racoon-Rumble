@@ -22,7 +22,7 @@ switch (phase) {
         if (camera_zoom_done()) {
             phase = LOBBY_PHASE.SHOW;
             instance_create_layer(0, 0, "layer_ui", obj_show_director,
-                                  { runner: intro, on_finish: match_start_from_lobby });
+                                  { runner: intro, on_finish: match_start_from_lobby, net_tag: "intro" });
         }
         break;
 

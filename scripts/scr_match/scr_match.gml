@@ -133,7 +133,8 @@ function match_draw_debug() {
 ///       jugadores quedan quietos mientras dura (obj_player no se mueve con un director en la room).
 function match_intermission_begin() {
     instance_create_depth(0, 0, SHOW_DIRECTOR_DEPTH, obj_show_director, {
-        runner: show_intermission_create(),
+        runner: net_show_create("intermission", show_intermission_create),   // LAN: el cliente arma el mismo
+        net_tag: "intermission",
         on_finish: function() {
             screen_fade_from_black();   // la tele se apagó: la partida vuelve desde negro
             match_intermission_end();
@@ -170,7 +171,8 @@ function match_intermission_end() {
 function match_final_show_begin() {
     global.match.state = MATCH_STATE.MATCH_OVER;
     instance_create_depth(0, 0, SHOW_DIRECTOR_DEPTH, obj_show_director, {
-        runner: show_final_create(),
+        runner: net_show_create("final", show_final_create),
+        net_tag: "final",
         on_finish: function() { match_over_begin(); }
     });
 }
@@ -186,6 +188,7 @@ function match_over_begin() {
 /// @desc VOLVER A LA CASA: al lobby con los mismos jugadores (y sus colores, gorros y ajustes del host).
 ///       Llegan otra vez por el tubo; con todos sentados empieza una partida nueva.
 function match_return_to_lobby() {
+    lobby_remove_left();   // LAN: los que se desconectaron no vuelven a la casa
     global.match.state = MATCH_STATE.LOBBY;
     global.match.round_participants = match_all_participants();
     highlights_clear();

@@ -16,6 +16,7 @@ if (_win_w > 0 && _win_h > 0 && (display_get_gui_width() != _win_w || display_ge
 // TEMPORAL: hasta que el Paso 2 meta los estados LOBBY/COUNTDOWN en scr_match,
 // match_update() no debe correr si la partida todavía no arrancó (global.match
 // vacío mientras estamos en rm_menu/rm_lobby).
-if (variable_struct_exists(global.match, "state")) {
+// LAN: en el cliente la partida la lleva el host (el estado llega en la foto del mundo).
+if (!net_is_client() && variable_struct_exists(global.match, "state")) {
     match_update();
 }

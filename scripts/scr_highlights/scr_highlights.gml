@@ -38,6 +38,7 @@ function highlights_init() {
 
 /// @desc Ronda nueva: el búfer se vacía (no se mezclan fotos del mapa anterior).
 function highlights_begin_round() {
+    if (net_is_host()) net_call(highlights_begin_round, []);   // LAN: el cliente también
     global.hl.filled = 0;
     global.hl.tick   = 0;
 }
@@ -45,6 +46,7 @@ function highlights_begin_round() {
 /// @desc Termina el bloque (empieza el entretiempo): el clip a medio armar se completa con lo que
 ///       tiene y se libera el búfer (en el show no hace falta).
 function highlights_end_block() {
+    if (net_is_host()) net_call(highlights_end_block, []);
     var _h = global.hl;
     if (_h.pending != undefined) {
         _h.pending.after_left = 0;
@@ -59,10 +61,40 @@ function highlights_end_block() {
 
 /// @desc Borra todos los clips (bloque nuevo o partida nueva).
 function highlights_clear() {
+    if (net_is_host()) net_call(highlights_clear, []);
     var _h = global.hl;
     if (_h.pending != undefined) highlights_discard_pending();
     for (var _i = 0; _i < array_length(_h.clips); _i++) sprite_delete(_h.clips[_i].sprite);
     _h.clips = [];
+}
+
+/// @desc LAN, cliente: deja los clips EN EL MISMO ORDEN y cantidad que el host (para que el show tenga
+///       los mismos beats). Cada clip del host se empareja con uno propio del mismo evento (tipo y
+///       puntaje); si el cliente no llegó a grabarlo, queda un hueco (se ve estática, con el comentario).
+/// @param {Array} _events Los eventos de los clips del host, de mejor a peor.
+function highlights_align_to_host(_events) {
+    var _h = global.hl;
+    var _mine = _h.clips;
+    var _used = array_create(array_length(_mine), false);
+    var _out = [];
+    for (var i = 0; i < array_length(_events); i++) {
+        var _ev = _events[i];
+        var _match = undefined;
+        for (var k = 0; k < array_length(_mine); k++) {
+            if (_used[k] || _mine[k].event.type != _ev.type || _mine[k].score != _ev.score) continue;
+            _used[k] = true;
+            _match = _mine[k];
+            break;
+        }
+        if (_match == undefined) {
+            _match = { sprite: -1, frames: 1, event: _ev, score: _ev.score, focus: -1, focus_pos: undefined,
+                       views: [], pos: [], event_frame: 0 };
+        }
+        _match.score = array_length(_events) - i;   // highlights_get_clips los ordena igual que el host
+        array_push(_out, _match);
+    }
+    for (var k = 0; k < array_length(_mine); k++) if (!_used[k] && sprite_exists(_mine[k].sprite)) sprite_delete(_mine[k].sprite);
+    _h.clips = _out;
 }
 
 /// @desc Los clips del bloque, de mejor a peor puntaje (para el entretiempo).
@@ -255,6 +287,11 @@ function highlight_clip_length(_clip) {
 /// @desc Dibuja el clip en el instante _t (frames desde que empezó la repetición), en el rectángulo
 ///       (_x, _y, _w, _h), con el círculo rojo del "telestrador" sobre el protagonista.
 function highlight_clip_draw(_clip, _t, _x, _y, _w, _h) {
+    // LAN: un clip que el cliente no pudo grabar (ver highlights_align_to_host) es un hueco: estática.
+    if (!sprite_exists(_clip.sprite)) {
+        draw_rectangle_colour(_x, _y, _x + _w, _y + _h, c_dkgray, c_black, c_dkgray, c_black, false);
+        return;
+    }
     var _f = clamp(floor(_t / HL_PLAY_FRAMES), 0, _clip.frames - 1);
     draw_sprite_stretched(_clip.sprite, _f, _x, _y, _w, _h);
 

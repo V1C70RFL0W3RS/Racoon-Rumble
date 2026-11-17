@@ -1,3 +1,22 @@
+if (net_is_client()) {
+    // LAN: el host decide (votos, saltos, cuándo termina); aquí se sigue su beat y se animan las manitos.
+    if (!net_has_runner) {
+        var _r = net_show_runner(net_tag);
+        if (_r != undefined) { runner = _r; net_has_runner = true; }
+    }
+    var _was_ff = runner.ff;
+    net_show_step(runner, net_show_target(net_tag));
+    if (_was_ff != runner.ff) audio_sound_pitch(music, runner.ff ? SHOW_FF_MUSIC_PITCH : 1);   // cinta acelerada
+    for (var i = 0; i < array_length(skip_votes); i++) {
+        hand_pos[i] = approach(hand_pos[i], skip_votes[i] ? 1 : 0, SKIP_HAND_SPEED);
+    }
+    if (!music_fading && runner.i >= runner.skip_to) {
+        music_fading = true;
+        audio_sound_gain(music, 0, SHOW_MUSIC_FADE_MS);
+    }
+    exit;
+}
+
 // SKIP: cada jugador levanta su cartel con SALTAR. DECISIÓN: no se puede bajar (no hay "me arrepiento");
 // volver a presionar lo AGITA, para apurar a los demás. Con TODOS levantados se salta TODO el programa
 // (va a su cierre: estática y la tele que se apaga). Los carteles quedan arriba hasta el final.
@@ -33,6 +52,8 @@ if (!music_fading && runner.i >= runner.skip_to) {
     music_fading = true;
     audio_sound_gain(music, 0, SHOW_MUSIC_FADE_MS);
 }
+
+net_show_beat(net_tag, runner);   // LAN: los clientes siguen este beat
 
 if (runner.done) {
     var _finish = on_finish;

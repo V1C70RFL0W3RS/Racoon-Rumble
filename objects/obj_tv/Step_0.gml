@@ -7,11 +7,8 @@ runner.tokens = lobby_tv_tokens();   // {jugadores}, {max} siempre al día
 if (net_is_client()) {
     // LAN: la charla y el beat los decide el host (net_show_beat); aquí se sigue: mismo texto, mismo momento.
     var _tg = net_show_target("tv");
-    if (_tg != undefined) {
-        if (runner.chat != _tg.extra) runner = show_lobby_next(_tg.extra);
-        net_show_follow(runner, _tg);
-    }
-    show_runner_step(runner);   // terminada, espera a que el host elija la siguiente
+    if (_tg != undefined && runner.chat != _tg.extra) runner = show_lobby_next(_tg.extra);
+    net_show_step(runner, _tg);   // terminada, espera a que el host elija la siguiente
     exit;
 }
 

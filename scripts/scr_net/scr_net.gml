@@ -22,12 +22,16 @@
 ///   players host → clientes     { list, where }      quiénes están (y latido del host)
 ///   room    host → clientes     { name }             el host está en esta room: el cliente va también
 ///   beat    host → clientes     { tag, i, extra }    un show (ADR-005) pasó al beat i (extra: p. ej. qué charla)
+///   show    host → clientes     { tag, seed }        empezó un show: el cliente lo arma igual con esa semilla
+///   match   host → clientes     { data }             datos de la partida (puntajes, estadísticas, clips...)
+///   call    host → clientes     { fn, args }         el cliente llama a la misma función (mejores momentos)
 ///   ping    cliente → host      {}                   latido del cliente
 
 enum NET_ROLE { OFFLINE, HOST, CLIENT }
 
 /// @desc Crea global.net. Una vez, en el Create de obj_game_manager.
 function net_init() {
+    match_events_listen(net_on_match_event);   // los eventos de la partida también van a los clientes
     network_set_config(network_config_connect_timeout, NET_CONNECT_TIMEOUT_MS);
     network_set_config(network_config_use_non_blocking_socket, 1);   // conectar no congela el juego
     global.net = {
@@ -58,6 +62,8 @@ function net_init() {
         snap_seq:      0,    // host: número de la última foto. Cliente: la última aplicada
         show_sent:     {},   // host: último beat avisado de cada show (tag → "extra:i")
         show_beats:    {},   // cliente: último beat que avisó el host de cada show (tag → { i, extra })
+        show_seeds:    {},   // cliente: semilla con que el host armó cada show (tag → número)
+        show_runners:  {},   // el último show armado con cada tag (lo toma obj_show_director en el cliente)
         stat_in:       0,    // paquetes UDP recibidos y mandados (diagnóstico: net_draw_debug)
         stat_out:      0,
         ping:          -1,   // cliente: ida y vuelta al host en ms (promedio suave); -1 = sin medir
@@ -192,9 +198,10 @@ function net_host_send_players() {
             key:   (_pj[i].device_type == "net") ? _pj[i].device_index : -1,
             color: _pj[i].color_index,
             hat:   _pj[i].hat_index,
+            nick:  _pj[i][$ "nick"] ?? "",   // apodo del torneo (lo pone el show de presentación)
         });
     }
-    net_host_broadcast_tcp({ t: "players", list: _list, where: net_where(), max: lobby_get_max_players() });
+    net_host_broadcast_tcp({ t: "players", list: _list, where: net_where(), settings: global.match.lobby_settings });
 }
 
 /// @desc Manda un mensaje por TCP a todos los clientes conectados.
@@ -250,21 +257,129 @@ function net_host_room_start() {
 /// @desc Host, después de avanzar un show: si cambió de beat (o de "extra", p. ej. qué charla), avisa.
 /// @param {String} _tag Nombre del show ("tv" = la charla de la TV del lobby).
 function net_show_beat(_tag, _r, _extra = 0) {
-    if (global.net.role != NET_ROLE.HOST) return;
-    var _key = string(_extra) + ":" + string(_r.i);
+    if (global.net.role != NET_ROLE.HOST || _tag == "") return;   // "" = show sin nombre de red
+    var _key = string(_extra) + ":" + string(_r.i) + ":" + string(_r.ff);   // ff = avance rápido (x8)
     if (global.net.show_sent[$ _tag] == _key) return;
     global.net.show_sent[$ _tag] = _key;
-    net_host_broadcast_tcp({ t: "beat", tag: _tag, i: _r.i, extra: _extra });
+    net_host_broadcast_tcp({ t: "beat", tag: _tag, i: _r.i, extra: _extra, ff: _r.ff });
+}
+
+/// @desc Arma un show igual en el host y en los clientes: el host elige una semilla, la avisa
+///       ({ t: "show" }) y arma el show con ella; el cliente lo arma con la misma semilla y los mismos datos
+///       (la copia de players_joined), así salen las mismas frases al azar sin mandar los textos.
+///       Sin red, arma el show como siempre. Guarda el show en show_runners[_tag] (lo usa obj_show_director).
+/// @param {String} _tag Qué show es ("intro"...): el cliente sabe armarlo con net_client_show_started.
+/// @param {Function} _fn Función que arma el show y devuelve el runner.
+function net_show_create(_tag, _fn) {
+    var _n = global.net;
+    var _seed = -1;
+    if (_n.role == NET_ROLE.HOST) {
+        _seed = irandom_range(1, 2147483646);
+        net_host_send_match();   // primero los datos con que se arma (puntajes, estadísticas, clips)
+        net_host_broadcast_tcp({ t: "show", tag: _tag, seed: _seed });
+        _n.show_sent[$ _tag] = undefined;   // que el beat 0 también se avise
+    } else if (_n.role == NET_ROLE.CLIENT) {
+        _seed = _n.show_seeds[$ _tag] ?? -1;
+    }
+    if (_seed >= 0) random_set_seed(_seed);
+    var _r = _fn();
+    if (_seed >= 0) randomize();   // el resto del juego vuelve a ser al azar de verdad
+    _n.show_runners[$ _tag] = _r;
+    return _r;
+}
+
+/// @desc Cliente: el host empezó un show. Se arma acá lo mismo que hizo el host en ese momento.
+///       Un show nuevo = un case.
+function net_client_show_started(_tag) {
+    switch (_tag) {
+        case "intro": with (obj_lobby_controller) lobby_begin_intro(); break;   // + zoom de la cámara a la TV
+        case "intermission":
+            highlights_align_to_host(global.match[$ "hl_clips"] ?? []);   // los mismos clips (o un hueco)
+            net_show_create("intermission", show_intermission_create);
+            break;
+        case "final": net_show_create("final", show_final_create); break;
+    }
+}
+
+/// @desc Host: manda los datos de la partida que necesitan los shows del cliente (todo global.match
+///       menos la lista de jugadores y los ajustes, que van en "players", y el registro de eventos). Se
+///       manda antes de cada show (net_show_create). Incluye el resumen de los clips (highlights_align_to_host).
+function net_host_send_match() {
+    var _m = global.match;
+    var _data = {};
+    var _names = struct_get_names(_m);
+    for (var i = 0; i < array_length(_names); i++) {
+        var _k = _names[i];
+        if (_k == "players_joined" || _k == "lobby_settings") continue;
+        if (_k == "stats" && is_struct(_m.stats)) {
+            var _st = {};
+            var _sn = struct_get_names(_m.stats);
+            for (var j = 0; j < array_length(_sn); j++) if (_sn[j] != "log") _st[$ _sn[j]] = _m.stats[$ _sn[j]];
+            _data.stats = _st;
+            continue;
+        }
+        _data[$ _k] = _m[$ _k];
+    }
+    var _clips = highlights_get_clips();
+    _data.hl_clips = [];
+    for (var i = 0; i < array_length(_clips); i++) array_push(_data.hl_clips, _clips[i].event);
+    net_host_broadcast_tcp({ t: "match", data: net_plain(_data) });
+}
+
+/// @desc Host: el cliente hace la misma llamada (por TCP: llega siempre y en orden). Para lo que el
+///       cliente debe hacer igual pero que no se ve en la foto del mundo (mejores momentos).
+function net_call(_fn, _args) {
+    if (global.net.role != NET_ROLE.HOST || variable_struct_names_count(global.net.clients) == 0) return;
+    net_host_broadcast_tcp({ t: "call", fn: real(_fn), args: net_plain(_args) });
+}
+
+/// @desc Oyente del registro de eventos (scr_match_events), en el host: el cliente arma sus propios clips
+///       de mejores momentos con SU pantalla cuando pasa algo bueno (ADR-006).
+function net_on_match_event(_type, _data, _ev) {
+    net_call(highlights_on_event, [_type, _data, _ev]);
+}
+
+/// @desc Cliente: ¿ya llegó la semilla de ese show?
+function net_show_seed_ready(_tag) {
+    return variable_struct_exists(global.net.show_seeds, _tag);
+}
+
+/// @desc Cliente: el show armado con ese tag, o undefined si todavía no llegó su semilla.
+function net_show_runner(_tag) {
+    return (_tag == "") ? undefined : global.net.show_runners[$ _tag];
 }
 
 /// @desc Cliente: lo último que avisó el host de ese show ({ i, extra }), o undefined.
 function net_show_target(_tag) {
-    return global.net.show_beats[$ _tag];
+    return (_tag == "") ? undefined : global.net.show_beats[$ _tag];
 }
 
 /// @desc Cliente: adelanta el show hasta el beat del host (si el cliente va adelante, lo deja).
 function net_show_follow(_r, _target) {
     while (!_r.done && _r.i < _target.i) show_runner_next(_r);
+}
+
+/// @desc Cliente: un frame de un show que manda el host (en vez de show_runner_step). Alcanza el beat
+///       del host, copia si va en avance rápido (x SHOW_FF_SPEED, mudo: efecto VHS) y avanza el tiempo del
+///       beat, pero NUNCA pasa al beat siguiente antes que el host: si termina primero, se queda en su
+///       último cuadro hasta el aviso. (Si pasaba solo y después "saltaba" para alcanzarlo, se comía beats
+///       cortos como la estática de corte.)
+/// @param {Struct|Undefined} _tg net_show_target(tag): undefined = todavía no avisó nada (avanza solo).
+function net_show_step(_r, _tg) {
+    if (_tg != undefined) {
+        net_show_follow(_r, _tg);
+        _r.ff = _tg.ff;
+    }
+    var _gain = _r.gain;
+    if (_r.ff) _r.gain = 0;   // como show_runner_step: a toda velocidad, sin voces
+    repeat (_r.ff ? SHOW_FF_SPEED : 1) {
+        if (_r.done) break;
+        var _b = _r.beats[_r.i];
+        if (_r.t == 0) _b.start(_r);
+        _r.t++;
+        if (_b.step(_r) && (_tg == undefined || _r.i < _tg.i)) show_runner_next(_r);
+    }
+    _r.gain = _gain;
 }
 
 /// @desc Clave de un jugador remoto ↔ socket de su equipo.
@@ -432,17 +547,35 @@ function net_client_receive(_m) {
             for (var i = 0; i < array_length(_m.list); i++) {
                 var _e = _m.list[i];
                 array_push(_mirror, { device_type: "net", device_index: _e.key, color_index: _e.color,
-                                      hat_index: _e.hat, ready: false });
+                                      hat_index: _e.hat, nick: _e.nick, ready: false });
             }
             global.match.players_joined = _mirror;
-            global.match.lobby_settings.max_players = _m.max;   // el sofá y la TV del cliente lo usan
+            global.match.lobby_settings = _m.settings;   // la PC del host, el sofá y la TV del cliente lo usan
             break;
         case "beat":
-            _n.show_beats[$ _m.tag] = { i: _m.i, extra: _m.extra };
+            _n.show_beats[$ _m.tag] = { i: _m.i, extra: _m.extra, ff: _m[$ "ff"] ?? false };
+            break;
+        case "match":
+            // Se suma a la partida del cliente (sin tocar su lista de jugadores ni sus ajustes).
+            var _keys = struct_get_names(_m.data);
+            for (var i = 0; i < array_length(_keys); i++) global.match[$ _keys[i]] = _m.data[$ _keys[i]];
+            break;
+        case "call":
+            if (is_array(_m.args)) script_execute_ext(_m.fn, _m.args);
+            break;
+        case "show":
+            _n.show_seeds[$ _m.tag] = _m.seed;
+            struct_remove(_n.show_beats, _m.tag);   // show nuevo: los beats del anterior no valen
+            net_client_show_started(_m.tag);
             break;
         case "room":
             var _target = asset_get_index(_m.name);
-            if (room_exists(_target) && room != _target) { room_goto(_target); _n.show_beats = {}; }
+            if (room_exists(_target) && room != _target) {
+                room_goto(_target);
+                _n.show_beats = {};
+                _n.show_runners = {};
+                _n.show_seeds = {};   // las semillas de la room anterior ya no sirven (p. ej. La Gaceta)
+            }
             break;
     }
 }
