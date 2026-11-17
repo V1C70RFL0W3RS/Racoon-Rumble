@@ -302,11 +302,12 @@ function touch_draw_vote(_t) {
     }
 }
 
-/// @desc Escala de un ícono para que su botón tenga radio _r. ENTERA (si da ≥ 1): el pixel art
-///       sale con todos los píxeles del mismo tamaño (sin suavizado).
+/// @desc Escala de un ícono para que su botón tenga radio _r. ENTERA (si da ≥ 2): el pixel art
+///       sale con todos los píxeles del mismo tamaño (sin suavizado). Redondea HACIA ABAJO: nunca más
+///       grande que lo pedido (no tapa más mapa del calculado).
 function touch_icon_scale(_spr, _r) {
     var _s = (_r * 2) / (sprite_get_width(_spr) * TOUCH_ICON_FILL);
-    return (_s >= 1) ? round(_s) : _s;
+    return (_s >= 2) ? floor(_s) : _s;
 }
 
 /// @desc La cruceta y, encima, cada dirección apretada HUNDIDA: spr_touch_dpad_press es el brazo

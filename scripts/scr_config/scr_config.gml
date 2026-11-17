@@ -68,15 +68,15 @@ enum PLAYER_STATE { IDLE, RUN, JUMP, FALL, CROUCH, SLIDE, HURT, DEAD, RAGDOLL, S
 // Tamaños en fracciones del LADO CORTO de la pantalla (u): se ven igual en cualquier celular.
 #macro TOUCH_TOGGLE_KEY     vk_f9   // PC: prende/apaga los botones táctiles para probarlos con el mouse
 #macro TOUCH_MAX_FINGERS    5       // dedos que se leen a la vez (multitouch)
-#macro TOUCH_MARGIN         0.05    // separación de los bordes (× u)
-#macro TOUCH_DPAD_R         0.21    // radio de la cruceta (× u)
+#macro TOUCH_MARGIN         0.03    // separación de los bordes (× u): pegados al borde, tapan menos el mapa
+#macro TOUCH_DPAD_R         0.16    // radio de la cruceta (× u)
 #macro TOUCH_DPAD_HIT       1.45    // la cruceta toma dedos hasta este múltiplo de su radio
 #macro TOUCH_DPAD_DEAD      0.22    // centro muerto de la cruceta (fracción de su radio)
 #macro TOUCH_DPAD_DIAG      0.38    // sin(22.5°): umbral de cada eje (8 direcciones)
-#macro TOUCH_BTN_R          0.085   // radio base de los botones de acción (× u)
+#macro TOUCH_BTN_R          0.068   // radio base de los botones de acción (× u)
 #macro TOUCH_HIT_SCALE      1.25    // zona de toque de un botón = su radio × esto
-#macro TOUCH_ALPHA          0.7     // opacidad de los botones sueltos...
-#macro TOUCH_ALPHA_DOWN     0.95    // ...y apretados (el sprite además cambia al cuadro 1: hundido)
+#macro TOUCH_ALPHA          0.45    // opacidad de los botones sueltos (se ve el mapa y los jugadores detrás)...
+#macro TOUCH_ALPHA_DOWN     0.85    // ...y apretados (el sprite además cambia al cuadro 1: hundido)
 #macro TOUCH_SKIP_SHOW_FRAMES 180   // en los shows, SKIP aparece al tocar la pantalla y se esconde a los 3 s
 #macro TOUCH_SKIP_FADE_FRAMES 12    // fundido de entrada y salida del botón SKIP
 #macro TOUCH_VOTE_X         0.13    // flechas de la votación del podio: distancia a cada borde (fracción del ancho)...
