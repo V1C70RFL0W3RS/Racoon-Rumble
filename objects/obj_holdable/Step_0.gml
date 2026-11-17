@@ -1,3 +1,4 @@
+if (net_is_client()) exit;   // LAN: en el cliente es una marioneta (no simula; scr_net_sync)
 // Sostenido: la posición y el dibujo los maneja quien lo lleva.
 if (holder != noone) exit;
 

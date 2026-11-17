@@ -20,13 +20,18 @@ function input_empty() {
 /// @param {real} player_index
 
 function get_player_input(player_index) {
-    var _input = input_empty();
-
     // El dispositivo no se deduce de player_index: se consulta en la lista
     // armada durante el lobby (ver scr_lobby).
     var _device = global.match.players_joined[player_index];
+    return input_read_device(_device.device_type, _device.device_index);
+}
 
-    if (_device.device_type == "keyboard") {
+/// @desc Input de ESTE frame de un dispositivo. Lo usan get_player_input y el cliente LAN (que
+///       manda al host lo que aprietan sus jugadores, scr_net_sync).
+function input_read_device(_type, _index) {
+    var _input = input_empty();
+
+    if (_type == "keyboard") {
         // Teclado (sin mouse): A/D mover, W/S arriba/abajo, Espacio saltar, C agarrar/tirar, V disparar,
         // X ragdoll.
         _input.move_x       = keyboard_check(ord("D")) - keyboard_check(ord("A"));
@@ -40,7 +45,7 @@ function get_player_input(player_index) {
         _input.down_held    = keyboard_check(ord("S"));
         _input.start_pressed = keyboard_check_pressed(vk_enter) && !keyboard_check(vk_alt);   // Alt+Enter = pantalla completa
 
-    } else if (_device.device_type == "keyboard2") {
+    } else if (_type == "keyboard2") {
         // TEMPORAL: segundo jugador de testeo, mismo teclado (flechas + numpad).
         _input.move_x       = keyboard_check(vk_right) - keyboard_check(vk_left);
         _input.jump_pressed = keyboard_check_pressed(vk_numpad0);
@@ -53,19 +58,19 @@ function get_player_input(player_index) {
         _input.down_held    = keyboard_check(vk_down);
         _input.start_pressed = keyboard_check_pressed(vk_enter) && !keyboard_check(vk_alt);
 
-    } else if (_device.device_type == "touch") {
+    } else if (_type == "touch") {
         // Celular: cruceta + botones en pantalla (scr_touch arma el estado en el Begin Step).
         touch_fill_input(_input);
 
-    } else if (_device.device_type == "net") {
+    } else if (_type == "net") {
         // Jugador de otro equipo en la LAN (scr_net): lo último que mandó su equipo.
-        net_fill_input(_device.device_index, _input);
+        net_fill_input(_index, _input);
 
-    } else if (_device.device_type == "dummy") {
+    } else if (_type == "dummy") {
         // Jugador de RELLENO de los atajos de prueba (scr_debug_shortcuts): no aprieta nada.
 
     } else { // "gamepad"
-        var _gp = _device.device_index; // viene guardado directo, no es player_index - 1
+        var _gp = _index; // viene guardado directo, no es player_index - 1
         if (gamepad_is_connected(_gp)) {
             // Movimiento digital con zona muerta: un stick gastado no mueve al jugador solo.
             var _ax = gamepad_axis_value(_gp, gp_axislh);

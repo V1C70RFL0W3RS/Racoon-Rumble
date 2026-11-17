@@ -70,6 +70,7 @@ function fx_get_system() {
 
 /// @desc Bocanada de humo en un punto (arma que desaparece, etc.).
 function fx_smoke_puff(_x, _y) {
+    if (net_is_host()) net_cosmetic(fx_smoke_puff, [_x, _y]);   // LAN: también en los clientes
     part_particles_create(fx_get_system(), _x, _y, global.fx_smoke, FX_SMOKE_COUNT);
 }
 
@@ -79,6 +80,7 @@ function fx_smoke_puff(_x, _y) {
 /// @param {Real} _y
 /// @param {Real} _dir Dirección en que viajaba la bala (grados).
 function fx_bullet_sparks(_x, _y, _dir) {
+    if (net_is_host()) net_cosmetic(fx_bullet_sparks, [_x, _y, _dir]);
     var _back = _dir + 180;
     part_type_direction(global.fx_spark, _back - FX_SPARK_SPREAD, _back + FX_SPARK_SPREAD, 0, 0);
     part_particles_create(fx_get_system(), _x, _y, global.fx_spark, FX_SPARK_COUNT);
@@ -91,6 +93,7 @@ function fx_bullet_sparks(_x, _y, _dir) {
 /// @param {Real} _count Partículas (cada arma define el tamaño de su fogonazo).
 function fx_muzzle_flash(_x, _y, _dir, _count) {
     if (_count <= 0) return;
+    if (net_is_host()) net_cosmetic(fx_muzzle_flash, [_x, _y, _dir, _count]);
     part_type_direction(global.fx_muzzle, _dir - FX_MUZZLE_SPREAD, _dir + FX_MUZZLE_SPREAD, 0, 0);
     part_particles_create(fx_get_system(), _x, _y, global.fx_muzzle, _count);
 }
@@ -98,6 +101,7 @@ function fx_muzzle_flash(_x, _y, _dir, _count) {
 
 /// @desc Una voluta de humo de cañón (ver weapon_update_smoke).
 function fx_barrel_smoke(_x, _y) {
+    if (net_is_host()) net_cosmetic(fx_barrel_smoke, [_x, _y]);
     part_particles_create(fx_get_system(), _x, _y, global.fx_barrel_smoke, 1);
 }
 
@@ -176,6 +180,8 @@ function fx_debris_add(_d) {
 /// @param {Struct.WeaponDef} _def De aquí salen largo, grosor y color.
 function fx_shell_spawn(_x, _y, _facing, _def) {
     if (_def.shell_len <= 0) return;
+    if (net_is_host()) net_cosmetic(fx_shell_spawn, [_x, _y, _facing,
+        { shell_len: _def.shell_len, shell_width: _def.shell_width, shell_color: _def.shell_color }]);
     fx_debris_add(fx_debris_make(_x, _y - 2,
         -_facing * random_range(0.8, 2), -random_range(1.5, 3),
         _def.shell_len, _def.shell_width, _def.shell_color));
@@ -190,6 +196,7 @@ function fx_shell_spawn(_x, _y, _facing, _def) {
 /// @param {Real} _color_index Índice de paleta del jugador.
 /// @param {Real} _count Cantidad de mechones.
 function fx_fur(_x, _y, _dir, _spread, _color_index, _count) {
+    if (net_is_host()) net_cosmetic(fx_fur, [_x, _y, _dir, _spread, _color_index, _count]);
     var _c = global.player_palette[max(0, _color_index) mod array_length(global.player_palette)];
     repeat (_count) {
         var _a = _dir + random_range(-_spread, _spread);
@@ -219,6 +226,7 @@ function fx_splinters(_x, _y, _dir, _spread, _count) {
 /// @param {Real} _dir Hacia dónde salen (la dirección de la bala).
 /// @param {Real} _spread ± grados del abanico (180 = en todas direcciones).
 function fx_shards(_x, _y, _dir, _spread, _count, _col_a, _col_b) {
+    if (net_is_host()) net_cosmetic(fx_shards, [_x, _y, _dir, _spread, _count, _col_a, _col_b]);
     repeat (_count) {
         var _a = _dir + random_range(-_spread, _spread);
         var _s = random_range(FX_SPLINTER_SPEED_MIN, FX_SPLINTER_SPEED_MAX);

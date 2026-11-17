@@ -62,6 +62,7 @@ function lobby_add_player(_device_type, _device_index) {
         hat_index:    0,   // sin gorro
         ready:        false
     });
+    net_players_changed();   // LAN: los clientes se enteran ya
     return true;
 }
 
@@ -227,7 +228,7 @@ function lobby_set_color(_player_index, _dir) {
     var _c = _p.color_index;
     repeat (_n - 1) {
         _c = (_c + _dir + _n) mod _n;
-        if (!palette_is_taken(_c, _player_index)) { _p.color_index = _c; return; }
+        if (!palette_is_taken(_c, _player_index)) { _p.color_index = _c; net_players_changed(); return; }
     }
 }
 
@@ -236,6 +237,7 @@ function lobby_set_hat(_player_index, _dir) {
     var _p = global.match.players_joined[_player_index];
     var _n = hat_count();
     _p.hat_index = (_p.hat_index + _dir + _n) mod _n;
+    net_players_changed();
     // Si ya está en la sala, se le cambia el gorro que lleva puesto en el momento.
     with (obj_player) if (player_index == _player_index) player_equip_lobby_hat();
 }

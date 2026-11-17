@@ -73,7 +73,6 @@ function menu_main_step() {
             // Sin socket = no se pudo conectar o se cortó: a la lista, con el motivo en pantalla.
             if (menu_main_back()) { net_client_lost(""); screen = MENU_SCREEN.BROWSE; break; }
             if (global.net.tcp < 0) { screen = MENU_SCREEN.BROWSE; break; }
-            net_client_scan_join();
             break;
     }
 }

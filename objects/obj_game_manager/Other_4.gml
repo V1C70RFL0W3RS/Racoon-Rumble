@@ -5,7 +5,7 @@ with (obj_spawn_point) array_push(_spawn_points, id);
 
 array_shuffle_ext(_spawn_points);
 
-var _participants = match_current_participants();
+var _participants = net_is_client() ? [] : match_current_participants();   // LAN: el cliente solo ve marionetas
 if (instance_exists(obj_lobby_tube)) {
     // Lobby con tubo: todos llegan por él, de a uno y en ragdoll (scr_lobby, LLEGADA POR EL TUBO).
     for (var i = 0; i < array_length(_participants); i++) lobby_tube_enqueue(_participants[i]);
@@ -28,3 +28,5 @@ if (layer_exists("layer_effects")) instance_create_layer(0, 0, "layer_effects", 
 
 // Atajos de prueba (solo DEBUG_SHORTCUTS): el paso que quedó pendiente para esta room.
 debug_shortcuts_room_start();
+
+net_host_room_start();   // LAN: los clientes vienen a esta room

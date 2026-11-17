@@ -600,8 +600,9 @@ enum DISPLAY_MODE { WINDOW, BORDERLESS, FULLSCREEN }
 // RED LAN (scr_net, ADR-007): el host simula, los clientes mandan input y dibujan
 // =============================================================================
 #macro NET_GAME_ID          "RACOON_RUMBLE"   // los anuncios de otros programas se ignoran
-#macro NET_VERSION          1      // host y cliente con versiones distintas no se conectan
+#macro NET_VERSION          3      // host y cliente con versiones distintas no se conectan
 #macro NET_PORT_TCP         6510   // mensajes importantes (unirse, cambios de room, puntajes...)
+#macro NET_PORT_UDP         6511   // input de los clientes y foto del mundo del host (UDP: lo último gana)
 #macro NET_PORT_DISCOVERY   6512   // anuncios del host por broadcast (UDP) para encontrar la partida
 #macro NET_MAX_CLIENTS      7      // equipos conectados al host (cada uno puede traer varios jugadores)
 #macro NET_KEY_LOCALS       8      // device_index de un jugador remoto = socket * esto + su número local
@@ -610,6 +611,10 @@ enum DISPLAY_MODE { WINDOW, BORDERLESS, FULLSCREEN }
 #macro NET_HOST_EXPIRE_MS   3500   // una partida que deja de anunciarse sale de la lista
 #macro NET_CONNECT_TIMEOUT_MS 4000
 #macro NET_BUFFER_SIZE      1024   // búfer de salida (crece solo si un mensaje es más grande)
+#macro NET_SNAPSHOT_FRAMES  1      // el host manda la foto del mundo cada tantos frames (1 = 60 por segundo)
+#macro NET_INTERP_FRAMES    3      // el cliente llega a la posición nueva en tantos frames: un poco más que el
+                                   // intervalo entre fotos, así una foto atrasada por el Wi-Fi no hace saltar nada
+#macro NET_TELEPORT_DIST    48     // si algo salta más que esto entre dos fotos, no se interpola (reapareció)
 
 // --- Lista del menú (scr_ui_draw, ui_list) ---
 #macro UI_LIST_ROW_FRAC     0.07   // alto de cada fila, en fracción del alto de la pantalla

@@ -1,3 +1,4 @@
+if (net_is_client()) exit;   // LAN: en el cliente es una marioneta (no simula; scr_net_sync)
 if (cooldown > 0) cooldown--;
 if (dry_flash > 0) dry_flash--;
 // El arma vuelve poco a poco a su posición recta (también mientras la sostienen).

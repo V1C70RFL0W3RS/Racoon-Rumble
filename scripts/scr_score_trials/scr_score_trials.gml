@@ -134,7 +134,7 @@ function score_trial_update(_d, _gain = 1) {
 
 /// @desc Suena un sonido de la prueba si existe (los de la ficha son opcionales).
 function score_trial_sfx(_snd, _gain) {
-    if (_snd != undefined && _gain > 0) audio_play_sfx(_snd, 0.1, SFX_PRIORITY_NORMAL, _gain);
+    if (_snd != undefined && _gain > 0) audio_play_sfx(_snd, 0.1, SFX_PRIORITY_NORMAL, _gain, false);
 }
 
 /// @desc Avance con freno (para lo que se desliza): la parte entera queda igual, la fracción frena al llegar.

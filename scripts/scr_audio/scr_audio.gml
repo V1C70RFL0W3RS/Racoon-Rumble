@@ -27,10 +27,13 @@ function audio_init() {
 /// @param {Real} [_priority] Prioridad del canal: si se acaban los canales, se cortan
 ///        primero los de menor prioridad (la muerte usa SFX_PRIORITY_HIGH).
 /// @param {Real} [_gain] Volumen relativo (1 = normal). P. ej. la TV del lobby suena más bajo.
+/// @param {Bool} [_net] false = no se manda a los clientes LAN (lo que cada equipo reproduce por su cuenta).
 /// @returns {Id.Sound} Instancia del sonido, o -1 si no sonó nada.
-function audio_play_sfx(_snd, _pitch_var = 0.05, _priority = SFX_PRIORITY_NORMAL, _gain = 1) {
+function audio_play_sfx(_snd, _pitch_var = 0.05, _priority = SFX_PRIORITY_NORMAL, _gain = 1, _net = true) {
     if (_snd == undefined) return -1;
     if (is_array(_snd)) _snd = _snd[irandom(array_length(_snd) - 1)];
+    // LAN: suena también en los clientes. _net = false: sonidos que cada equipo ya hace solo (los shows de la TV).
+    if (_net && net_is_host()) net_cosmetic(audio_play_sfx, [_snd, _pitch_var, _priority, _gain]);
 
     var _key  = string(_snd);
     var _last = global.sfx_last_played[$ _key];

@@ -1,3 +1,4 @@
+if (net_is_client()) exit;   // LAN: en el cliente es una marioneta (no simula; scr_net_sync)
 life--;
 if (life <= 0) { instance_destroy(); exit; }
 

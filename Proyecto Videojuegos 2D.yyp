@@ -149,6 +149,7 @@
     {"id":{"name":"scr_math_utils","path":"scripts/scr_math_utils/scr_math_utils.yy",},},
     {"id":{"name":"scr_menu_main","path":"scripts/scr_menu_main/scr_menu_main.yy",},},
     {"id":{"name":"scr_menu_options","path":"scripts/scr_menu_options/scr_menu_options.yy",},},
+    {"id":{"name":"scr_net_sync","path":"scripts/scr_net_sync/scr_net_sync.yy",},},
     {"id":{"name":"scr_net","path":"scripts/scr_net/scr_net.yy",},},
     {"id":{"name":"scr_player_health","path":"scripts/scr_player_health/scr_player_health.yy",},},
     {"id":{"name":"scr_player_input","path":"scripts/scr_player_input/scr_player_input.yy",},},

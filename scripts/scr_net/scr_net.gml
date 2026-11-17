@@ -9,8 +9,9 @@
 /// Transporte:
 ///  - Anuncio (UDP broadcast, NET_PORT_DISCOVERY): el host avisa "acá hay una partida" cada
 ///    NET_BEACON_MS; quien busca partida escucha ese puerto y arma la lista.
-///  - Mensajes importantes (TCP, NET_PORT_TCP): unirse, lista de jugadores, latido "sigo acá".
+///  - Mensajes importantes (TCP, NET_PORT_TCP): unirse, lista de jugadores, room, latido "sigo acá".
 ///    Cada mensaje es un struct que viaja como JSON: { t: "tipo", ... }.
+///  - Lo de cada frame (UDP, NET_PORT_UDP): input de los clientes y foto del mundo. Ver scr_net_sync.
 ///
 /// Mensajes (t):
 ///   beacon  host → todos (UDP)  { game, ver, name, players, max, nonce }
@@ -19,6 +20,8 @@
 ///   joined  host → cliente      { local, key }       entró: su clave en players_joined
 ///   full    host → cliente      { local }            no hay lugar
 ///   players host → clientes     { list, where }      quiénes están (y latido del host)
+///   room    host → clientes     { name }             el host está en esta room: el cliente va también
+///   beat    host → clientes     { tag, i, extra }    un show (ADR-005) pasó al beat i (extra: p. ej. qué charla)
 ///   ping    cliente → host      {}                   latido del cliente
 
 enum NET_ROLE { OFFLINE, HOST, CLIENT }
@@ -32,14 +35,18 @@ function net_init() {
         out:     buffer_create(NET_BUFFER_SIZE, buffer_grow, 1),   // UN búfer de salida reutilizado
         tcp:     -1,     // host: socket servidor. Cliente: su socket hacia el host
         udp:     -1,     // host: socket con el que se anuncia. Cliente: el que escucha anuncios
+        udp_game: -1,    // input y foto del mundo (scr_net_sync). Host: servidor en NET_PORT_UDP
         beat_at: 0,      // current_time del último anuncio / latido
         status:  "",     // texto para el menú ("Conectando...", "No se pudo conectar")
         // --- host ---
-        clients:       {},   // string(socket) → { socket, ip, heard }
+        clients:       {},   // string(socket) → { socket, ip, heard, udp_ip, udp_port (-1 hasta su primer input) }
+        inputs:        {},   // string(clave) → último input de ese jugador remoto (scr_net_sync)
+        players_dirty: false,   // cambió la lista de jugadores: se manda ya (no espera el latido)
+        cosmetics:     [],   // efectos y sonidos de este frame para los clientes (net_cosmetic)
+        snap_timer:    0,
         join_requests: [],   // { socket, local } que lobby_scan_join convierte en jugadores
         nonce:         0,    // para reconocer el propio anuncio (y así saber la IP propia)
         my_ip:         "",
-        players_json:  "",   // última lista mandada (para no repetirla si no cambió... salvo el latido)
         // --- cliente ---
         hosts:         [],   // partidas encontradas: { ip, name, players, max, seen }
         host_ip:       "",
@@ -47,6 +54,13 @@ function net_init() {
         heard:         0,    // current_time del último mensaje del host
         local_players: [],   // { device_type, device_index, key } (key -1: esperando respuesta; -2: no había lugar)
         remote:        { list: [], where: "" },   // lo último que contó el host
+        puppets:       {},   // id en el host → marioneta (scr_net_sync)
+        snap_seq:      0,    // host: número de la última foto. Cliente: la última aplicada
+        show_sent:     {},   // host: último beat avisado de cada show (tag → "extra:i")
+        show_beats:    {},   // cliente: último beat que avisó el host de cada show (tag → { i, extra })
+        stat_in:       0,    // paquetes UDP recibidos y mandados (diagnóstico: net_draw_debug)
+        stat_out:      0,
+        ping:          -1,   // cliente: ida y vuelta al host en ms (promedio suave); -1 = sin medir
     };
 }
 
@@ -58,13 +72,18 @@ function net_close() {
     var _n = global.net;
     if (_n.tcp >= 0) network_destroy(_n.tcp);
     if (_n.udp >= 0) network_destroy(_n.udp);
+    if (_n.udp_game >= 0) network_destroy(_n.udp_game);
     _n.tcp = -1;
     _n.udp = -1;
+    _n.udp_game = -1;
     _n.role = NET_ROLE.OFFLINE;
     _n.clients = {};
     _n.join_requests = [];
     _n.my_ip = "";
-    _n.players_json = "";
+    _n.inputs = {};
+    _n.cosmetics = [];
+    _n.puppets = {};
+    _n.snap_seq = 0;
     _n.hosts = [];
     _n.connected = false;
     _n.local_players = [];
@@ -117,6 +136,12 @@ function net_host_start() {
     // partida en este mismo equipo), se anuncia igual con un socket común.
     _n.udp = network_create_server(network_socket_udp, NET_PORT_DISCOVERY, 1);
     if (_n.udp < 0) _n.udp = network_create_socket(network_socket_udp);
+    _n.udp_game = network_create_server(network_socket_udp, NET_PORT_UDP, NET_MAX_CLIENTS);
+    if (_n.udp_game < 0) {
+        net_close();
+        _n.status = "No se pudo abrir el puerto " + string(NET_PORT_UDP) + " (¿ya hay una partida abierta?)";
+        return false;
+    }
     _n.nonce = irandom(999999999);
     _n.role = NET_ROLE.HOST;
     _n.beat_at = 0;   // se anuncia ya
@@ -140,6 +165,7 @@ function net_where() {
 ///       latido) y se sueltan los clientes que no dan noticias.
 function net_host_update() {
     var _n = global.net;
+    if (_n.players_dirty) { _n.players_dirty = false; net_host_send_players(); }
     if (current_time - _n.beat_at < NET_BEACON_MS) return;
     _n.beat_at = current_time;
 
@@ -168,7 +194,7 @@ function net_host_send_players() {
             hat:   _pj[i].hat_index,
         });
     }
-    net_host_broadcast_tcp({ t: "players", list: _list, where: net_where() });
+    net_host_broadcast_tcp({ t: "players", list: _list, where: net_where(), max: lobby_get_max_players() });
 }
 
 /// @desc Manda un mensaje por TCP a todos los clientes conectados.
@@ -190,16 +216,55 @@ function net_host_drop(_socket) {
     if (!struct_exists(_n.clients, _name)) return;
     struct_remove(_n.clients, _name);
     network_destroy(_socket);
+    _n.players_dirty = true;
 
     var _pj = global.match.players_joined;
     for (var i = array_length(_pj) - 1; i >= 0; i--) {
         if (_pj[i].device_type != "net" || net_key_socket(_pj[i].device_index) != _socket) continue;
+        struct_remove(_n.inputs, string(_pj[i].device_index));   // sin input: se queda quieto
         if (room == rm_menu) array_delete(_pj, i, 1);
         else _pj[i].left = true;
     }
     for (var i = array_length(_n.join_requests) - 1; i >= 0; i--) {
         if (_n.join_requests[i].socket == _socket) array_delete(_n.join_requests, i, 1);
     }
+}
+
+/// @desc Cambió la lista de jugadores (alguien se unió, cambió color o gorro): se avisa a los clientes
+///       en el próximo Step. Lo llaman las funciones de scr_lobby que la cambian.
+function net_players_changed() {
+    if (global.net.role == NET_ROLE.HOST) global.net.players_dirty = true;
+}
+
+/// @desc Host, Room Start: los clientes van a la misma room (y ahí ven las marionetas).
+function net_host_room_start() {
+    if (global.net.role != NET_ROLE.HOST) return;
+    global.net.cosmetics = [];
+    net_host_broadcast_tcp({ t: "room", name: room_get_name(room) });
+}
+
+// =============================================================================
+// SHOWS DE TV (ADR-005: el host decide el beat; los clientes corren el mismo show y lo siguen)
+// =============================================================================
+
+/// @desc Host, después de avanzar un show: si cambió de beat (o de "extra", p. ej. qué charla), avisa.
+/// @param {String} _tag Nombre del show ("tv" = la charla de la TV del lobby).
+function net_show_beat(_tag, _r, _extra = 0) {
+    if (global.net.role != NET_ROLE.HOST) return;
+    var _key = string(_extra) + ":" + string(_r.i);
+    if (global.net.show_sent[$ _tag] == _key) return;
+    global.net.show_sent[$ _tag] = _key;
+    net_host_broadcast_tcp({ t: "beat", tag: _tag, i: _r.i, extra: _extra });
+}
+
+/// @desc Cliente: lo último que avisó el host de ese show ({ i, extra }), o undefined.
+function net_show_target(_tag) {
+    return global.net.show_beats[$ _tag];
+}
+
+/// @desc Cliente: adelanta el show hasta el beat del host (si el cliente va adelante, lo deja).
+function net_show_follow(_r, _target) {
+    while (!_r.done && _r.i < _target.i) show_runner_next(_r);
 }
 
 /// @desc Clave de un jugador remoto ↔ socket de su equipo.
@@ -266,6 +331,7 @@ function net_client_connect(_ip) {
     _n.connected = false;
     _n.local_players = [];
     _n.host_ip = _ip;
+    if (_n.udp_game < 0) _n.udp_game = network_create_socket(network_socket_udp);   // input y foto del mundo
     _n.tcp = network_create_socket(network_socket_tcp);
     if (_n.tcp < 0 || network_connect_async(_n.tcp, _ip, NET_PORT_TCP) < 0) {
         net_client_lost("No se pudo conectar a " + _ip);
@@ -282,7 +348,12 @@ function net_client_lost(_why) {
     _n.connected = false;
     _n.local_players = [];
     _n.remote = { list: [], where: "" };
+    _n.puppets = {};
+    _n.snap_seq = 0;
+    _n.ping = -1;
     _n.status = _why;
+    global.match.players_joined = [];
+    if (room != rm_menu) room_goto(rm_menu);   // el menú muestra el motivo en la búsqueda
 }
 
 /// @desc Cliente conectado: latido al host, se borran las partidas que dejaron de anunciarse y se
@@ -298,6 +369,7 @@ function net_client_update() {
         _n.beat_at = current_time;
         net_send(_n.tcp, { t: "ping" });
     }
+    net_client_scan_join();   // en el menú o ya en la casa: también se puede unir más tarde
 }
 
 /// @desc Los jugadores de ESTE equipo que aprietan "unirse" (mismos botones que en local) le piden
@@ -309,7 +381,8 @@ function net_client_scan_join() {
     for (var i = 0; i < array_length(_presses); i++) {
         var _p = _presses[i];
         if (net_client_local_index(_p[0], _p[1]) >= 0 || array_length(_n.local_players) >= NET_KEY_LOCALS) continue;
-        array_push(_n.local_players, { device_type: _p[0], device_index: _p[1], key: -1 });
+        array_push(_n.local_players, { device_type: _p[0], device_index: _p[1], key: -1,
+                                       presses: array_create(array_length(NET_PRESS_NAMES), 0) });
         net_send(_n.tcp, { t: "join", local: array_length(_n.local_players) - 1 });
     }
 }
@@ -354,6 +427,22 @@ function net_client_receive(_m) {
             break;
         case "players":
             _n.remote = { list: _m.list, where: _m.where };
+            // Copia de la lista del host: los Draw de las marionetas leen color y gorro de aquí.
+            var _mirror = [];
+            for (var i = 0; i < array_length(_m.list); i++) {
+                var _e = _m.list[i];
+                array_push(_mirror, { device_type: "net", device_index: _e.key, color_index: _e.color,
+                                      hat_index: _e.hat, ready: false });
+            }
+            global.match.players_joined = _mirror;
+            global.match.lobby_settings.max_players = _m.max;   // el sofá y la TV del cliente lo usan
+            break;
+        case "beat":
+            _n.show_beats[$ _m.tag] = { i: _m.i, extra: _m.extra };
+            break;
+        case "room":
+            var _target = asset_get_index(_m.name);
+            if (room_exists(_target) && room != _target) { room_goto(_target); _n.show_beats = {}; }
             break;
     }
 }
@@ -377,12 +466,29 @@ function net_receive_beacon(_ip, _m) {
 // EVENTOS (los llama obj_game_manager)
 // =============================================================================
 
+/// @desc Begin Step de obj_game_manager (antes de que nadie lea input).
+function net_begin_step() {
+    switch (global.net.role) {
+        case NET_ROLE.HOST:   net_host_tick_inputs(); break;
+        case NET_ROLE.CLIENT:
+            if (!global.net.connected) break;
+            net_client_send_input();
+            net_client_tick_puppets();
+            break;
+    }
+}
+
 /// @desc Step de obj_game_manager.
 function net_update() {
     switch (global.net.role) {
         case NET_ROLE.HOST:   net_host_update();   break;
         case NET_ROLE.CLIENT: net_client_update(); break;
     }
+}
+
+/// @desc End Step de obj_game_manager: el host manda la foto del mundo ya con todo movido.
+function net_end_step() {
+    if (global.net.role == NET_ROLE.HOST) net_host_send_snapshot();
 }
 
 /// @desc Async - Networking de obj_game_manager: TODO lo que llega por la red pasa por acá.
@@ -395,9 +501,11 @@ function net_async() {
         case network_type_connect:   // host: se conectó un equipo
             if (_n.role != NET_ROLE.HOST) break;
             var _s = async_load[? "socket"];
-            _n.clients[$ string(_s)] = { socket: _s, ip: async_load[? "ip"], heard: current_time };
+            _n.clients[$ string(_s)] = { socket: _s, ip: async_load[? "ip"], heard: current_time, udp_ip: "", udp_port: -1, echo: 0 };
             net_send(_s, { t: "welcome", ver: NET_VERSION });
+            _n.show_sent = {};   // el que entra tiene que enterarse en qué beat va cada show
             net_host_send_players();
+            net_send(_s, { t: "room", name: room_get_name(room) });
             break;
 
         case network_type_disconnect:
@@ -418,6 +526,13 @@ function net_async() {
             break;
 
         case network_type_data:
+            if (_id == _n.udp_game) {   // binario: input (host) o foto del mundo (cliente)
+                var _b = async_load[? "buffer"];
+                var _pkt = buffer_read(_b, buffer_u8);
+                if (_pkt == NET_PKT.INPUT && _n.role == NET_ROLE.HOST) net_host_read_input(_b, async_load[? "ip"], async_load[? "port"]);
+                else if (_pkt == NET_PKT.SNAPSHOT && _n.role == NET_ROLE.CLIENT && _n.connected) net_client_read_snapshot(_b);
+                break;
+            }
             var _m = net_unpack(async_load[? "buffer"]);
             if (_m == undefined) break;
             if (_id == _n.udp) {
@@ -429,12 +544,4 @@ function net_async() {
             }
             break;
     }
-}
-
-// =============================================================================
-// INPUT DE LOS JUGADORES REMOTOS (Parte 2: el cliente lo manda cada frame)
-// =============================================================================
-
-/// @desc get_player_input de un jugador "net": por ahora se queda quieto.
-function net_fill_input(_key, _input) {
 }

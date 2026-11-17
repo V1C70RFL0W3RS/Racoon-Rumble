@@ -48,3 +48,12 @@ apilables), shows de TV por beats (ADR-005) y clips de mejores momentos (ADR-006
   input) para no correr los índices de los demás.
 - El broadcast puede no llegar (routers con aislamiento de clientes, adaptadores virtuales en Windows, Android que
   filtra broadcast): queda la IP a mano.
+
+## Actualización — Parte 2 (input remoto y marionetas)
+- Implementado como estaba planeado: input por UDP cada frame (contadores de pulsaciones), foto completa a 60/s,
+  marionetas con el Draw de siempre y el Step cortado, efectos "hoja" y sonidos como cosméticos, shows con
+  `net_show_beat` (la TV del lobby ya va igual en los dos equipos).
+- **Cambio**: el host NO compara la IP del input con la de TCP (en Android no coincidían); usa la del paquete UDP.
+- **Medido**: pérdida < 2 % y ~17 ms de ping en una red de casa. El cuello de botella era la CPU del celular con la
+  VM: **en Android se compila con YYC**. El celular de host queda cerca del límite (cpu ~92 de 60): optimizar antes
+  de sumar cosas pesadas.

@@ -1,3 +1,4 @@
+if (net_is_client()) exit;   // LAN: esto lo decide el host (scr_net)
 // El punto está "ocupado" si mi objeto existe, nadie lo sostiene y sigue cerca.
 // (Un gorro que alguien se puso deja de existir como instancia: cuenta como libre.)
 var _occupied = instance_exists(current_item)

@@ -185,7 +185,7 @@ function BeatSay(_who, _text, _scene = show_scene_studio, _tokens = undefined, _
             if (floor(shown) div SHOW_VOICE_EVERY != _before div SHOW_VOICE_EVERY
                 && string_char_at(text, floor(shown)) != " ") {
                 var _sp = tv_speaker(who);
-                if (_sp != undefined && _sp.voice != -1 && _r.gain > 0) audio_play_sfx(_sp.voice, SHOW_VOICE_PITCH_VAR, SFX_PRIORITY_NORMAL, _r.gain);
+                if (_sp != undefined && _sp.voice != -1 && _r.gain > 0) audio_play_sfx(_sp.voice, SHOW_VOICE_PITCH_VAR, SFX_PRIORITY_NORMAL, _r.gain, false);
             }
             return false;
         }
@@ -226,7 +226,7 @@ function show_beat_sfx(_beat, _snd) {
 
 /// @desc Hace sonar el sonido del beat (si tiene), al volumen del show (la TV del lobby, más bajo).
 function show_beat_play_sfx(_beat, _r) {
-    if (_beat.sfx != -1 && _r.gain > 0) audio_play_sfx(_beat.sfx, 0.02, SFX_PRIORITY_NORMAL, _r.gain);
+    if (_beat.sfx != -1 && _r.gain > 0) audio_play_sfx(_beat.sfx, 0.02, SFX_PRIORITY_NORMAL, _r.gain, false);
 }
 
 /// @desc Arma la lista de beats de una charla del archivo de datos ([{who, text}, ...]).
@@ -252,18 +252,24 @@ function show_pick(_arr) {
 
 /// @desc Show de la TV del lobby: la placa del torneo un rato y después una charla de los
 ///       presentadores, elegida sin repetir hasta agotarlas. Al terminar, obj_tv pide el siguiente.
-function show_lobby_next() {
-    var _bag = global.tv.chatter_bag;
-    if (array_length(_bag) == 0) {
-        for (var _i = 0; _i < array_length(global.tv_lobby_chatter); _i++) array_push(_bag, _i);
-        array_shuffle_ext(_bag);
+function show_lobby_next(_chat = undefined) {
+    // _chat: qué charla (índice en tv_lobby_chatter; -1 = ninguna). Sin indicar, la siguiente de la bolsa.
+    // En LAN la elige el host y el cliente pide la misma (obj_tv, net_show_target).
+    if (_chat == undefined) {
+        var _bag = global.tv.chatter_bag;
+        if (array_length(_bag) == 0) {
+            for (var _i = 0; _i < array_length(global.tv_lobby_chatter); _i++) array_push(_bag, _i);
+            array_shuffle_ext(_bag);
+        }
+        _chat = (array_length(_bag) > 0) ? array_pop(_bag) : -1;
     }
     var _beats = [new BeatProgram(tv_program_lobby_wait, SHOW_LOBBY_CARD_FRAMES, lobby_tv_info)];
-    if (array_length(_bag) > 0) {
-        show_append(_beats, show_beats_from_lines(global.tv_lobby_chatter[array_pop(_bag)]));
+    if (_chat >= 0 && _chat < array_length(global.tv_lobby_chatter)) {
+        show_append(_beats, show_beats_from_lines(global.tv_lobby_chatter[_chat]));
     }
     var _r = show_runner_create(_beats, lobby_tv_tokens());
     _r.gain = SHOW_LOBBY_GAIN;   // la tele de la sala suena más bajo que el juego
+    _r.chat = _chat;
     return _r;
 }
 

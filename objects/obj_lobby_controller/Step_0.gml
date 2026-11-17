@@ -1,3 +1,4 @@
+if (net_is_client()) exit;   // LAN: esto lo decide el host (scr_net)
 switch (phase) {
     case LOBBY_PHASE.WAIT:
         // Unirse ya estando en el lobby: el jugador nuevo llega por el tubo, como todos.

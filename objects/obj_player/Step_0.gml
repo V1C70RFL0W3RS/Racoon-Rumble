@@ -1,3 +1,4 @@
+if (net_is_client()) exit;   // LAN: en el cliente es una marioneta (no simula; scr_net_sync)
 // --- obj_player → Step Event ---
 
 if (state == PLAYER_STATE.DEAD) { dead_frames++; exit; }
