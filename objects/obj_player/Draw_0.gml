@@ -28,6 +28,9 @@ palette_reset();
 // 4. Puntitos de munición (accesibilidad), fuera del shader
 player_draw_ammo_pips();
 
+// 5. Casa: barrita que se llena mientras mantiene "irse"
+player_draw_leave_bar();
+
 if (DEBUG_TOOLS) player_debug_arm(_ang);          // TEMPORAL
 if (DEBUG_TOOLS) corpse_debug_draw_joint();       // TEMPORAL
 if (DEBUG_TOOLS && held_item != noone && held_item.fires) {

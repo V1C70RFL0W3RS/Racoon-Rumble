@@ -123,14 +123,14 @@ function debug_shortcuts_step() {
     if (!DEBUG_SHORTCUTS) return false;
     var _sc = global.debug_sc;
     if (!_sc.open) {
-        if (keyboard_check_pressed(DEBUG_SC_KEY) || ui_button_tapped(ui_corner_button_rect())) {
+        if (input_debug_shortcuts_pressed() || ui_button_tapped(ui_corner_button_rect())) {
             _sc.open = true;
             _sc.list = ui_list_create(_sc.items, 0.2, 0.06);   // la misma lista que el menú (scr_ui_draw)
             return true;
         }
         return false;
     }
-    if (keyboard_check_pressed(DEBUG_SC_KEY) || keyboard_check_pressed(vk_escape)) { _sc.open = false; return true; }
+    if (input_debug_shortcuts_pressed() || ui_back_pressed()) { _sc.open = false; return true; }   // F4/Select o Esc/B
     var _pick = ui_list_step(_sc.list);
     if (_pick >= 0) debug_sc_run(_sc.items[_pick]);
     return true;

@@ -36,6 +36,17 @@ function menu_main_back() {
     return ui_back_pressed() || ui_button_tapped(ui_corner_button_rect(true));
 }
 
+/// @desc Pantalla de unirse: B de un mando que YA está unido saca solo a ese jugador (sin instancias en el
+///       menú, la lista se compacta en el momento). B de un mando sin unir, Esc o [ VOLVER ] = volver.
+function menu_main_leave() {
+    var _g = gamepad_any_pressed(INPUT_PAD_BACK);
+    var _i = (_g >= 0) ? lobby_find_device("gamepad", _g) : -1;
+    if (_i < 0) return false;
+    lobby_leave(_i);
+    lobby_remove_left();
+    return true;
+}
+
 /// @desc Step del menú.
 function menu_main_step() {
     switch (screen) {
@@ -50,6 +61,7 @@ function menu_main_step() {
             break;
 
         case MENU_SCREEN.PLAYERS:
+            if (menu_main_leave()) break;   // B de un mando unido: se va SOLO ese jugador
             if (menu_main_back()) { lobby_reset(); menu_goto_main(); break; }
             lobby_scan_join();
             // Cualquier jugador unido puede seguir a la casa con START (Enter, Start del mando o el botón táctil).
@@ -159,6 +171,7 @@ function menu_draw_players() {
         ui_draw_body("Presioná ESPACIO (teclado) o A (mando) para unirte", 0.4);
         if (touch_enabled()) ui_draw_body("Celular: tocá la pantalla para unirte", 0.46);
         ui_draw_body("START (Enter) para ir a la casa", 0.62);
+        ui_draw_body("Mando unido: B para salir de la lista", 0.68, c_gray);
     }
 }
 

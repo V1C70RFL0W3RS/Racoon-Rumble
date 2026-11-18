@@ -150,7 +150,8 @@ function net_client_send_input() {
         var _in = input_read_device(_p.device_type, _p.device_index);
         buffer_write(_b, buffer_u16, _p.key);
         buffer_write(_b, buffer_s8, _in.move_x);
-        buffer_write(_b, buffer_u8, _in.jump_held | (_in.fire_held << 1) | (_in.up_held << 2) | (_in.down_held << 3));
+        buffer_write(_b, buffer_u8, _in.jump_held | (_in.fire_held << 1) | (_in.up_held << 2) | (_in.down_held << 3)
+                                    | (_in.pad_lost << 4));   // su mando se desconectó: el host no lo espera
         for (var k = 0; k < array_length(_names); k++) {
             if (_in[$ _names[k]]) _p.presses[k] = (_p.presses[k] + 1) mod 256;
             buffer_write(_b, buffer_u8, _p.presses[k]);
@@ -243,6 +244,7 @@ function net_fill_input(_key, _input) {
     _input.fire_held = (_r.held & 2) != 0;
     _input.up_held   = (_r.held & 4) != 0;
     _input.down_held = (_r.held & 8) != 0;
+    _input.pad_lost  = (_r.held & 16) != 0;
     var _names = NET_PRESS_NAMES;
     for (var k = 0; k < array_length(_names); k++) _input[$ _names[k]] = _r.pressed[k];
 }

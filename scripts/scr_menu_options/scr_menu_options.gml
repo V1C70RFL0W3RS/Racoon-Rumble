@@ -20,12 +20,12 @@ function menu_option(_label, _ctx, _get, _step) {
 
 /// @desc Cursor nuevo (uno por jugador, ver obj_player Create).
 function menu_cursor_create() {
-    return { index: 0, nav_dir: 0, nav_timer: 0 };
+    return { index: 0, dir: 0, timer: 0 };   // dir/timer: repetición al mantener (nav_repeat)
 }
 function menu_cursor_reset(_c) {
     _c.index = 0;
-    _c.nav_dir = 0;
-    _c.nav_timer = 0;
+    _c.dir = 0;
+    _c.timer = 0;
 }
 
 /// @desc El contexto real de una opción para quien la usa.
@@ -42,12 +42,7 @@ function menu_options_navigate(_m, _c, _in, _requester) {
     var _v = _in.down_held - _in.up_held;
     var _h = _in.move_x;
     var _code = (_v != 0) ? 10 * _v : _h;   // un código por dirección (vertical gana)
-    if (_code == 0) { _c.nav_dir = 0; return; }
-
-    var _act = false;
-    if (_code != _c.nav_dir) { _c.nav_dir = _code; _c.nav_timer = MENU_REPEAT_DELAY; _act = true; }
-    else if (--_c.nav_timer <= 0) { _c.nav_timer = MENU_REPEAT_RATE; _act = true; }
-    if (!_act) return;
+    if (!nav_repeat(_c, _code)) return;   // misma repetición que las listas del menú (scr_ui_draw)
 
     var _n = array_length(_m.menu);
     if (_v != 0) {

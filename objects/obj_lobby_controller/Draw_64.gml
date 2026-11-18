@@ -19,9 +19,9 @@ if (start_timer < LOBBY_START_FRAMES) {
     exit;
 }
 
-var _n = array_length(global.match.players_joined);
+var _n = lobby_count_present();   // sin los que se fueron
 ui_draw_body("Jugadores: " + string(_n) + " / " + string(lobby_get_max_players()), 0.1);
-ui_draw_body("Unirse: ESPACIO (teclado) o A (mando)", 0.16);
+ui_draw_body("Unirse: ESPACIO (teclado) o A (mando)   ·   Irse: mantener RETROCESO o SELECT", 0.16);
 ui_draw_body((_n < LOBBY_MIN_PLAYERS)
     ? "Hacen falta al menos " + string(LOBBY_MIN_PLAYERS) + " jugadores"
     : "Siéntense todos en el sofá para empezar", 0.9);

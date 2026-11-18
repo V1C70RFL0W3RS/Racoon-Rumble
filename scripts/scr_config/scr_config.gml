@@ -8,6 +8,7 @@
 #macro DEBUG_SHORTCUTS true
 #macro Release:DEBUG_SHORTCUTS false
 #macro DEBUG_SC_KEY     vk_f4   // abre/cierra el panel de atajos
+#macro DEBUG_SC_PAD     gp_select   // lo mismo con el mando: Back / Select / Share
 #macro DEBUG_SC_PLAYERS 4       // los atajos completan con jugadores de relleno hasta este número
 #macro DEBUG_DOT_HALF 1   // puntos de depuración: cuadro de (2 × esto + 1) px; 1 = 3x3, 2 = 5x5
 
@@ -62,7 +63,23 @@ enum PLAYER_STATE { IDLE, RUN, JUMP, FALL, CROUCH, SLIDE, HURT, DEAD, RAGDOLL, S
 // =============================================================================
 // INPUT
 // =============================================================================
-#macro INPUT_STICK_DEADZONE 0.25   // el stick debe pasar de esto para contar como movimiento
+#macro INPUT_STICK_DEADZONE 0.25   // el stick debe pasar de esto para contar como movimiento (izquierda/derecha)
+#macro INPUT_STICK_VERTICAL 0.5    // arriba/abajo piden más: correr en diagonal no agacha ni apunta arriba sin querer
+
+// --- Mando (scr_player_input) ---
+// DECISIÓN: el esquema de botones vive SOLO aquí. Reasignar botones en ajustes (más adelante) = cambiar
+// estos valores por variables del jugador, sin tocar el resto del juego.
+#macro INPUT_GAMEPAD_SLOTS  12            // ranuras que revisa GameMaker (Windows: 0-3 XInput, 4-11 el resto)
+#macro INPUT_PAD_JUMP       gp_face1      // A / Cruz
+#macro INPUT_PAD_GRAB       gp_face3      // X / Cuadrado
+#macro INPUT_PAD_RAGDOLL    gp_face4      // Y / Triángulo
+#macro INPUT_PAD_FIRE       gp_shoulderrb // RT / R2 (gatillo)
+#macro INPUT_PAD_FIRE_ALT   gp_shoulderr  // RB / R1: también dispara
+#macro INPUT_PAD_START      gp_start      // Start / Options
+#macro INPUT_PAD_LEAVE      gp_select     // mantener en la casa = irse (Back / Select / Share)
+#macro INPUT_PAD_JOIN       gp_face1      // unirse (el mismo que saltar)
+#macro INPUT_PAD_CONFIRM    gp_face1      // menús: elegir
+#macro INPUT_PAD_BACK       gp_face2      // menús: volver (B / Círculo)
 
 // --- Controles táctiles (scr_touch) ---
 // Tamaños en fracciones del LADO CORTO de la pantalla (u): se ven igual en cualquier celular.
@@ -368,6 +385,9 @@ enum HIT_ZONE { HEAD, BODY, TOP }
 #macro LOBBY_START_FRAMES  180    // cuenta regresiva con todos sentados (3 s)
 #macro LOBBY_DIM_ALPHA     0.6    // cuánto se oscurece la sala al final de la cuenta
 #macro LOBBY_RESPAWN_FRAMES 120   // muerto en el lobby: vuelve por el tubo a los 2 s
+#macro LOBBY_LEAVE_FRAMES   60    // mantener "irse" (Select / Retroceso) 1 s para salir de la casa
+#macro LOBBY_LEAVE_BAR_W    14    // barrita de "irse" sobre la cabeza: ancho (px del mundo)
+#macro LOBBY_LEAVE_BAR_GAP  6     // y cuánto arriba de la cabeza
 #macro LOBBY_ZOOM_FRAMES   75     // la cámara tarda esto en "meterse" en la TV
 enum LOBBY_PHASE { WAIT, ZOOM, SHOW }
 
@@ -600,7 +620,7 @@ enum DISPLAY_MODE { WINDOW, BORDERLESS, FULLSCREEN }
 // RED LAN (scr_net, ADR-007): el host simula, los clientes mandan input y dibujan
 // =============================================================================
 #macro NET_GAME_ID          "RACOON_RUMBLE"   // los anuncios de otros programas se ignoran
-#macro NET_VERSION          7      // host y cliente con versiones distintas no se conectan
+#macro NET_VERSION          8      // host y cliente con versiones distintas no se conectan
 #macro NET_PORT_TCP         6510   // mensajes importantes (unirse, cambios de room, puntajes...)
 #macro NET_PORT_UDP         6511   // input de los clientes y foto del mundo del host (UDP: lo último gana)
 #macro NET_PORT_DISCOVERY   6512   // anuncios del host por broadcast (UDP) para encontrar la partida
@@ -620,3 +640,5 @@ enum DISPLAY_MODE { WINDOW, BORDERLESS, FULLSCREEN }
 #macro UI_LIST_ROW_FRAC     0.07   // alto de cada fila, en fracción del alto de la pantalla
 #macro UI_LIST_ROW_MIN      30     // y como mínimo, en px (pantallas chicas: que se pueda tocar)
 #macro UI_MOBILE_REF_H      360    // celular: la interfaz se agranda x1 cada tantos px de alto (1080 → x3)
+#macro UI_PAD_LOST_Y        0.26   // aviso "mando desconectado": borde de abajo del primero (fracción del alto)
+#macro UI_PAD_LOST_STEP     0.05   // y separación entre avisos

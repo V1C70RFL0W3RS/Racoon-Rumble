@@ -16,11 +16,21 @@ function lobby_reset() {
 
 /// @desc player_index del host. En local, el primero que se unió. En una partida LAN abierta aquí, el
 ///       primero que se unió EN ESTE EQUIPO (un jugador remoto puede haber entrado antes, pero no manda).
+///       Salta a los ausentes (se fue, o su mando está desconectado): si no, nadie podría seguir desde el
+///       podio ni tocar la PC del host hasta que vuelva.
 function lobby_host_index() {
-    if (!net_is_host()) return LOBBY_HOST_INDEX;
     var _list = global.match.players_joined;
-    for (var i = 0; i < array_length(_list); i++) if (_list[i].device_type != "net") return i;
+    for (var i = 0; i < array_length(_list); i++) {
+        if (lobby_is_away(_list[i])) continue;
+        if (!net_is_host() || _list[i].device_type != "net") return i;
+    }
     return LOBBY_HOST_INDEX;
+}
+
+/// @desc ¿Este jugador no está? Se fue (left: salió de la casa o su equipo LAN se desconectó) o se le
+///       desconectó el mando (pad_lost: su mapache se queda quieto esperando que vuelva).
+function lobby_is_away(_p) {
+    return (_p[$ "left"] ?? false) || (_p[$ "pad_lost"] ?? false);
 }
 
 /// @desc ¿Es el host? Todo lo que pide permiso de host pasa por aquí.
@@ -32,13 +42,18 @@ function lobby_is_host(_player_index) {
 /// ¿Ese dispositivo puntual ya está en la lista de unidos?
 /// </summary>
 function lobby_device_joined(_device_type, _device_index) {
+    return lobby_find_device(_device_type, _device_index) >= 0;
+}
+
+/// @desc player_index del jugador que usa ese dispositivo, o -1. Los que se fueron (left) no cuentan:
+///       su dispositivo queda libre para volver a unirse.
+function lobby_find_device(_device_type, _device_index) {
     var _list = global.match.players_joined;
     for (var i = 0; i < array_length(_list); i++) {
-        if (_list[i].device_type == _device_type && _list[i].device_index == _device_index) {
-            return true;
-        }
+        var _p = _list[i];
+        if (_p.device_type == _device_type && _p.device_index == _device_index && !(_p[$ "left"] ?? false)) return i;
     }
-    return false;
+    return -1;
 }
 
 /// @desc Máximo de jugadores actual (el que el host tiene configurado).
@@ -52,8 +67,7 @@ function lobby_get_max_players() {
 /// Respeta el límite ACTIVO (lobby_settings.max_players).
 /// </summary>
 function lobby_add_player(_device_type, _device_index) {
-    var _max = lobby_get_max_players();
-    if (array_length(global.match.players_joined) >= _max) return false;
+    if (lobby_count_present() >= lobby_get_max_players()) return false;   // los que se fueron no ocupan lugar
 
     array_push(global.match.players_joined, {
         device_type:  _device_type,
@@ -69,18 +83,7 @@ function lobby_add_player(_device_type, _device_index) {
 /// @desc Qué dispositivos de ESTE equipo apretaron el botón de unirse este frame (estén unidos o no):
 ///       [[device_type, device_index], ...]. Lo usan el lobby (local / host) y el cliente LAN.
 function lobby_join_presses() {
-    var _out = [];
-    // Jugador teclado normal (WASD + espacio): uno solo posible.
-    if (keyboard_check_pressed(LOBBY_JOIN_KEY)) array_push(_out, ["keyboard", 0]);
-    // TEMPORAL: segundo teclado de testeo (flechas + numpad).
-    if (keyboard_check_pressed(LOBBY_JOIN_KEY_TEST)) array_push(_out, ["keyboard2", 0]);
-    // Celular (o PC con los botones táctiles prendidos): tocar la pantalla en cualquier lugar.
-    if (touch_enabled() && global.touch.tapped) array_push(_out, ["touch", 0]);
-    // Gamepads conectados (mismo botón que el salto: gp_face1).
-    for (var g = 0; g < 12; g++) {
-        if (gamepad_is_connected(g) && gamepad_button_check_pressed(g, gp_face1)) array_push(_out, ["gamepad", g]);
-    }
-    return _out;
+    return input_join_presses();   // leer los dispositivos es cosa de la capa de input (scr_player_input)
 }
 
 /// <summary>
@@ -104,8 +107,9 @@ function lobby_scan_join() {
 ///       le cuentan el SKIP como votado y en el podio vota lo mismo que el host, así uno solo puede probar.
 function lobby_is_dummy(_player_index) {
     var _p = global.match.players_joined[_player_index];
-    // LAN: un jugador cuyo equipo se desconectó (left) tampoco aprieta nada: cuenta igual que el relleno.
-    return _p.device_type == "dummy" || (_p[$ "left"] ?? false);
+    // Un ausente (se fue, o se le desconectó el mando) tampoco aprieta nada: cuenta igual que el relleno,
+    // así no traba el SKIP de los shows ni la votación del podio.
+    return _p.device_type == "dummy" || lobby_is_away(_p);
 }
 
 /// @desc Cuántos jugadores siguen en la partida (sin contar los que se desconectaron).
@@ -116,12 +120,103 @@ function lobby_count_present() {
     return _n;
 }
 
-/// @desc LAN: saca de la lista a los jugadores que se desconectaron. Solo al volver a la casa (todavía no
-///       hay instancias en la room nueva, así que correr los índices no rompe nada).
+/// @desc Cuántos pueden jugar AHORA (sin los que se fueron ni los que tienen el mando desconectado).
+function lobby_count_active() {
+    var _n = 0;
+    var _list = global.match.players_joined;
+    for (var i = 0; i < array_length(_list); i++) if (!lobby_is_away(_list[i])) _n++;
+    return _n;
+}
+
+/// @desc Saca de la lista a los que se fueron (left). Se llama donde correr los índices no rompe nada: en el
+///       menú, al volver a la casa y al empezar la partida desde la casa. Por las dudas, renumera a los
+///       mapaches que todavía existan (y borra el de quien se fue), así ninguno queda con un índice viejo.
 function lobby_remove_left() {
     var _list = global.match.players_joined;
-    for (var i = array_length(_list) - 1; i >= 0; i--) if (_list[i][$ "left"] ?? false) array_delete(_list, i, 1);
+    var _n = array_length(_list);
+    var _new_index = array_create(_n, -1);
+    var _k = 0;
+    for (var i = 0; i < _n; i++) if (!(_list[i][$ "left"] ?? false)) _new_index[i] = _k++;
+    if (_k == _n) return;   // nadie se fue
+
+    with (obj_player) {
+        var _ni = (player_index < _n) ? _new_index[player_index] : -1;
+        if (_ni < 0) instance_destroy(); else player_index = _ni;
+    }
+    for (var i = _n - 1; i >= 0; i--) if (_new_index[i] < 0) array_delete(_list, i, 1);
     net_players_changed();
+}
+
+// =============================================================================
+// MANDOS QUE SE DESCONECTAN Y JUGADORES QUE SE VAN
+// =============================================================================
+
+/// @desc Begin Step (obj_game_manager), antes de que nadie lea input. Reconecta mandos (A en un mando libre)
+///       y anota en cada jugador si su mando está desconectado (pad_lost), para que no trabe a nadie.
+///       En el cliente LAN solo reconecta a SUS jugadores locales: la lista es del host.
+function lobby_devices_update() {
+    if (net_is_client()) { gamepad_rebind_lost(global.net.local_players); return; }
+    var _list = global.match.players_joined;
+    if (gamepad_rebind_lost(_list)) net_players_changed();
+    for (var i = 0; i < array_length(_list); i++) {
+        var _p = _list[i];
+        if (_p.device_type == "dummy" || (_p[$ "left"] ?? false)) continue;
+        var _lost = get_player_input(i).pad_lost;   // un mando local, o el de un jugador LAN (llega en su input)
+        if (_lost != (_p[$ "pad_lost"] ?? false)) { _p.pad_lost = _lost; net_players_changed(); }
+    }
+}
+
+/// @desc Un jugador se va (de la casa o del menú): queda marcado left y su mapache desaparece soltando lo
+///       que tenía. Su lugar se libera; el índice se corre recién en lobby_remove_left.
+function lobby_leave(_player_index) {
+    global.match.players_joined[_player_index].left = true;
+    with (obj_player) {
+        if (player_index != _player_index) continue;
+        if (using != noone && instance_exists(using)) interact_end(using, id);   // ropero / PC / sofá
+        player_drop_item(0, 0, 0);
+        player_unequip_drop_all();
+        fx_smoke_puff(x, y);
+        instance_destroy();
+    }
+    var _tube = instance_find(obj_lobby_tube, 0);   // si todavía esperaba para salir del tubo
+    if (_tube != noone) {
+        var _k = array_get_index(_tube.queue, _player_index);
+        if (_k >= 0) array_delete(_tube.queue, _k, 1);
+    }
+    net_players_changed();
+}
+
+/// @desc Casa: quien MANTIENE "irse" LOBBY_LEAVE_FRAMES se va. Ejecutar como obj_lobby_controller (leave_hold).
+///       DECISIÓN: mantener y no apretar, para que no pase sin querer. Los jugadores LAN no se van así
+///       (su equipo tendría que volver a pedir lugar; ver contexto_mando.md, pendientes).
+function lobby_scan_leave() {
+    var _list = global.match.players_joined;
+    for (var i = 0; i < array_length(_list); i++) {
+        if (array_length(leave_hold) <= i) leave_hold[i] = 0;
+        var _p = _list[i];
+        var _ok = _p.device_type != "net" && !lobby_is_dummy(i) && get_player_input(i).leave_held;
+        // En ragdoll no: el cuerpo es de las piezas del cadáver y hay que esperar a que se levante.
+        with (obj_player) if (player_index == i && state == PLAYER_STATE.RAGDOLL) _ok = false;
+        leave_hold[i] = _ok ? leave_hold[i] + 1 : 0;
+        if (leave_hold[i] >= LOBBY_LEAVE_FRAMES) { leave_hold[i] = 0; lobby_leave(i); }
+    }
+}
+
+/// @desc Draw de obj_player: barrita sobre la cabeza que se llena mientras mantiene "irse".
+function player_draw_leave_bar() {
+    var _t = lobby_leave_progress(player_index);
+    if (_t <= 0) return;
+    var _x0 = x - LOBBY_LEAVE_BAR_W / 2;
+    var _y0 = bbox_top - LOBBY_LEAVE_BAR_GAP;
+    draw_rectangle_colour(_x0 - 1, _y0 - 1, _x0 + LOBBY_LEAVE_BAR_W, _y0 + 2, c_black, c_black, c_black, c_black, false);
+    draw_rectangle_colour(_x0, _y0, _x0 + (LOBBY_LEAVE_BAR_W - 1) * _t, _y0 + 1, c_red, c_red, c_red, c_red, false);
+}
+
+/// @desc Avance de "mantener para irse" de un jugador (0-1), para dibujarlo. 0 si no está apretando.
+function lobby_leave_progress(_player_index) {
+    var _c = instance_find(obj_lobby_controller, 0);
+    if (_c == noone || array_length(_c.leave_hold) <= _player_index) return 0;
+    return _c.leave_hold[_player_index] / LOBBY_LEAVE_FRAMES;
 }
 
 /// @desc ¿Algún jugador unido apretó START (Enter / Start / botón táctil) este frame?
@@ -146,7 +241,7 @@ function lobby_join_push(_list, _device_type, _device_index) {
 /// @desc ¿Están TODOS los jugadores unidos sentados, y son al menos LOBBY_MIN_PLAYERS? (Los que
 ///       todavía no salieron del tubo no tienen instancia: no cuentan como sentados.)
 function lobby_everyone_seated() {
-    var _n = lobby_count_present();   // LAN: un desconectado no puede sentarse; no se lo espera
+    var _n = lobby_count_active();   // un ausente (LAN o mando desconectado) no puede sentarse; no se lo espera
     return _n >= LOBBY_MIN_PLAYERS && lobby_count_seated() >= _n;
 }
 
@@ -159,7 +254,7 @@ function lobby_count_seated() {
 
 /// @desc Valores para las {marcas} de las charlas de la TV del lobby (datafiles/tv_es.json).
 function lobby_tv_tokens() {
-    return { jugadores: array_length(global.match.players_joined), max: lobby_get_max_players() };
+    return { jugadores: lobby_count_present(), max: lobby_get_max_players() };
 }
 
 /// @desc Lo que la TV del lobby muestra (tv_program_lobby_wait): cuántos hay, cuántos sentados y
@@ -168,7 +263,7 @@ function lobby_tv_info() {
     var _c  = instance_find(obj_lobby_controller, 0);
     var _cd = (_c != noone && _c.start_timer < LOBBY_START_FRAMES) ? ceil(_c.start_timer / room_speed) : -1;
     return {
-        joined:      array_length(global.match.players_joined),
+        joined:      lobby_count_present(),
         max_players: lobby_get_max_players(),
         seated:      lobby_count_seated(),
         countdown:   _cd

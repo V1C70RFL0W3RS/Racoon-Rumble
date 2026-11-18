@@ -128,6 +128,21 @@ function ui_draw_hint_at(_text, _gx, _gy) {
     draw_set_valign(fa_top);
 }
 
+/// @desc Arriba de todo (Draw GUI End de obj_game_manager): un aviso por cada jugador con el mando
+///       desconectado, en todas las pantallas (menú, casa, partida, shows, podio).
+function ui_draw_pad_lost() {
+    var _list = global.match.players_joined;
+    var _k = 0;
+    for (var i = 0; i < array_length(_list); i++) {
+        var _p = _list[i];
+        if (!(_p[$ "pad_lost"] ?? false) || (_p[$ "left"] ?? false)) continue;
+        var _text = "J" + string(i + 1) + " (" + global.player_palette[_p.color_index].name
+                  + "): mando desconectado. Conectalo, o apretá A en otro mando";
+        ui_draw_hint_at(_text, display_get_gui_width() / 2, display_get_gui_height() * (UI_PAD_LOST_Y + _k * UI_PAD_LOST_STEP));
+        _k++;
+    }
+}
+
 
 // =============================================================================
 // LISTA DE OPCIONES (menú principal, buscar partida, atajos de prueba)
@@ -160,34 +175,27 @@ function ui_tap() {
     return [device_mouse_x_to_gui(0), device_mouse_y_to_gui(0)];
 }
 
-/// @desc Arriba (-1) / abajo (1) apretado este frame, con teclado o cualquier mando.
+/// @desc Repetición al MANTENER una dirección (menús): actúa al apretar, espera MENU_REPEAT_DELAY y
+///       después repite cada MENU_REPEAT_RATE. _r = { dir, timer } de quien navega; _code = la dirección
+///       mantenida (0 = nada). Devuelve true en los frames en que hay que moverse.
+function nav_repeat(_r, _code) {
+    if (_code == 0) { _r.dir = 0; return false; }
+    if (_code != _r.dir) { _r.dir = _code; _r.timer = MENU_REPEAT_DELAY; return true; }
+    if (--_r.timer <= 0) { _r.timer = MENU_REPEAT_RATE; return true; }
+    return false;
+}
+
+/// @desc Arriba (-1) / abajo (1) este frame, con teclado o cualquier mando (cruceta o stick).
+///       Mantener repite. Llamar UNA vez por frame (lo hace ui_list_step).
 function ui_nav_pressed() {
-    var _dir = (keyboard_check_pressed(ord("S")) || keyboard_check_pressed(vk_down))
-             - (keyboard_check_pressed(ord("W")) || keyboard_check_pressed(vk_up));
-    for (var g = 0; g < 12; g++) {
-        if (!gamepad_is_connected(g)) continue;
-        _dir += gamepad_button_check_pressed(g, gp_padd) - gamepad_button_check_pressed(g, gp_padu);
-    }
-    return sign(_dir);
+    static _rep = { dir: 0, timer: 0 };
+    var _d = input_menu_dir_y();
+    return nav_repeat(_rep, _d) ? _d : 0;
 }
 
-/// @desc Confirmar: Enter (sin Alt: Alt+Enter es pantalla completa), Espacio o A de cualquier mando.
-function ui_confirm_pressed() {
-    if ((keyboard_check_pressed(vk_enter) && !keyboard_check(vk_alt)) || keyboard_check_pressed(vk_space)) return true;
-    for (var g = 0; g < 12; g++) {
-        if (gamepad_is_connected(g) && gamepad_button_check_pressed(g, gp_face1)) return true;
-    }
-    return false;
-}
-
-/// @desc Volver: Esc, el botón "atrás" de Android (llega como vk_backspace) o B de cualquier mando.
-function ui_back_pressed() {
-    if (keyboard_check_pressed(vk_escape) || keyboard_check_pressed(vk_backspace)) return true;
-    for (var g = 0; g < 12; g++) {
-        if (gamepad_is_connected(g) && gamepad_button_check_pressed(g, gp_face2)) return true;
-    }
-    return false;
-}
+/// @desc Confirmar / volver en las pantallas de menú (ver scr_player_input).
+function ui_confirm_pressed() { return input_menu_confirm_pressed(); }
+function ui_back_pressed()    { return input_menu_back_pressed(); }
 
 /// @desc Step de la lista: mueve el cursor y devuelve el índice elegido este frame, o -1. Si eligió
 ///       algo, quien la usa no debe leer más input este frame.

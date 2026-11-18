@@ -49,7 +49,7 @@ function palette_first_free_index() {
 function palette_is_taken(_color, _except = -1) {
     var _joined = global.match.players_joined;
     for (var i = 0; i < array_length(_joined); i++) {
-        if (i != _except && _joined[i].color_index == _color) return true;
+        if (i != _except && _joined[i].color_index == _color && !(_joined[i][$ "left"] ?? false)) return true;   // el de quien se fue queda libre
     }
     return false;
 }

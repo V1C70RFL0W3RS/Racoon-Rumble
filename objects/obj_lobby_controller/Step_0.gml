@@ -5,6 +5,7 @@ switch (phase) {
         var _new = lobby_scan_join();
         for (var i = 0; i < array_length(_new); i++) lobby_tube_enqueue(_new[i]);
 
+        lobby_scan_leave();     // mantener Select (o Retroceso) = irse de la casa
         lobby_respawn_dead();   // quien muere en el lobby vuelve por el tubo
 
         // Todos sentados en el sofá (mínimo LOBBY_MIN_PLAYERS): cuenta regresiva y empieza el show.

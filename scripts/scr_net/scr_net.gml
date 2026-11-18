@@ -177,7 +177,7 @@ function net_host_update() {
 
     network_send_broadcast(_n.udp, NET_PORT_DISCOVERY, _n.out, net_pack({
         t: "beacon", game: NET_GAME_ID, ver: NET_VERSION, name: net_host_name(), nonce: _n.nonce,
-        players: array_length(global.match.players_joined), max: lobby_get_max_players()
+        players: lobby_count_present(), max: lobby_get_max_players()
     }));
 
     net_host_send_players();
@@ -199,6 +199,7 @@ function net_host_send_players() {
             color: _pj[i].color_index,
             hat:   _pj[i].hat_index,
             nick:  _pj[i][$ "nick"] ?? "",   // apodo del torneo (lo pone el show de presentación)
+            lost:  _pj[i][$ "pad_lost"] ?? false,   // mando desconectado: todos ven el aviso
         });
     }
     net_host_broadcast_tcp({ t: "players", list: _list, where: net_where(), settings: global.match.lobby_settings });
@@ -547,7 +548,7 @@ function net_client_receive(_m) {
             for (var i = 0; i < array_length(_m.list); i++) {
                 var _e = _m.list[i];
                 array_push(_mirror, { device_type: "net", device_index: _e.key, color_index: _e.color,
-                                      hat_index: _e.hat, nick: _e.nick, ready: false });
+                                      hat_index: _e.hat, nick: _e.nick, ready: false, pad_lost: _e[$ "lost"] ?? false });
             }
             global.match.players_joined = _mirror;
             global.match.lobby_settings = _m.settings;   // la PC del host, el sofá y la TV del cliente lo usan
