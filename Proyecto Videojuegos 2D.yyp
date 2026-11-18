@@ -317,6 +317,7 @@
     {"id":{"name":"spr_skip_hand","path":"sprites/spr_skip_hand/spr_skip_hand.yy",},},
     {"id":{"name":"spr_sofa","path":"sprites/spr_sofa/spr_sofa.yy",},},
     {"id":{"name":"spr_spikes","path":"sprites/spr_spikes/spr_spikes.yy",},},
+    {"id":{"name":"spr_status_icons","path":"sprites/spr_status_icons/spr_status_icons.yy",},},
     {"id":{"name":"spr_tileset_1","path":"sprites/spr_tileset_1/spr_tileset_1.yy",},},
     {"id":{"name":"spr_tileset_10_1","path":"sprites/spr_tileset_10_1/spr_tileset_10_1.yy",},},
     {"id":{"name":"spr_tileset_10","path":"sprites/spr_tileset_10/spr_tileset_10.yy",},},

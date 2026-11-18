@@ -33,6 +33,37 @@ function lobby_is_away(_p) {
     return (_p[$ "left"] ?? false) || (_p[$ "pad_lost"] ?? false);
 }
 
+// =============================================================================
+// ESTADO DEL JUGADOR (ícono sobre la cabeza y aviso arriba de la pantalla)
+// =============================================================================
+
+enum PLAYER_STATUS { NONE = -1, PAD_LOST = 0, CONN_LOST = 1 }   // = cuadro de spr_status_icons
+
+/// @desc ¿Se le cortó la conexión LAN a su equipo (y se lo espera)? En el host: un jugador "net" marcado left.
+///       En el cliente: la marca que mandó el host (conn_lost). Los que se FUERON de la casa no cuentan: no son "net".
+function lobby_conn_lost(_p) {
+    return (_p.device_type == "net" && (_p[$ "left"] ?? false)) || (_p[$ "conn_lost"] ?? false);
+}
+
+/// @desc Qué le pasa a un jugador: PLAYER_STATUS (la conexión manda sobre el mando).
+function lobby_player_status(_player_index) {
+    var _list = global.match.players_joined;
+    if (_player_index < 0 || _player_index >= array_length(_list)) return PLAYER_STATUS.NONE;
+    var _p = _list[_player_index];
+    if (lobby_conn_lost(_p)) return PLAYER_STATUS.CONN_LOST;
+    if (_p[$ "pad_lost"] ?? false) return PLAYER_STATUS.PAD_LOST;
+    return PLAYER_STATUS.NONE;
+}
+
+/// @desc Draw de obj_player: el ícono de estado (mando tachado / Wi-Fi tachado) sobre la cabeza, titilando
+///       suave: así se entiende que está ESPERANDO, no quieto a propósito.
+function player_draw_status_icon() {
+    var _s = lobby_player_status(player_index);
+    if (_s == PLAYER_STATUS.NONE) return;
+    var _a = lerp(STATUS_ICON_ALPHA_MIN, 1, 0.5 + 0.5 * dsin(current_time * STATUS_ICON_BLINK_SPEED));
+    draw_sprite_ext(spr_status_icons, _s, x, bbox_top - STATUS_ICON_GAP, 1, 1, 0, c_white, _a);
+}
+
 /// @desc ¿Es el host? Todo lo que pide permiso de host pasa por aquí.
 function lobby_is_host(_player_index) {
     return _player_index == lobby_host_index();

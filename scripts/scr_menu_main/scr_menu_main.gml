@@ -84,7 +84,7 @@ function menu_main_step() {
         case MENU_SCREEN.CLIENT:
             // Sin socket = no se pudo conectar o se cortó: a la lista, con el motivo en pantalla.
             if (menu_main_back()) { net_client_lost(""); screen = MENU_SCREEN.BROWSE; break; }
-            if (global.net.tcp < 0) { screen = MENU_SCREEN.BROWSE; break; }
+            if (global.net.tcp < 0 && !net_client_reconnecting()) { screen = MENU_SCREEN.BROWSE; break; }
             break;
     }
 }
@@ -180,6 +180,10 @@ function menu_draw_client() {
     var _net = global.net;
     ui_draw_title("PARTIDA LAN", 0.12);
     ui_draw_body(_net.status, 0.22, _net.connected ? MENU_COLOR : c_orange);
+    if (net_client_reconnecting()) {
+        ui_draw_body("Reintentando conectar a " + _net.host_ip + "...", 0.3, c_gray);
+        return;
+    }
     if (!_net.connected) return;
 
     var _lines = [];

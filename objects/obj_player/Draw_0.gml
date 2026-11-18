@@ -31,6 +31,9 @@ player_draw_ammo_pips();
 // 5. Casa: barrita que se llena mientras mantiene "irse"
 player_draw_leave_bar();
 
+// 6. Ícono de estado: mando desconectado / se cortó la conexión (esperando que vuelva)
+player_draw_status_icon();
+
 if (DEBUG_TOOLS) player_debug_arm(_ang);          // TEMPORAL
 if (DEBUG_TOOLS) corpse_debug_draw_joint();       // TEMPORAL
 if (DEBUG_TOOLS && held_item != noone && held_item.fires) {

@@ -16,7 +16,7 @@
 /// Mensajes (t):
 ///   beacon  host → todos (UDP)  { game, ver, name, players, max, nonce }
 ///   welcome host → cliente      { ver }
-///   join    cliente → host      { local }            un jugador de ese equipo quiere unirse
+///   join    cliente → host      { local, pass }      un jugador de ese equipo quiere unirse (o VOLVER: pass)
 ///   joined  host → cliente      { local, key }       entró: su clave en players_joined
 ///   full    host → cliente      { local }            no hay lugar
 ///   players host → clientes     { list, where }      quiénes están (y latido del host)
@@ -48,7 +48,8 @@ function net_init() {
         players_dirty: false,   // cambió la lista de jugadores: se manda ya (no espera el latido)
         cosmetics:     [],   // efectos y sonidos de este frame para los clientes (net_cosmetic)
         snap_timer:    0,
-        join_requests: [],   // { socket, local } que lobby_scan_join convierte en jugadores
+        join_requests: [],   // { socket, local, pass } que lobby_scan_join convierte en jugadores
+        rejoin_wait:   [],   // { socket, local, pass, since }: volvió antes de que se note su corte (net_host_rejoin_step)
         nonce:         0,    // para reconocer el propio anuncio (y así saber la IP propia)
         my_ip:         "",
         // --- cliente ---
@@ -67,7 +68,27 @@ function net_init() {
         stat_in:       0,    // paquetes UDP recibidos y mandados (diagnóstico: net_draw_debug)
         stat_out:      0,
         ping:          -1,   // cliente: ida y vuelta al host en ms (promedio suave); -1 = sin medir
+        pass:          net_load_pass(),   // "pase" de este equipo: con él el host le devuelve SU lugar
+        connecting:    false,   // cliente: esperando el resultado de network_connect_async
+        reconnect_until: 0,     // cliente: se cortó sin querer; reintenta hasta este current_time (0 = no)
+        reconnect_at:  0,       // cliente: cuándo es el próximo intento
     };
+}
+
+/// @desc El pase de este equipo: un código al azar que se guarda en un archivo la primera vez, así sirve
+///       aunque el juego se cierre y se vuelva a abrir. El host lo anota en los jugadores de ese equipo.
+///       DECISIÓN: no se usa la IP (en un celular cambia al reconectarse al Wi-Fi) ni el socket (cambia siempre).
+function net_load_pass() {
+    ini_open(NET_PASS_FILE);
+    var _pass = ini_read_string("red", "pase", "");
+    if (_pass == "") {
+        // Mezcla del reloj y del azar: no depende de la semilla de random (podría ser igual en todos los equipos).
+        _pass = string(get_timer() mod 1000000) + string(floor(date_current_datetime() * 86400) mod 1000000)
+              + string(irandom(999999));
+        ini_write_string("red", "pase", _pass);
+    }
+    ini_close();
+    return _pass;
 }
 
 function net_is_host()   { return global.net.role == NET_ROLE.HOST; }
@@ -85,6 +106,9 @@ function net_close() {
     _n.role = NET_ROLE.OFFLINE;
     _n.clients = {};
     _n.join_requests = [];
+    _n.rejoin_wait = [];
+    _n.connecting = false;
+    _n.reconnect_until = 0;
     _n.my_ip = "";
     _n.inputs = {};
     _n.cosmetics = [];
@@ -171,6 +195,7 @@ function net_where() {
 ///       latido) y se sueltan los clientes que no dan noticias.
 function net_host_update() {
     var _n = global.net;
+    net_host_rejoin_step();
     if (_n.players_dirty) { _n.players_dirty = false; net_host_send_players(); }
     if (current_time - _n.beat_at < NET_BEACON_MS) return;
     _n.beat_at = current_time;
@@ -200,6 +225,7 @@ function net_host_send_players() {
             hat:   _pj[i].hat_index,
             nick:  _pj[i][$ "nick"] ?? "",   // apodo del torneo (lo pone el show de presentación)
             lost:  _pj[i][$ "pad_lost"] ?? false,   // mando desconectado: todos ven el aviso
+            cut:   lobby_conn_lost(_pj[i]),         // su equipo se cortó: todos ven el aviso
         });
     }
     net_host_broadcast_tcp({ t: "players", list: _list, where: net_where(), settings: global.match.lobby_settings });
@@ -399,8 +425,68 @@ function net_host_scan_join(_new) {
         if (!struct_exists(_n.clients, string(_r.socket))) continue;
         var _key = net_key_make(_r.socket, _r.local);
         if (lobby_device_joined("net", _key)) continue;
-        if (lobby_join_push(_new, "net", _key)) net_send(_r.socket, { t: "joined", local: _r.local, key: _key });
-        else                                     net_send(_r.socket, { t: "full",   local: _r.local });
+        if (lobby_join_push(_new, "net", _key)) {
+            global.match.players_joined[_new[array_length(_new) - 1]].net_pass = _r.pass;   // para que pueda volver
+            net_send(_r.socket, { t: "joined", local: _r.local, key: _key });
+        } else {
+            net_send(_r.socket, { t: "full", local: _r.local });
+        }
+    }
+}
+
+// =============================================================================
+// VOLVER A LA PARTIDA (reconexión)
+// Un equipo que se cortó (Wi-Fi, cerró el juego) se vuelve a conectar y pide unirse con su PASE. Si el host
+// todavía tiene a ese jugador (marcado left: quieto, como relleno), se lo devuelve: mismo lugar, mapache,
+// color y puntos; solo cambia la conexión. Los que se fueron se borran al volver a la casa
+// (lobby_remove_left): desde ahí, quien llegue se une como nuevo.
+// =============================================================================
+
+/// @desc Busca el jugador de ese pase y número local. → índice en players_joined, o -1.
+function net_host_find_pass(_pass, _local) {
+    if (_pass == "") return -1;
+    var _pj = global.match.players_joined;
+    for (var i = 0; i < array_length(_pj); i++) {
+        var _p = _pj[i];
+        if (_p.device_type == "net" && (_p[$ "net_pass"] ?? "") == _pass && _p.device_index mod NET_KEY_LOCALS == _local) return i;
+    }
+    return -1;
+}
+
+/// @desc Intenta devolverle su lugar a un jugador que volvió. → "done" (volvió), "wait" (su conexión vieja
+///       sigue viva: el host todavía no notó el corte) o "none" (no hay lugar suyo: se une como nuevo).
+function net_host_try_rejoin(_socket, _local, _pass) {
+    if (room == rm_menu) return "none";   // en el menú se borra al cortarse: no hay nada que devolver
+    var _i = net_host_find_pass(_pass, _local);
+    if (_i < 0) return "none";
+    var _p = global.match.players_joined[_i];
+    if (_p[$ "left"] ?? false) {
+        // DECISIÓN: se devuelve el lugar aunque la conexión nueva tenga el MISMO número que la vieja: GameMaker
+        // reutiliza los números de socket, y la nueva suele recibir el que dejó libre la vieja (bug: el jugador
+        // quedaba marcado como cortado para siempre).
+        _p.device_index = net_key_make(_socket, _local);
+        _p.left = false;
+        net_players_changed();
+    } else if (net_key_socket(_p.device_index) != _socket) {
+        return "wait";   // la conexión vieja sigue viva: el host todavía no notó el corte
+    }
+    // (sin marca y con la misma conexión: pidió dos veces; se le repite la respuesta)
+    net_send(_socket, { t: "joined", local: _local, key: _p.device_index });
+    return "done";
+}
+
+/// @desc Host, cada Step: los que volvieron antes de que se notara su corte esperan a que la conexión vieja
+///       se suelte (NET_TIMEOUT_MS). Si pasa NET_REJOIN_WAIT_MS sin soltarse (p. ej. dos copias del juego en la
+///       misma PC, con el mismo pase), se unen como jugadores nuevos.
+function net_host_rejoin_step() {
+    var _w = global.net.rejoin_wait;
+    for (var i = array_length(_w) - 1; i >= 0; i--) {
+        var _r = _w[i];
+        if (!struct_exists(global.net.clients, string(_r.socket))) { array_delete(_w, i, 1); continue; }
+        var _res = net_host_try_rejoin(_r.socket, _r.local, _r.pass);
+        if (_res == "wait" && current_time - _r.since < NET_REJOIN_WAIT_MS) continue;
+        if (_res != "done") array_push(global.net.join_requests, { socket: _r.socket, local: _r.local, pass: "" });
+        array_delete(_w, i, 1);
     }
 }
 
@@ -412,9 +498,11 @@ function net_host_receive(_socket, _m) {
     switch (_m.t) {
         case "join":
             var _local = _m[$ "local"];
-            if (is_real(_local) && _local >= 0 && _local < NET_KEY_LOCALS) {
-                array_push(global.net.join_requests, { socket: _socket, local: _local });
-            }
+            if (!is_real(_local) || _local < 0 || _local >= NET_KEY_LOCALS) break;
+            var _pass = string(_m[$ "pass"] ?? "");
+            var _res = net_host_try_rejoin(_socket, _local, _pass);
+            if (_res == "wait") array_push(global.net.rejoin_wait, { socket: _socket, local: _local, pass: _pass, since: current_time });
+            else if (_res == "none") array_push(global.net.join_requests, { socket: _socket, local: _local, pass: _pass });
             break;
         case "ping": break;   // solo el latido (heard ya se actualizó)
     }
@@ -447,21 +535,112 @@ function net_client_connect(_ip) {
     _n.connected = false;
     _n.local_players = [];
     _n.host_ip = _ip;
-    if (_n.udp_game < 0) _n.udp_game = network_create_socket(network_socket_udp);   // input y foto del mundo
-    _n.tcp = network_create_socket(network_socket_tcp);
-    if (_n.tcp < 0 || network_connect_async(_n.tcp, _ip, NET_PORT_TCP) < 0) {
+    _n.reconnect_until = 0;
+    if (!net_client_open_tcp()) {
         net_client_lost("No se pudo conectar a " + _ip);
         return;
     }
     _n.status = "Conectando a " + _ip + "...";
 }
 
-/// @desc La conexión con el host se cortó (o no se pudo hacer). Sigue buscando partidas.
+/// @desc Abre el socket TCP hacia host_ip (la respuesta llega en net_async). → false si ni siquiera se pudo intentar.
+function net_client_open_tcp() {
+    var _n = global.net;
+    if (_n.tcp >= 0) network_destroy(_n.tcp);
+    if (_n.udp_game < 0) _n.udp_game = network_create_socket(network_socket_udp);   // input y foto del mundo
+    _n.tcp = network_create_socket(network_socket_tcp);
+    if (_n.tcp < 0 || network_connect_async(_n.tcp, _n.host_ip, NET_PORT_TCP) < 0) {
+        if (_n.tcp >= 0) network_destroy(_n.tcp);
+        _n.tcp = -1;
+        _n.connecting = false;
+        return false;
+    }
+    _n.connecting = true;
+    return true;
+}
+
+/// @desc La conexión se cortó SIN QUERER (Wi-Fi, el host no responde): en vez de volver al menú, el cliente se
+///       queda en la room (todo quieto) y reintenta conectarse durante NET_RECONNECT_MS. Al volver pide su
+///       lugar con su pase (net_client_rejoin) y el host le devuelve sus mismos jugadores.
+function net_client_dropped(_why) {
+    var _n = global.net;
+    if (_n.tcp >= 0) network_destroy(_n.tcp);
+    _n.tcp = -1;
+    _n.connected = false;
+    _n.connecting = false;
+    _n.ping = -1;
+    _n.status = _why;
+    _n.reconnect_until = current_time + NET_RECONNECT_MS;
+    _n.reconnect_at = current_time + NET_RECONNECT_EVERY_MS;
+}
+
+/// @desc Cliente, cada Step mientras reconecta: un intento cada NET_RECONNECT_EVERY_MS; se puede cancelar
+///       (B / Esc / atrás o [ CANCELAR ]); se rinde a los NET_RECONNECT_MS.
+function net_client_reconnect_step() {
+    var _n = global.net;
+    // En el menú, "volver" lo maneja el menú (pantalla CLIENT); en las demás rooms, aquí.
+    if (room != rm_menu && (ui_back_pressed() || ui_button_tapped(ui_corner_button_rect(true)))) {
+        net_client_lost("");
+        return;
+    }
+    if (current_time > _n.reconnect_until) { net_client_lost("No se pudo volver a conectar con el host."); return; }
+    if (_n.connecting || current_time < _n.reconnect_at) return;
+    _n.reconnect_at = current_time + NET_RECONNECT_EVERY_MS;
+    net_client_open_tcp();
+}
+
+/// @desc Cliente: volvió la conexión después de un corte. Cada jugador local vuelve a pedir lugar con el pase.
+function net_client_rejoin() {
+    var _lp = global.net.local_players;
+    for (var i = 0; i < array_length(_lp); i++) {
+        if (_lp[i].key == -2) continue;   // no había entrado (partida llena)
+        _lp[i].key = -1;
+        net_client_send_join(i);
+    }
+}
+
+/// @desc Pide lugar para el jugador local _local (con el pase: si ya tenía uno, el host se lo devuelve).
+function net_client_send_join(_local) {
+    net_send(global.net.tcp, { t: "join", local: _local, pass: global.net.pass });
+}
+
+/// @desc Cliente: ¿se cortó y está reintentando?
+function net_client_reconnecting() {
+    return net_is_client() && global.net.reconnect_until > 0;
+}
+
+/// @desc Draw GUI End (obj_game_manager): mientras reconecta, un cartel arriba de todo (fuera del menú, que
+///       tiene su propia pantalla) con lo que falta y [ CANCELAR ].
+function net_draw_reconnecting() {
+    if (!net_is_client() || room == rm_menu) return;
+    if (!net_client_reconnecting()) {
+        // Conectado pero sin jugador (p. ej. volvió después de cerrar el juego): cómo recuperar su lugar.
+        if (global.net.connected && array_length(global.net.local_players) == 0) {
+            ui_draw_hint_at(touch_is_mobile() ? "Tocá la pantalla para volver a tu lugar" : "ESPACIO / A (mando) para volver a tu lugar",
+                            display_get_gui_width() / 2, display_get_gui_height() * 0.2);
+        }
+        return;
+    }
+    var _w = display_get_gui_width();
+    var _h = display_get_gui_height();
+    draw_set_alpha(NET_RECONNECT_DIM);
+    draw_rectangle_colour(0, 0, _w, _h, c_black, c_black, c_black, c_black, false);
+    draw_set_alpha(1);
+    var _left = ceil(max(0, global.net.reconnect_until - current_time) / 1000);
+    ui_draw_title("RECONECTANDO...", 0.4, c_orange);
+    ui_draw_body(global.net.status, 0.52);
+    ui_draw_body("Volviendo a " + global.net.host_ip + " (" + string(_left) + " s)", 0.58, c_gray);
+    ui_button_draw(ui_corner_button_rect(true), "[ CANCELAR ]");
+}
+
+/// @desc La conexión con el host se cortó (o no se pudo hacer, o el jugador canceló). Sigue buscando partidas.
 function net_client_lost(_why) {
     var _n = global.net;
     if (_n.tcp >= 0) network_destroy(_n.tcp);
     _n.tcp = -1;
     _n.connected = false;
+    _n.connecting = false;
+    _n.reconnect_until = 0;
     _n.local_players = [];
     _n.remote = { list: [], where: "" };
     _n.puppets = {};
@@ -479,8 +658,9 @@ function net_client_update() {
     for (var i = array_length(_n.hosts) - 1; i >= 0; i--) {
         if (current_time - _n.hosts[i].seen > NET_HOST_EXPIRE_MS) array_delete(_n.hosts, i, 1);
     }
+    if (_n.reconnect_until > 0) { net_client_reconnect_step(); return; }
     if (!_n.connected) return;
-    if (current_time - _n.heard > NET_TIMEOUT_MS) { net_client_lost("Se perdió la conexión con el host."); return; }
+    if (current_time - _n.heard > NET_TIMEOUT_MS) { net_client_dropped("Se perdió la conexión con el host."); return; }
     if (current_time - _n.beat_at >= NET_BEACON_MS) {
         _n.beat_at = current_time;
         net_send(_n.tcp, { t: "ping" });
@@ -499,7 +679,7 @@ function net_client_scan_join() {
         if (net_client_local_index(_p[0], _p[1]) >= 0 || array_length(_n.local_players) >= NET_KEY_LOCALS) continue;
         array_push(_n.local_players, { device_type: _p[0], device_index: _p[1], key: -1,
                                        presses: array_create(array_length(NET_PRESS_NAMES), 0) });
-        net_send(_n.tcp, { t: "join", local: array_length(_n.local_players) - 1 });
+        net_client_send_join(array_length(_n.local_players) - 1);
     }
 }
 
@@ -548,7 +728,8 @@ function net_client_receive(_m) {
             for (var i = 0; i < array_length(_m.list); i++) {
                 var _e = _m.list[i];
                 array_push(_mirror, { device_type: "net", device_index: _e.key, color_index: _e.color,
-                                      hat_index: _e.hat, nick: _e.nick, ready: false, pad_lost: _e[$ "lost"] ?? false });
+                                      hat_index: _e.hat, nick: _e.nick, ready: false, pad_lost: _e[$ "lost"] ?? false,
+                                      conn_lost: _e[$ "cut"] ?? false });   // (no "left": el cliente no compacta su copia)
             }
             global.match.players_joined = _mirror;
             global.match.lobby_settings = _m.settings;   // la PC del host, el sofá y la TV del cliente lo usan
@@ -639,21 +820,29 @@ function net_async() {
             net_send(_s, { t: "welcome", ver: NET_VERSION });
             _n.show_sent = {};   // el que entra tiene que enterarse en qué beat va cada show
             net_host_send_players();
+            // Si entra (o VUELVE) con la partida empezada, primero los puntajes y estadísticas, después la room.
+            if (variable_struct_exists(global.match, "state")) net_host_send_match();
             net_send(_s, { t: "room", name: room_get_name(room) });
             break;
 
         case network_type_disconnect:
             if (_n.role == NET_ROLE.HOST) net_host_drop(async_load[? "socket"]);
-            else if (_n.role == NET_ROLE.CLIENT && _n.connected) net_client_lost("El host cerró la partida.");
+            // Puede ser el Wi-Fi o que el host cerró: se reintenta igual (si cerró, se rinde solo o se cancela).
+            else if (_n.role == NET_ROLE.CLIENT && _n.connected) net_client_dropped("Se cortó la conexión con el host.");
             break;
 
         case network_type_non_blocking_connect:   // cliente: resultado de network_connect_async
             if (_n.role != NET_ROLE.CLIENT || _id != _n.tcp) break;
+            _n.connecting = false;
             if (async_load[? "succeeded"]) {
                 _n.connected = true;
                 _n.heard = current_time;
                 _n.beat_at = current_time;
                 _n.status = "Conectado a " + _n.host_ip;
+                if (_n.reconnect_until > 0) { _n.reconnect_until = 0; net_client_rejoin(); }   // volvió: a su lugar
+            } else if (_n.reconnect_until > 0) {
+                network_destroy(_n.tcp);   // falló un reintento: el próximo, en NET_RECONNECT_EVERY_MS
+                _n.tcp = -1;
             } else {
                 net_client_lost("No se pudo conectar a " + _n.host_ip + " (¿misma red Wi-Fi? ¿firewall?)");
             }

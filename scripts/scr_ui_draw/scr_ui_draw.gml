@@ -128,17 +128,21 @@ function ui_draw_hint_at(_text, _gx, _gy) {
     draw_set_valign(fa_top);
 }
 
-/// @desc Arriba de todo (Draw GUI End de obj_game_manager): un aviso por cada jugador con el mando
-///       desconectado, en todas las pantallas (menú, casa, partida, shows, podio).
-function ui_draw_pad_lost() {
+/// @desc Arriba de todo (Draw GUI End de obj_game_manager): un aviso por cada jugador que se está esperando
+///       (mando desconectado o conexión LAN cortada), en todas las pantallas (menú, casa, partida, shows, podio).
+///       Es el mismo estado que el ícono sobre la cabeza (lobby_player_status).
+function ui_draw_player_status() {
     var _list = global.match.players_joined;
     var _k = 0;
     for (var i = 0; i < array_length(_list); i++) {
+        var _s = lobby_player_status(i);
+        if (_s == PLAYER_STATUS.NONE) continue;
         var _p = _list[i];
-        if (!(_p[$ "pad_lost"] ?? false) || (_p[$ "left"] ?? false)) continue;
-        var _text = "J" + string(i + 1) + " (" + global.player_palette[_p.color_index].name
-                  + "): mando desconectado. Conectalo, o apretá A en otro mando";
-        ui_draw_hint_at(_text, display_get_gui_width() / 2, display_get_gui_height() * (UI_PAD_LOST_Y + _k * UI_PAD_LOST_STEP));
+        if (_s == PLAYER_STATUS.PAD_LOST && (_p[$ "left"] ?? false)) continue;   // se fue de la casa: no se lo espera
+        var _text = "J" + string(i + 1) + " (" + global.player_palette[_p.color_index].name + "): "
+                  + ((_s == PLAYER_STATUS.CONN_LOST) ? "se cortó la conexión, esperando que vuelva"
+                                                     : "mando desconectado. Conectalo, o apretá A en otro mando");
+        ui_draw_hint_at(_text, display_get_gui_width() / 2, display_get_gui_height() * (UI_STATUS_Y + _k * UI_STATUS_STEP));
         _k++;
     }
 }

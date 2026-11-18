@@ -25,6 +25,9 @@ function get_player_input(player_index) {
     // El dispositivo no se deduce de player_index: se consulta en la lista
     // armada durante el lobby (ver scr_lobby).
     var _device = global.match.players_joined[player_index];
+    // Se fue o se le cortó la conexión: no aprieta nada. (LAN: GameMaker reutiliza los números de socket, así que
+    // otro equipo que se conecta puede tener la misma clave que el que se cortó y "manejarle" el mapache.)
+    if (_device[$ "left"] ?? false) return input_empty();
     return input_read_device(_device.device_type, _device.device_index);
 }
 

@@ -388,6 +388,9 @@ enum HIT_ZONE { HEAD, BODY, TOP }
 #macro LOBBY_LEAVE_FRAMES   60    // mantener "irse" (Select / Retroceso) 1 s para salir de la casa
 #macro LOBBY_LEAVE_BAR_W    14    // barrita de "irse" sobre la cabeza: ancho (px del mundo)
 #macro LOBBY_LEAVE_BAR_GAP  6     // y cuánto arriba de la cabeza
+#macro STATUS_ICON_GAP      10    // ícono de estado (spr_status_icons): su centro, tantos px arriba de la cabeza
+#macro STATUS_ICON_ALPHA_MIN 0.35 // titila entre esto y 1 (esperando, no quieto a propósito)
+#macro STATUS_ICON_BLINK_SPEED 0.36   // grados por ms: una vuelta por segundo
 #macro LOBBY_ZOOM_FRAMES   75     // la cámara tarda esto en "meterse" en la TV
 enum LOBBY_PHASE { WAIT, ZOOM, SHOW }
 
@@ -620,7 +623,7 @@ enum DISPLAY_MODE { WINDOW, BORDERLESS, FULLSCREEN }
 // RED LAN (scr_net, ADR-007): el host simula, los clientes mandan input y dibujan
 // =============================================================================
 #macro NET_GAME_ID          "RACOON_RUMBLE"   // los anuncios de otros programas se ignoran
-#macro NET_VERSION          8      // host y cliente con versiones distintas no se conectan
+#macro NET_VERSION          9      // host y cliente con versiones distintas no se conectan
 #macro NET_PORT_TCP         6510   // mensajes importantes (unirse, cambios de room, puntajes...)
 #macro NET_PORT_UDP         6511   // input de los clientes y foto del mundo del host (UDP: lo último gana)
 #macro NET_PORT_DISCOVERY   6512   // anuncios del host por broadcast (UDP) para encontrar la partida
@@ -630,6 +633,13 @@ enum DISPLAY_MODE { WINDOW, BORDERLESS, FULLSCREEN }
 #macro NET_TIMEOUT_MS       6000   // sin noticias del otro lado en este tiempo = se cortó
 #macro NET_HOST_EXPIRE_MS   3500   // una partida que deja de anunciarse sale de la lista
 #macro NET_CONNECT_TIMEOUT_MS 4000
+// --- Reconexión (un equipo que pierde el Wi-Fi o cierra el juego vuelve a SU lugar) ---
+#macro NET_PASS_FILE        "red.ini"   // donde cada equipo guarda su "pase" (sirve aunque cierre el juego)
+#macro NET_RECONNECT_MS     60000  // cliente: tras un corte, reintenta conectarse durante tanto tiempo
+#macro NET_RECONNECT_EVERY_MS 2000 // y cada cuánto lo intenta
+#macro NET_RECONNECT_DIM    0.6    // oscurecido de la pantalla mientras reconecta
+#macro NET_REJOIN_WAIT_MS   15000  // host: si el equipo vuelve antes de que se note el corte, espera a soltar la
+                                   // conexión vieja hasta esto; si no, lo une como jugador nuevo
 #macro NET_BUFFER_SIZE      1024   // búfer de salida (crece solo si un mensaje es más grande)
 #macro NET_SNAPSHOT_FRAMES  1      // el host manda la foto del mundo cada tantos frames (1 = 60 por segundo)
 #macro NET_INTERP_FRAMES    3      // el cliente llega a la posición nueva en tantos frames: un poco más que el
@@ -640,5 +650,5 @@ enum DISPLAY_MODE { WINDOW, BORDERLESS, FULLSCREEN }
 #macro UI_LIST_ROW_FRAC     0.07   // alto de cada fila, en fracción del alto de la pantalla
 #macro UI_LIST_ROW_MIN      30     // y como mínimo, en px (pantallas chicas: que se pueda tocar)
 #macro UI_MOBILE_REF_H      360    // celular: la interfaz se agranda x1 cada tantos px de alto (1080 → x3)
-#macro UI_PAD_LOST_Y        0.26   // aviso "mando desconectado": borde de abajo del primero (fracción del alto)
-#macro UI_PAD_LOST_STEP     0.05   // y separación entre avisos
+#macro UI_STATUS_Y          0.26   // avisos "mando desconectado" / "se cortó la conexión": borde de abajo del primero (fracción del alto)
+#macro UI_STATUS_STEP       0.05   // y separación entre avisos
