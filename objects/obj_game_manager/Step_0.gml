@@ -1,6 +1,7 @@
 net_update();             // red LAN: anuncios, latidos, conexiones caídas (scr_net)
 window_check_toggle();   // F11 / Alt+Enter: pantalla completa ↔ ventana
 pause_step();            // pausa: abrirla (Esc / Start / atrás / ⏸) o manejar su menú (scr_pause)
+if (global.shop != undefined && !global.shop.from_menu) shop_step();   // teletienda después de la partida (scr_shop_ui)
 if (!pause_is_frozen()) tv_update();   // el canal TCTV sigue "al aire" (animaciones y zócalo), se esté mirando o no
 // La capa GUI (texto, botones) se dibuja al tamaño REAL de la pantalla, no a los
 // 320x180 del mundo, así el texto sale nítido en cualquier ventana o en fullscreen.

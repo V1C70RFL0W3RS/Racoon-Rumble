@@ -235,6 +235,10 @@ enum HAT_RARITY { NONE, COMMON, RARE, LEGENDARY }   // rareza de un gorro (scr_h
 #macro HAT_PRICE_RARE       120
 #macro HAT_PRICE_LEGENDARY  200
 #macro SHOP_SLOTS           3     // teletienda: gorros que ofrece el vendedor
+#macro SHOP_STRIP_TOP       0.40  // teletienda: donde empiezan los ítems de cada franja (fracción del alto seguro)
+#macro SHOP_SINGLE_W        0.5   // teletienda con una sola franja (menú): su ancho
+#macro SHOP_SECONDS         30    // teletienda después de la partida: se cierra sola
+#macro SHOP_VENDOR_COLOR    5     // color de la paleta del vendedor
 #macro SHOP_BOX_PRICE       40    // teletienda: precio de la caja sorpresa
 #macro HAT_WORN_DX          -1    // gorro puesto: 1 px más atrás que el casco (de pie, corriendo, saltando, agachado)
 #macro HAT_WORN_DY           0
@@ -632,7 +636,7 @@ enum DISPLAY_MODE { WINDOW, BORDERLESS, FULLSCREEN }
 // RED LAN (scr_net, ADR-007): el host simula, los clientes mandan input y dibujan
 // =============================================================================
 #macro NET_GAME_ID          "RACOON_RUMBLE"   // los anuncios de otros programas se ignoran
-#macro NET_VERSION          12      // host y cliente con versiones distintas no se conectan
+#macro NET_VERSION          13      // host y cliente con versiones distintas no se conectan
 #macro NET_PORT_TCP         6510   // mensajes importantes (unirse, cambios de room, puntajes...)
 #macro NET_PORT_UDP         6511   // input de los clientes y foto del mundo del host (UDP: lo último gana)
 #macro NET_PORT_DISCOVERY   6512   // anuncios del host por broadcast (UDP) para encontrar la partida
@@ -760,7 +764,7 @@ enum DISPLAY_MODE { WINDOW, BORDERLESS, FULLSCREEN }
 #macro UI_PLATE_ICON           0.42   // alto del ícono (fracción del alto de la placa)
 #macro UI_PLATE_FILL           make_colour_rgb(43, 35, 71)
 #macro UI_PLATE_INK            make_colour_rgb(13, 9, 24)
-enum UI_ICON { PLAY, HOST, JOIN, OPTIONS, CREDITS, QUIT, BACK, PROFILE }   // cuadros de spr_ui_icons
+enum UI_ICON { PLAY, HOST, JOIN, OPTIONS, CREDITS, QUIT, BACK, PROFILE, SHOP }   // cuadros de spr_ui_icons
 // --- Lobby del menú principal en el celular (layout "lobby", scr_ui_menu) ---
 #macro UI_LOBBY_TOP            0.14   // los íconos redondos arrancan aquí (debajo de "EN VIVO"), fracción del alto seguro
 #macro UI_LOBBY_MARGIN         0.03   // margen a los bordes (fracción del ancho)

@@ -21,6 +21,7 @@ highlights_init();    // mejores momentos (escucha el registro)
 net_init();           // red LAN (scr_net): sin conectar hasta que se elija en el menú
 pause_init();         // pausa (scr_pause): cerrada
 global.match = {}; // se va completando a medida que avanza cada fase del flujo
+global.shop = undefined;   // teletienda abierta (scr_shop_ui)
 lobby_reset();
 debug_shortcuts_init();   // atajos de prueba del menú (solo DEBUG_SHORTCUTS)
 if (DEBUG_SELFTEST) selftest_run();   // autopruebas (scr_selftest): resultado en la ventana Output

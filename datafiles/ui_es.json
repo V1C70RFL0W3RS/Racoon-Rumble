@@ -11,7 +11,8 @@
     "play_short": "JUGAR",
     "host_short": "Crear LAN",
     "join_short": "Unirse LAN",
-    "profile": "Perfil"
+    "profile": "Perfil",
+    "shop": "Teletienda"
   },
   "common": {
     "back": "Volver",
@@ -338,5 +339,29 @@
     "trophy": "+1 trofeo",
     "guest": "(invitado: no se guarda)",
     "ach": "¡LOGRO! {logro}"
+  },
+  "shop": {
+    "title": "Teletienda",
+    "slot": "Gorro",
+    "box": "Caja sorpresa",
+    "done": "LISTO",
+    "item": "{gorro}  {precio}",
+    "box_price": "Caja sorpresa  {precio}",
+    "confirm": "¿Comprar?  {precio}",
+    "sold": "VENDIDO",
+    "empty": "SIN STOCK",
+    "bought": "¡Tuyo: {gorro}!",
+    "no_money": "No te alcanza",
+    "sold_out": "Ya tienes todos",
+    "guest": "Invitado: no puede comprar",
+    "ready": "¡Listo!",
+    "waiting": "Esperando a los demás...",
+    "timer": "Cierra en {s} s",
+    "vendor": [
+      "¡Ofertas de Trash City, recién salidas del tacho!",
+      "¡Gorros con olor a nuevo... casi!",
+      "¡Lleve dos, pague dos!",
+      "¡La caja sorpresa nunca decepciona! (casi nunca)"
+    ]
   }
 }

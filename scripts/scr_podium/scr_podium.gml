@@ -153,7 +153,7 @@ function podium_vote_apply(_result) {
     if (_result == PODIUM_VOTE.REMATCH) {
         match_start();
     } else {
-        match_return_to_lobby();
+        shop_after_match_begin();   // antes de la casa, la teletienda (scr_shop_ui); al terminar, a la casa
     }
 }
 

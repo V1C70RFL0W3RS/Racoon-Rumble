@@ -175,6 +175,7 @@
     {"id":{"name":"scr_show_final","path":"scripts/scr_show_final/scr_show_final.yy",},},
     {"id":{"name":"scr_show_intermission","path":"scripts/scr_show_intermission/scr_show_intermission.yy",},},
     {"id":{"name":"scr_shop","path":"scripts/scr_shop/scr_shop.yy",},},
+    {"id":{"name":"scr_shop_ui","path":"scripts/scr_shop_ui/scr_shop_ui.yy",},},
     {"id":{"name":"scr_show","path":"scripts/scr_show/scr_show.yy",},},
     {"id":{"name":"scr_spawn_items","path":"scripts/scr_spawn_items/scr_spawn_items.yy",},},
     {"id":{"name":"scr_text","path":"scripts/scr_text/scr_text.yy",},},

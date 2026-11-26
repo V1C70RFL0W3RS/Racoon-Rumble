@@ -252,6 +252,7 @@ function net_host_drop(_socket) {
     if (!struct_exists(_n.clients, _name)) return;
     struct_remove(_n.clients, _name);
     network_destroy(_socket);
+    net_host_shop_done(_socket);   // si estaba en la teletienda, no se lo espera
     _n.players_dirty = true;
 
     var _pj = global.match.players_joined;
@@ -509,6 +510,7 @@ function net_host_receive(_socket, _m) {
             break;
         case "ping": break;   // solo el latido (heard ya se actualizó)
         case "profile": net_host_receive_profile(_socket, _m); break;
+        case "shop_done": net_host_shop_done(_socket); break;   // ese equipo terminó de comprar (scr_shop_ui)
     }
 }
 
@@ -877,6 +879,7 @@ function net_client_receive(_m) {
             var _target = asset_get_index(_m.name);
             if (room_exists(_target) && room != _target) {
                 if (_target != rm_lobby) house_pick_reset();   // la partida empezó: nadie queda eligiendo
+                global.shop = undefined;   // el host terminó la teletienda (o cambió de room)
                 room_goto(_target);
                 _n.show_beats = {};
                 _n.show_runners = {};

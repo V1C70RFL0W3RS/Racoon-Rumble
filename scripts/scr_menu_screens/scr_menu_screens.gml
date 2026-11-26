@@ -24,6 +24,7 @@ function menu_screen_main() {
             }, { icon: UI_ICON.HOST, short: "menu.host_short" }),
             ui_button("menu.join",    function(_m) { net_client_browse(); ui_menu_push(_m, menu_screen_browse()); }, { icon: UI_ICON.JOIN, short: "menu.join_short" }),
             ui_button("menu.profile", function(_m) { ui_menu_push(_m, menu_screen_profile()); }, { icon: UI_ICON.PROFILE, corner: true }),
+            ui_button("menu.shop",    function(_m) { if (profile_active() != undefined) ui_menu_push(_m, menu_screen_shop()); }, { icon: UI_ICON.SHOP, corner: true }),
             ui_button("menu.options", function(_m) { ui_menu_push(_m, menu_screen_options()); }, { icon: UI_ICON.OPTIONS, half: true, corner: true }),
             ui_button("menu.credits", function(_m) { ui_menu_push(_m, menu_screen_credits()); }, { icon: UI_ICON.CREDITS, half: true, corner: true }),
             _quit,
