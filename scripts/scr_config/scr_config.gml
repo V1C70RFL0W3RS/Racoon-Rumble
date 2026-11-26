@@ -681,3 +681,27 @@ enum DISPLAY_MODE { WINDOW, BORDERLESS, FULLSCREEN }
 #macro PAUSE_HOST_CLOSE_FRAMES 10   // host que cierra la sala: frames entre avisar a los clientes y cerrar la red
 #macro PAUSE_BARS_ALPHA_LAN    0.35 // barras de la carta de ajuste en LAN (la partida se ve detrás)
 #macro PAUSE_DIM_ALPHA         0.45 // oscurecido encima de las barras, para que se lean los botones
+// --- Estilo TCTV de los menús (scr_ui_theme) ---
+#macro UI_LOGO_SHADOW          make_colour_rgb(160, 40, 40)
+#macro UI_TV_FRAME_BORDER      14     // borde del nine-slice de spr_menu_tv_frame (px del sprite)
+#macro UI_TV_FRAME_REF_H       360    // el marco crece x1 cada tantos px de alto de pantalla
+#macro UI_TV_DIM_ALPHA         0.55   // oscurecido de la tele en pantallas con mucho texto (unirse, cliente)
+#macro UI_MENU_BEAM_ALPHA      0.12   // reflectores de Trash City
+#macro UI_MENU_BEAM_COL        make_colour_rgb(255, 250, 200)
+#macro UI_MENU_WINDOWS_FRAMES  150    // cada cuánto cambian las ventanas prendidas (frames)
+#macro UI_MENU_RACCOON_EVERY   900    // cada cuánto cruza un mapache (frames)
+#macro UI_MENU_RACCOON_SPEED   1.2    // px de la tele por frame
+#macro UI_CREDITS_LINE_H       14     // separación de las líneas de los créditos (px de la tele)
+#macro UI_CREDITS_SPEED        0.35   // velocidad a la que suben (px de la tele por frame)
+#macro UI_CREDITS_AREA_Y       0.76   // botón "Volver" de los créditos (fracción del alto seguro)
+#macro UI_HINT_Y               0.875  // ayudas de teclas del menú: arriba del zócalo de noticias de la tele
+#macro UI_STATUS_LINE_Y        0.83   // aviso de red / "misma Wi-Fi" del menú
+// Control remoto de la pausa (px de spr_pause_remote): panel de los botones y lugar de la mano.
+#macro PAUSE_REMOTE_PANEL_X1     9
+#macro PAUSE_REMOTE_PANEL_X2     54
+#macro PAUSE_REMOTE_PANEL_Y1     26
+#macro PAUSE_REMOTE_PANEL_BOTTOM 104
+#macro PAUSE_REMOTE_PANEL_H      78   // BOTTOM - Y1
+#macro PAUSE_HAND_DX             8
+#macro PAUSE_HAND_DY             104
+#macro UI_BTN_BORDER           4      // borde del nine-slice de spr_ui_button (px del sprite)

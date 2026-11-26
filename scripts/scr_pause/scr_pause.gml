@@ -67,6 +67,7 @@ function pause_open(_owner) {
         instance_deactivate_all(true);   // true = menos quien llama (obj_game_manager)
         audio_pause_all();
     }
+    ui_sfx("remote");
 }
 
 /// @desc Cierra la pausa y, si estaba congelado, despierta todo.
@@ -145,6 +146,9 @@ function pause_screen(_mode) {
         title: "pause.title",
         layout: "column",
         items: _items,
+        area: method({ n: array_length(_items) }, function() {   // los botones van en el panel del control remoto
+            return pause_remote_layout(display_get_gui_width(), display_get_gui_height(), ui_menu_rows_h(n)).area;
+        }),
         on_back: function(_m) { pause_close(); },   // volver en la primera pantalla = seguir jugando
         draw_extra: function(_m) { pause_draw_info(); },
     };
@@ -220,15 +224,36 @@ function pause_draw() {
     draw_set_alpha(PAUSE_DIM_ALPHA);
     draw_rectangle_colour(0, 0, _w, _h, c_black, c_black, c_black, c_black, false);
     draw_set_alpha(1);
+    // El control remoto (con la mano de quien pausó) va debajo de los botones solo en la pantalla de pausa; la
+    // confirmación usa el lugar de siempre, así el control no tapa la pregunta.
+    var _top = ui_menu_top(global.pause.menu);
+    if (_top != undefined && _top[$ "id"] == "pause") {
+        var _l = pause_remote_layout(_w, _h, ui_menu_rows_h(array_length(ui_menu_visible(_top))));
+        pause_remote_draw(_l, pause_owner_color());
+    }
     ui_menu_draw(global.pause.menu);
+}
+
+/// @desc Índice (players_joined) del jugador que pausó, o -1.
+function pause_owner_index() {
+    var _p = global.pause;
+    if (_p == undefined) return -1;
+    var _i = lobby_find_device(_p.owner[0], _p.owner[1]);
+    if (_i < 0 && _p.owner[0] == "keyboard") _i = lobby_find_device("keyboard2", 0);
+    return _i;
+}
+
+/// @desc Color (color_index) de quien pausó, para teñir la mano; -1 si no se sabe (la mano queda gris).
+function pause_owner_color() {
+    var _i = pause_owner_index();
+    return (_i >= 0) ? (global.match.players_joined[_i][$ "color_index"] ?? -1) : -1;
 }
 
 /// @desc Debajo del título: "Volvemos enseguida" / "La partida sigue" y quién pausó.
 function pause_draw_info() {
     var _p = global.pause;
     if (_p == undefined) return;
-    ui_draw_body(text(_p.frozen ? "pause.sub_local" : "pause.sub_net"), 0.205, c_yellow);
-    var _i = lobby_find_device(_p.owner[0], _p.owner[1]);
-    if (_i < 0 && _p.owner[0] == "keyboard") _i = lobby_find_device("keyboard2", 0);
-    if (_i >= 0) ui_draw_body(text("pause.who", { n: _i + 1 }), 0.245, MENU_COLOR);
+    ui_draw_body(text(_p.frozen ? "pause.sub_local" : "pause.sub_net"), 0.235, c_yellow);
+    var _i = pause_owner_index();
+    if (_i >= 0) ui_draw_body(text("pause.who", { n: _i + 1 }), 0.28, MENU_COLOR);
 }

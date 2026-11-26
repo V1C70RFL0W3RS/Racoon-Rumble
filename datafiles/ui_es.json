@@ -75,5 +75,19 @@
     "sub_net": "La partida sigue",
     "who": "Pausó: Jugador {n}",
     "host_closed": "El host cerró la partida"
+  },
+  "credits": {
+    "title": "CRÉDITOS",
+    "program": "UN PROGRAMA DE TC15",
+    "team": "EQUIPO",
+    "made_with": "HECHO CON GAMEMAKER",
+    "thanks": "GRACIAS POR VER TC15",
+    "names": [
+      "Bryan",
+      "Victor",
+      "Abel",
+      "Mateo",
+      "Brando"
+    ]
   }
 }

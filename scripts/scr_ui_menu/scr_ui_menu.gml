@@ -1,6 +1,8 @@
 /// @file scr_ui_menu
 /// MOTOR DE MENÚS (ADR-008). Un menú es una PILA de pantallas; cada pantalla es un struct de datos
-///   { id?, title, items, layout?, on_close?, on_back?, refresh?, custom_step?, custom_draw?, draw_extra?, focus }
+///   { id?, title, items, layout?, area?, tv?, tv_info?, on_close?, on_back?, refresh?, custom_step?, custom_draw?,
+///     draw_extra?, focus }
+/// (area = function() -> [x1, y1, x2, y1]: donde van los botones; tv / tv_info = programa del canal de fondo, scr_ui_theme)
 /// y cada ítem es un componente de scr_ui_widgets (mismo contrato step/draw). Este motor es lo único que:
 ///   - lee el input de los menús (ui_menu_read_nav): teclado, mando, mouse y dedo mueven el MISMO foco;
 ///   - decide el layout: columna en PC, grilla de 2 en celular (o con los botones táctiles prendidos, F9);
@@ -105,15 +107,26 @@ function ui_menu_row_h() {
 
 /// @desc Rectángulos de los ítems VISIBLES de la pantalla _s (mismo orden que ui_menu_visible).
 function ui_menu_rects(_m, _s) {
-    var _safe = ui_safe_rect();
     var _grid = ui_menu_is_grid(_s);
-    var _sw = _safe[2] - _safe[0];
-    var _w = _sw * (_grid ? UI_MENU_W_MOBILE : UI_MENU_W_PC);
-    var _x1 = _safe[0] + (_sw - _w) / 2;
-    var _y1 = _safe[1] + (_safe[3] - _safe[1]) * UI_MENU_TOP;
     var _rh = ui_menu_row_h();
-    return ui_layout_compute(array_length(ui_menu_visible(_s)), _grid, [_x1, _y1, _x1 + _w, _y1], _rh,
-                             round(_rh * UI_ROW_GAP_MULT));
+    var _area;
+    if (variable_struct_exists(_s, "area")) {
+        _area = _s.area();   // la pantalla decide dónde (p. ej. el panel del control remoto de la pausa)
+    } else {
+        var _safe = ui_safe_rect();
+        var _sw = _safe[2] - _safe[0];
+        var _w = _sw * (_grid ? UI_MENU_W_MOBILE : UI_MENU_W_PC);
+        var _x1 = _safe[0] + (_sw - _w) / 2;
+        var _y1 = _safe[1] + (_safe[3] - _safe[1]) * UI_MENU_TOP;
+        _area = [_x1, _y1, _x1 + _w, _y1];
+    }
+    return ui_layout_compute(array_length(ui_menu_visible(_s)), _grid, _area, _rh, round(_rh * UI_ROW_GAP_MULT));
+}
+
+/// @desc Alto que ocupan _n botones en columna (para que una pantalla reserve lugar, p. ej. el control remoto).
+function ui_menu_rows_h(_n) {
+    var _rh = ui_menu_row_h();
+    return _n * _rh + max(0, _n - 1) * round(_rh * UI_ROW_GAP_MULT);
 }
 
 // =============================================================================
@@ -193,7 +206,7 @@ function ui_menu_step(_m, _nav = ui_menu_read_nav(_m)) {
             var _r = _rects[i];
             if (point_in_rectangle(_nav.ptr_x, _nav.ptr_y, _r[0], _r[1], _r[2], _r[3])) { _hit = _vis[i]; break; }
         }
-        if (_hit >= 0 && (_nav.ptr_moved || _nav.ptr_pressed)) _s.focus = _hit;
+        if (_hit >= 0 && (_nav.ptr_moved || _nav.ptr_pressed) && _hit != _s.focus) { _s.focus = _hit; ui_sfx("move"); }
         if (_nav.ptr_pressed) _m.press_item = _hit;
         var _clicked = _nav.ptr_released && _hit >= 0 && _hit == _m.press_item;
         if (_nav.ptr_released) _m.press_item = -1;
@@ -209,12 +222,15 @@ function ui_menu_step(_m, _nav = ui_menu_read_nav(_m)) {
         }
         if (_vis[_pos] != _s.focus) {
             _s.focus = _vis[_pos];
+            ui_sfx("move");
         } else {
             // El ítem con foco recibe el resto: confirmar, izquierda/derecha, arrastre.
             var _in = _nav;
             if (_clicked) { _in = ui_nav_empty(); _in.confirm = true; _in.menu = _m; }
             else if (_dx_moves) { _in = variable_clone(_nav); _in.dx = 0; }
             var _ri = array_get_index(_vis, _s.focus);
+            if (_in.confirm) ui_sfx("confirm");
+            else if (_in.dx != 0) ui_sfx("move");
             _item.step(_item, _in, _rects[_ri]);
             if (ui_menu_top(_m) != _s) return;   // la acción cambió de pantalla
         }
@@ -222,7 +238,7 @@ function ui_menu_step(_m, _nav = ui_menu_read_nav(_m)) {
 
     if (_nav.back) {
         if (variable_struct_exists(_s, "on_back")) _s.on_back(_m);
-        else if (array_length(_m.stack) > 1) ui_menu_pop(_m);
+        else if (array_length(_m.stack) > 1) { ui_sfx("back"); ui_menu_pop(_m); }
     }
 }
 
@@ -232,7 +248,7 @@ function ui_menu_draw(_m) {
     if (_s == undefined) return;
     if (variable_struct_exists(_s, "custom_draw")) { _s.custom_draw(_m); return; }
 
-    ui_draw_title(text(_s.title), 0.15);
+    ui_draw_logo(text(_s.title), 0.15);
     var _vis = ui_menu_visible(_s);
     var _rects = ui_menu_rects(_m, _s);
     var _sc = ui_scale();
@@ -240,6 +256,6 @@ function ui_menu_draw(_m) {
         var _it = _s.items[_vis[i]];
         _it.draw(_it, _rects[i], _vis[i] == _s.focus, _sc);
     }
-    ui_draw_body(text("hint." + _m.device), 0.92, c_gray);
+    ui_draw_body(text("hint." + _m.device), UI_HINT_Y, c_ltgray);
     if (variable_struct_exists(_s, "draw_extra")) _s.draw_extra(_m);   // lo propio de la pantalla, encima
 }

@@ -106,6 +106,11 @@ function selftest_list() {
         test_pause_owner_pad_lost,
         test_pause_blocks_closing_frame,
         test_pause_blocks_join,
+        // Estilo TCTV (scr_ui_theme)
+        test_theme_tv_fit,
+        test_theme_remote_layout,
+        test_theme_credits_lines,
+        test_menu_sounds,
     ];
 }
 
@@ -450,4 +455,51 @@ function test_pause_blocks_join() {
     selftest_eq("pausa abierta: nadie se une", pause_input_blocked(), true);
     selftest_eq("pausa abierta: unirse devuelve vacío", input_join_presses(), []);
     global.pause = _old;
+}
+
+// =============================================================================
+// ESTILO TCTV (scr_ui_theme)
+// =============================================================================
+
+function test_theme_tv_fit() {
+    selftest_eq("tele 16:9 llena una pantalla 16:9", ui_tv_fit([0, 0, 1600, 900], 320, 180), [0, 0, 1600, 900]);
+    selftest_eq("tele en celular 20:9: franjas a los costados", ui_tv_fit([0, 0, 2400, 1080], 320, 180), [240, 0, 2160, 1080]);
+}
+function test_theme_remote_layout() {
+    var _l = pause_remote_layout(1920, 1080, 300);
+    var _area = _l.area;
+    selftest_eq("control remoto: entran los botones", _area[3] - _area[1] >= 300, true);
+    selftest_eq("control remoto: escala entera", _l.scale == floor(_l.scale), true);
+    selftest_eq("control remoto: dentro de la pantalla a lo ancho", _l.x >= 0 && _l.x + 64 * _l.scale <= 1920, true);
+}
+function test_theme_credits_lines() {
+    var _l = menu_credits_lines();
+    selftest_eq("créditos: nombres del equipo", array_contains(_l, "BRYAN") && array_contains(_l, "BRANDO"), true);
+    selftest_eq("créditos: cierra con el agradecimiento", _l[array_length(_l) - 1], text("credits.thanks"));
+}
+function test_menu_sounds() {
+    var _m = ui_menu_create();
+    ui_menu_push(_m, { title: "a", items: [selftest_btn(), selftest_btn()], layout: "column" });
+    ui_menu_step(_m, selftest_nav({ dy: 1 }));
+    selftest_eq("sonido al mover el foco", global.ui_sfx_last, "move");
+    ui_menu_step(_m, selftest_nav({ confirm: true }));
+    selftest_eq("sonido al confirmar", global.ui_sfx_last, "confirm");
+    ui_menu_push(_m, { title: "b", items: [selftest_btn()] });
+    ui_menu_step(_m, selftest_nav({ back: true }));
+    selftest_eq("sonido al volver", global.ui_sfx_last, "back");
+}
+
+// =============================================================================
+// HUMO CON PANTALLA (solo para el script de Claude): RR_SMOKE_SCREEN abre una pantalla sin tocar el teclado,
+// para sacarle una captura a la ventana del juego. "credits" = créditos; "pause" = la casa con la pausa abierta.
+// =============================================================================
+function selftest_smoke_screen(_m) {
+    if (!selftest_smoke()) return;
+    switch (environment_get_variable("RR_SMOKE_SCREEN")) {
+        case "credits": ui_menu_push(_m, menu_screen_credits()); break;
+        case "pause":
+            room_goto(rm_lobby);
+            call_later(60, time_source_units_frames, function() { with (obj_game_manager) pause_open(["keyboard", 0]); });
+            break;
+    }
 }

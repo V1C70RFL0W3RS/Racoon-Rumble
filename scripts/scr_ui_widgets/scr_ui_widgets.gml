@@ -77,18 +77,12 @@ function ui_slider(_label, _key, _min, _max, _step) {
     return _w;
 }
 
-/// @desc Caja de un botón con su texto centrado. PROVISIONAL hasta el arte de M4 (spr_ui_button, nine-slice):
-///       relleno verde oscuro con relieve; con foco, verde de pantalla (MENU_COLOR) y texto oscuro.
+/// @desc Caja de un botón con su texto centrado: spr_ui_button como nine-slice (cuadro 0 normal, 1 con foco), con el
+///       relieve a escala entera según el alto del botón.
 function ui_draw_button_box(_rect, _focused, _label, _sc) {
     var _x1 = _rect[0], _y1 = _rect[1], _x2 = _rect[2], _y2 = _rect[3];
-    var _fill = _focused ? MENU_COLOR : UI_BTN_FILL;
-    var _b = max(1, _sc);   // grosor del borde y del relieve
-    draw_rectangle_colour(_x1, _y1, _x2, _y2, c_black, c_black, c_black, c_black, false);
-    draw_rectangle_colour(_x1 + _b, _y1 + _b, _x2 - _b, _y2 - _b, _fill, _fill, _fill, _fill, false);
-    draw_set_alpha(0.35);
-    draw_rectangle_colour(_x1 + _b, _y1 + _b, _x2 - _b, _y1 + _b * 2, c_white, c_white, c_white, c_white, false);
-    draw_rectangle_colour(_x1 + _b, _y2 - _b * 2, _x2 - _b, _y2 - _b, c_black, c_black, c_black, c_black, false);
-    draw_set_alpha(1);
+    var _bs = max(1, floor((_y2 - _y1) / sprite_get_height(spr_ui_button)));
+    ui_draw_nine(spr_ui_button, _focused ? 1 : 0, _rect, UI_BTN_BORDER, _bs);
     var _col = _focused ? UI_BTN_TEXT_FOCUS : UI_BTN_TEXT;
     draw_set_font(fnt_body);
     draw_set_halign(fa_center);

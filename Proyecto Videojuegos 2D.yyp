@@ -177,6 +177,7 @@
     {"id":{"name":"scr_tv","path":"scripts/scr_tv/scr_tv.yy",},},
     {"id":{"name":"scr_ui_draw","path":"scripts/scr_ui_draw/scr_ui_draw.yy",},},
     {"id":{"name":"scr_ui_menu","path":"scripts/scr_ui_menu/scr_ui_menu.yy",},},
+    {"id":{"name":"scr_ui_theme","path":"scripts/scr_ui_theme/scr_ui_theme.yy",},},
     {"id":{"name":"scr_ui_widgets","path":"scripts/scr_ui_widgets/scr_ui_widgets.yy",},},
     {"id":{"name":"scr_weapon_actions","path":"scripts/scr_weapon_actions/scr_weapon_actions.yy",},},
     {"id":{"name":"scr_weapon_data","path":"scripts/scr_weapon_data/scr_weapon_data.yy",},},

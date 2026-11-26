@@ -13,6 +13,15 @@ function menu_main_init() {
     } else if (net_is_host() || array_length(global.match.players_joined) > 0) {
         ui_menu_push(menu, menu_screen_players());
     }
+    if (DEBUG_SELFTEST) selftest_smoke_screen(menu);   // solo el script de pruebas (RR_SMOKE_SCREEN)
+}
+
+/// @desc Draw GUI del menú: la tele de fondo (el programa de la pantalla, o Trash City) y la pantalla de arriba.
+function menu_main_draw() {
+    var _s = ui_menu_top(menu);
+    if (_s == undefined) return;
+    menu_theme_draw(_s[$ "tv"] ?? tv_program_menu, _s[$ "tv_info"] ?? {}, variable_struct_exists(_s, "custom_draw"));
+    ui_menu_draw(menu);
 }
 
 /// @desc ¿La primera pantalla está arriba? (los atajos de prueba solo se abren ahí)

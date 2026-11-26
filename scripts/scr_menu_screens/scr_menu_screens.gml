@@ -14,15 +14,18 @@ function menu_screen_main() {
         title: "menu.title",
         items: [
             ui_button("menu.play",    function(_m) { net_close(); ui_menu_push(_m, menu_screen_players()); }),
-            ui_button("menu.host",    function(_m) { if (net_host_start()) ui_menu_push(_m, menu_screen_players()); }),   // si no, el motivo queda en pantalla
+            ui_button("menu.host",    function(_m) {
+                if (net_host_start()) ui_menu_push(_m, menu_screen_players());
+                else ui_sfx("error");   // el motivo queda en pantalla
+            }),
             ui_button("menu.join",    function(_m) { net_client_browse(); ui_menu_push(_m, menu_screen_browse()); }),
             ui_button("menu.options", function(_m) { ui_menu_push(_m, menu_screen_soon("menu.options")); }),
-            ui_button("menu.credits", function(_m) { ui_menu_push(_m, menu_screen_soon("menu.credits")); }),
+            ui_button("menu.credits", function(_m) { ui_menu_push(_m, menu_screen_credits()); }),
             _quit,
         ],
         on_back: function(_m) { },   // en la primera pantalla "volver" no hace nada
         draw_extra: function(_m) {
-            if (global.net.status != "") ui_draw_body(global.net.status, 0.86, c_orange);
+            if (global.net.status != "") ui_draw_body(global.net.status, UI_STATUS_LINE_Y, c_orange);
         },
     };
 }
@@ -33,6 +36,25 @@ function menu_screen_soon(_title) {
         title: _title,
         items: [ ui_button("common.back", function(_m) { ui_menu_pop(_m); }) ],
         draw_extra: function(_m) { ui_draw_body(text("menu.soon"), 0.24, c_gray); },
+    };
+}
+
+/// @desc Créditos: los nombres suben en la tele (tv_program_credits) y abajo queda "Volver".
+function menu_screen_credits() {
+    return {
+        id: "credits",
+        title: "",   // sin título: los créditos ya lo dicen al subir (y el título tapaba las líneas)
+        tv: tv_program_credits,
+        tv_info: { start: global.tv.frame },
+        layout: "column",
+        items: [ ui_button("common.back", function(_m) { ui_menu_pop(_m); }) ],
+        area: function() {
+            var _safe = ui_safe_rect();
+            var _sw = _safe[2] - _safe[0];
+            var _w = _sw * UI_MENU_W_PC;
+            var _y = _safe[1] + (_safe[3] - _safe[1]) * UI_CREDITS_AREA_Y;
+            return [_safe[0] + (_sw - _w) / 2, _y, _safe[0] + (_sw + _w) / 2, _y];
+        },
     };
 }
 
@@ -87,7 +109,7 @@ function menu_screen_browse() {
         on_back: function(_m) { menu_goto_main(_m); },
         draw_extra: function(_m) {
             ui_draw_body(global.net.status, 0.22, c_orange);
-            ui_draw_body(text("browse.same_wifi"), 0.86, c_gray);
+            ui_draw_body(text("browse.same_wifi"), UI_STATUS_LINE_Y, c_gray);
             ui_button_draw(ui_corner_button_rect(true), text("common.back_button"));
         },
     };
