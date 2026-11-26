@@ -474,6 +474,7 @@ function net_host_try_rejoin(_socket, _local, _pass) {
     }
     // (sin marca y con la misma conexión: pidió dos veces; se le repite la respuesta)
     net_send(_socket, { t: "joined", local: _local, key: _p.device_index });
+    net_host_send_rewards(_i);   // si se cortó al final de la partida: sus premios (el cliente no los aplica dos veces)
     return "done";
 }
 
@@ -645,23 +646,56 @@ function net_host_send_look(_i) {
 }
 
 /// @desc Host: los premios de un jugador remoto, para que su equipo los aplique a su perfil.
-function net_host_send_rewards(_i, _r) {
+function net_host_send_rewards(_i) {
     var _e = global.match.players_joined[_i];
-    net_send(net_key_socket(_e.device_index), { t: "rewards", local: _e.device_index mod NET_KEY_LOCALS, r: _r });
+    var _pr = _e[$ "pending_rewards"];
+    if (!is_struct(_pr)) return;
+    net_send(net_key_socket(_e.device_index), { t: "rewards", local: _e.device_index mod NET_KEY_LOCALS, id: _pr.id, r: _pr.r });
 }
 
-/// @desc Cliente: llegaron los premios de su jugador local _local. Se aplican a su perfil (si tiene), los logros nuevos
-///       van a su boleta y se le reenvía el perfil al host (gorros nuevos para el ropero).
-function net_client_apply_rewards(_local, _r) {
-    if (!is_real(_local) || _local < 0 || _local >= array_length(global.net.local_players) || !is_struct(_r)) return;
-    if (!is_real(_r[$ "coins"]) || !is_real(_r[$ "trophy"]) || !is_struct(_r[$ "stats"]) || !is_struct(_r[$ "killed_by"])) return;
-    var _p = profile_get(global.net.local_players[_local][$ "profile_id"] ?? -1);
+/// @desc Cliente: llegaron los premios (partida _id) de su jugador local _local. Se aplican una sola vez a su perfil (si
+///       tiene), los logros nuevos van a su boleta (y se recuerdan: un "match" posterior del host no los trae) y se le
+///       reenvía el perfil al host (gorros nuevos para el ropero).
+function net_client_apply_rewards(_local, _r, _id) {
+    if (!is_real(_local) || _local < 0 || _local >= array_length(global.net.local_players) || !is_struct(_r) || !is_real(_id)) return;
+    var _lp = global.net.local_players[_local];
+    if ((_lp[$ "rewards_id"] ?? -1) == _id) return;   // ya aplicados (el host los reenvía al volver a conectarse)
+    var _clean = net_rewards_clean(_r);
+    if (_clean == undefined) return;
+    _lp.rewards_id = _id;
+    var _p = profile_get(_lp[$ "profile_id"] ?? -1);
     if (_p == undefined) return;   // invitado: no guarda
-    var _ach = rewards_apply(_p, _r);
-    var _i = net_client_player_index(_local);
-    var _rw = global.match[$ "rewards"];
-    if (_i >= 0 && is_array(_rw) && _i < array_length(_rw)) _rw[_i].ach = _ach;
+    _lp.rewards_ach = rewards_apply(_p, _clean);
+    net_client_rewards_ach_restore();
     if (global.net.connected) net_client_send_profile(_local);
+}
+
+/// @desc Premios que mandó el host, limpios: solo números ≥ 0 conocidos; killed_by con nombres válidos (máx. 8).
+///       undefined si no tiene la forma esperada.
+function net_rewards_clean(_r) {
+    if (!is_real(_r[$ "coins"]) || !is_real(_r[$ "trophy"]) || !is_struct(_r[$ "stats"]) || !is_struct(_r[$ "killed_by"])) return undefined;
+    var _out = { coins: max(0, floor(_r.coins)), trophy: clamp(floor(_r.trophy), 0, 1), stats: {}, killed_by: {} };
+    var _keys = variable_struct_get_names(_r.stats);
+    for (var i = 0; i < array_length(_keys); i++) if (is_real(_r.stats[$ _keys[i]])) _out.stats[$ _keys[i]] = max(0, floor(_r.stats[$ _keys[i]]));
+    var _names = variable_struct_get_names(_r.killed_by);
+    for (var i = 0; i < min(array_length(_names), MAX_PLAYERS); i++) {
+        var _v = _r.killed_by[$ _names[i]];
+        var _nm = profile_name_clean(_names[i]);
+        if (is_real(_v) && _nm != "") _out.killed_by[$ _nm] = (_out.killed_by[$ _nm] ?? 0) + max(0, floor(_v));
+    }
+    return _out;
+}
+
+/// @desc Cliente: vuelve a poner en la boleta los logros de sus jugadores (el "match" del host los trae vacíos).
+function net_client_rewards_ach_restore() {
+    var _rw = global.match[$ "rewards"];
+    if (!is_array(_rw)) return;
+    var _lp = global.net.local_players;
+    for (var l = 0; l < array_length(_lp); l++) {
+        var _ach = _lp[l][$ "rewards_ach"];
+        var _i = net_client_player_index(l);
+        if (is_array(_ach) && _i >= 0 && _i < array_length(_rw) && is_struct(_rw[_i])) _rw[_i].ach = _ach;
+    }
 }
 
 /// @desc Pide lugar para el jugador local _local (con el pase: si ya tenía uno, el host se lo devuelve).
@@ -817,7 +851,7 @@ function net_client_receive(_m) {
             global.match.lobby_settings = _m.settings;   // la PC del host, el sofá y la TV del cliente lo usan
             break;
         case "rewards":   // premios de la partida para uno de mis jugadores (scr_rewards)
-            net_client_apply_rewards(_m[$ "local"], _m[$ "r"]);
+            net_client_apply_rewards(_m[$ "local"], _m[$ "r"], _m[$ "id"]);
             break;
         case "look":   // el ropero del host cambió el look de uno de mis jugadores
             net_client_apply_look(_m[$ "local"], _m[$ "color"], _m[$ "hat"]);
@@ -829,6 +863,7 @@ function net_client_receive(_m) {
             // Se suma a la partida del cliente (sin tocar su lista de jugadores ni sus ajustes).
             var _keys = struct_get_names(_m.data);
             for (var i = 0; i < array_length(_keys); i++) global.match[$ _keys[i]] = _m.data[$ _keys[i]];
+            if (array_contains(_keys, "rewards")) net_client_rewards_ach_restore();   // sus logros siguen en la boleta
             break;
         case "call":
             if (is_array(_m.args)) script_execute_ext(_m.fn, _m.args);

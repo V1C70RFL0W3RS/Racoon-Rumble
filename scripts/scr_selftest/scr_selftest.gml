@@ -282,6 +282,12 @@ function selftest_list() {
         test_achievements_check,
         test_rewards_give_once,
         test_client_rewards_apply,
+        test_rewards_skip_debug_fake,
+        test_rewards_pad_lost_still_given,
+        test_net_rewards_pending_on_entry,
+        test_client_rewards_once,
+        test_client_rewards_ach_survives_match,
+        test_client_rewards_bad_values,
     ];
 }
 
@@ -2079,10 +2085,74 @@ function test_client_rewards_apply() {
     global.net.local_players = [{ device_type: "keyboard", device_index: 0, key: 7, profile_id: _p.id }];
     global.net.remote = { list: [{ key: 3 }, { key: 7 }], where: "" };
     global.match.rewards = [{ coins: 10, trophy: 0, ach: [] }, { coins: 12, trophy: 0, ach: [] }];
-    net_client_apply_rewards(0, { coins: 12, trophy: 0, stats: { stomps: 1 }, killed_by: {} });
+    net_client_apply_rewards(0, { coins: 12, trophy: 0, stats: { stomps: 1 }, killed_by: {} }, 1);
     selftest_eq("cliente: monedas en su perfil", profile_get(_p.id).coins, 12);
     selftest_eq("cliente: el logro en la boleta de su jugador", global.match.rewards[1].ach, ["pisoton"]);
     global.net.local_players = _lp; global.net.remote = _rl;
     global.match = _old;
 }
-
+function test_rewards_skip_debug_fake() {
+    var _old = selftest_fake_match(2);
+    var _p = profile_get(profile_create("BRYAN"));
+    lobby_set_profile(0, profile_player_info(_p));
+    global.match.winner = 0;
+    global.match.debug_fake = true;   // partida inventada por los atajos de prueba
+    rewards_give();
+    selftest_eq("atajos: no tocan los perfiles", [_p.coins, _p.trophies], [0, 0]);
+    selftest_eq("atajos: la boleta igual se ve", global.match.rewards[0].coins, 35);
+    global.match = _old;
+}
+function test_rewards_pad_lost_still_given() {
+    var _old = selftest_fake_match(2);
+    var _p = profile_get(profile_create("BRYAN"));
+    lobby_set_profile(0, profile_player_info(_p));
+    global.match.players_joined[0].pad_lost = true;
+    rewards_give();
+    selftest_eq("mando desconectado: igual gana", _p.coins, 10);
+    global.match = _old;
+}
+function test_net_rewards_pending_on_entry() {
+    var _old = selftest_fake_match(2);
+    global.match.players_joined[1].device_type = "net";
+    rewards_give();
+    var _pr = global.match.players_joined[1][$ "pending_rewards"];
+    selftest_check("LAN: los premios del remoto quedan guardados para reenviar", is_struct(_pr) && _pr.r.coins == 10 && _pr.id == (global.match[$ "match_id"] ?? 0));
+    global.match = _old;
+}
+function test_client_rewards_once() {
+    var _old = selftest_fake_match(2);
+    var _lp = global.net.local_players;
+    var _p = profile_get(profile_create("BRYAN"));
+    global.net.local_players = [{ device_type: "keyboard", device_index: 0, key: 7, profile_id: _p.id }];
+    var _r = { coins: 12, trophy: 0, stats: {}, killed_by: {} };
+    net_client_apply_rewards(0, _r, 5);
+    net_client_apply_rewards(0, _r, 5);   // reenviado al volver a conectarse
+    selftest_eq("cliente: los mismos premios una sola vez", profile_get(_p.id).coins, 12);
+    global.net.local_players = _lp;
+    global.match = _old;
+}
+function test_client_rewards_ach_survives_match() {
+    var _old = selftest_fake_match(2);
+    var _lp = global.net.local_players, _rl = global.net.remote;
+    var _p = profile_get(profile_create("BRYAN"));
+    _p.stats.stomps = 24;
+    global.net.local_players = [{ device_type: "keyboard", device_index: 0, key: 7, profile_id: _p.id }];
+    global.net.remote = { list: [{ key: 3 }, { key: 7 }], where: "" };
+    global.match.rewards = [{ coins: 10, trophy: 0, ach: [] }, { coins: 12, trophy: 0, ach: [] }];
+    net_client_apply_rewards(0, { coins: 12, trophy: 0, stats: { stomps: 1 }, killed_by: {} }, 3);
+    net_client_receive({ t: "match", data: { rewards: [{ coins: 10, trophy: 0, ach: [] }, { coins: 12, trophy: 0, ach: [] }] } });
+    selftest_eq("cliente: el logro sigue en la boleta después de La Gaceta", global.match.rewards[1].ach, ["pisoton"]);
+    global.net.local_players = _lp; global.net.remote = _rl;
+    global.match = _old;
+}
+function test_client_rewards_bad_values() {
+    var _old = selftest_fake_match(2);
+    var _lp = global.net.local_players;
+    var _p = profile_get(profile_create("BRYAN"));
+    global.net.local_players = [{ device_type: "keyboard", device_index: 0, key: 7, profile_id: _p.id }];
+    net_client_apply_rewards(0, { coins: 12, trophy: 0, stats: { kills: "x", deaths: 2 }, killed_by: { MALO: "y", ABEL: 1 } }, 9);
+    var _q = profile_get(_p.id);
+    selftest_eq("cliente: datos raros se descartan", [_q.coins, _q.stats.kills, _q.stats.deaths, _q.stats.killed_by], [12, 0, 2, { ABEL: 1 }]);
+    global.net.local_players = _lp;
+    global.match = _old;
+}

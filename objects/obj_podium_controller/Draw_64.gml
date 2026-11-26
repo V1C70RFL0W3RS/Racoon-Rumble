@@ -5,4 +5,4 @@ if (phase == PODIUM_PHASE.PLAY) {
     if (phase == PODIUM_PHASE.VOTE) podium_vote_draw();  // la votación, debajo del periódico
     if (phase == PODIUM_PHASE.PHOTO) gaceta_draw_flash(flash / GACETA_FLASH_FRAMES);
 }
-podium_rewards_draw();   // la boleta de cada uno: monedas, trofeo y logros nuevos (scr_rewards)
+if (phase == PODIUM_PHASE.PLAY) podium_rewards_draw();   // la boleta de cada uno (mientras se festeja; no encima de La Gaceta)

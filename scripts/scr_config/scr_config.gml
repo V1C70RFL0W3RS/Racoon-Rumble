@@ -685,6 +685,8 @@ enum DISPLAY_MODE { WINDOW, BORDERLESS, FULLSCREEN }
 #macro UI_PLAQUE_Y          0.13   // plaquita en PC: debajo de TC15 (fracción del alto seguro)
 #macro UI_PLAQUE_Y_PHONE    0.36   // plaquita en el celular: a la izquierda, debajo del logo (sobre las placas LAN)
 #macro UI_PLAQUE_W_PC       0.34   // plaquita en PC: ancho máximo (fracción del ancho seguro)
+#macro PODIUM_REWARDS_W     0.6    // boleta del podio: ancho máximo (fracción de la GUI)
+#macro PODIUM_REWARDS_H     0.35   // boleta del podio: alto máximo
 #macro HOUSE_PICK_HOLD_FRAMES 2    // casa: frames sin input después de elegir perfil (Saltar no salta)
 #macro UI_PROFILE_COL_X     0.62   // pantalla de Perfil: donde empieza la columna de botones (fracción del ancho seguro)
 #macro UI_PROFILE_TOP       0.24   // pantalla de Perfil: donde empiezan los botones y el contenido (fracción del alto seguro)

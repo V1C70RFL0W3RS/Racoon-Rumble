@@ -85,16 +85,21 @@ function rewards_give() {
     var _names = [];
     for (var i = 0; i < array_length(_pj); i++) array_push(_names, _pj[i][$ "name"] ?? "");
     var _r = rewards_compute(_m.stats.total, _m.winner, _names);
+    var _fake = _m[$ "debug_fake"] ?? false;   // partida inventada por los atajos de prueba: boleta sí, perfiles no
     _m.rewards = [];
-    var _ach = [];
     for (var i = 0; i < array_length(_pj); i++) {
-        var _p = player_local_profile(i);
-        _ach[i] = (_p != undefined && !lobby_is_dummy(i)) ? rewards_apply(_p, _r[i]) : [];
-        array_push(_m.rewards, { coins: _r[i].coins, trophy: _r[i].trophy, ach: _ach[i] });
+        // Con perfil de este dispositivo (aunque se le haya desconectado el mando al final: igual jugó la partida).
+        var _p = (_fake || _pj[i].device_type == "dummy") ? undefined : player_local_profile(i);
+        var _ach = (_p != undefined) ? rewards_apply(_p, _r[i]) : [];
+        array_push(_m.rewards, { coins: _r[i].coins, trophy: _r[i].trophy, ach: _ach });
+        // Remoto: se guarda en su lugar para reenviarlo si se cortó y vuelve (net_host_try_rejoin).
+        if (!_fake && _pj[i].device_type == "net") _pj[i].pending_rewards = { id: _m[$ "match_id"] ?? 0, r: _r[i] };
     }
     if (net_is_host()) {
         net_host_send_match();   // primero la boleta de todos (por TCP llega en orden)...
-        for (var i = 0; i < array_length(_pj); i++) if (_pj[i].device_type == "net") net_host_send_rewards(i, _r[i]);   // ...después lo de cada uno
+        for (var i = 0; i < array_length(_pj); i++) {   // ...después lo de cada uno (los cortados, al volver)
+            if (_pj[i].device_type == "net" && !(_pj[i][$ "left"] ?? false) && is_struct(_pj[i][$ "pending_rewards"])) net_host_send_rewards(i);
+        }
     }
 }
 
@@ -106,21 +111,31 @@ function rewards_give() {
 function podium_rewards_draw() {
     var _rw = global.match[$ "rewards"];
     if (!is_array(_rw)) return;
-    var _sc = max(1, ui_scale() * 0.8);
+    var _n = min(array_length(_rw), array_length(global.match.players_joined));
+    var _lines = [];
+    for (var i = 0; i < _n; i++) {
+        var _r = _rw[i];
+        var _t = player_display_name(i) + "  " + text("rewards.coins", { n: _r.coins });
+        if (_r.trophy > 0) _t += "  " + text("rewards.trophy");
+        if ((global.match.players_joined[i][$ "name"] ?? "") == "") _t += "  " + text("rewards.guest");
+        for (var k = 0; k < array_length(_r.ach); k++) _t += "  " + text("rewards.ach", { logro: text("ach." + _r.ach[k] + ".name") });
+        array_push(_lines, _t);
+    }
     draw_set_font(fnt_body);
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
-    var _x = display_get_gui_width() * 0.03, _y = display_get_gui_height() * 0.04;
-    var _lh = string_height("M") * _sc * 1.2;
-    for (var i = 0; i < min(array_length(_rw), array_length(global.match.players_joined)); i++) {
-        var _r = _rw[i];
-        var _guest = (global.match.players_joined[i][$ "name"] ?? "") == "";
-        var _t = player_display_name(i) + "  " + text("rewards.coins", { n: _r.coins });
-        if (_r.trophy > 0) _t += "  " + text("rewards.trophy");
-        if (_guest) _t += "  " + text("rewards.guest");
-        for (var k = 0; k < array_length(_r.ach); k++) _t += "  " + text("rewards.ach", { logro: text("ach." + _r.ach[k] + ".name") });
+    var _maxw = 0;
+    for (var i = 0; i < _n; i++) _maxw = max(_maxw, string_width(_lines[i]));
+    var _gw = display_get_gui_width(), _gh = display_get_gui_height();
+    var _lh = string_height("M") * 1.25;
+    var _chip = string_height("M") * 0.7;   // ficha con el color del jugador (el texto va claro: se lee siempre)
+    var _sc = text_fit_scale(_maxw + _chip * 1.5, _n, _lh, _gw * PODIUM_REWARDS_W, _gh * PODIUM_REWARDS_H, max(1, ui_scale() * 0.8));
+    var _x = _gw * 0.03, _y = _gh * 0.04;
+    for (var i = 0; i < _n; i++) {
+        var _yy = _y + i * _lh * _sc;
         var _col = global.player_palette[global.match.players_joined[i].color_index].mid;
-        draw_rectangle_colour(_x - 4, _y + i * _lh, _x + string_width(_t) * _sc + 4, _y + i * _lh + _lh - 2, c_black, c_black, c_black, c_black, false);
-        draw_text_transformed_colour(_x, _y + i * _lh, _t, _sc, _sc, 0, _col, _col, _col, _col, 1);
+        draw_rectangle_colour(_x - 4, _yy, _x + (_chip * 1.5 + string_width(_lines[i])) * _sc + 4, _yy + _lh * _sc - 2, c_black, c_black, c_black, c_black, false);
+        draw_rectangle_colour(_x, _yy + _lh * _sc * 0.2, _x + _chip * _sc, _yy + _lh * _sc * 0.2 + _chip * _sc, _col, _col, _col, _col, false);
+        draw_text_transformed_colour(_x + _chip * 1.5 * _sc, _yy, _lines[i], _sc, _sc, 0, c_white, c_white, c_white, c_white, 1);
     }
 }

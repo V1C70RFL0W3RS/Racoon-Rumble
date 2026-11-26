@@ -36,6 +36,8 @@ function match_start() {
     match_stats_reset_match();   // estadísticas en cero (scr_match_events)
     global.match.rewards_given = false;   // premios de esta partida (scr_rewards): todavía no
     global.match.rewards = [];
+    global.match.match_id = (global.match[$ "match_id"] ?? 0) + 1;   // los premios reenviados no se aplican dos veces
+    global.match.debug_fake = false;      // los atajos de prueba la marcan: la boleta se ve pero los perfiles no cambian
     highlights_clear();          // y sin mejores momentos (scr_highlights)
     match_begin_round();
 }

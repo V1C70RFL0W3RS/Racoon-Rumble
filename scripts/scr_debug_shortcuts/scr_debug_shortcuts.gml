@@ -89,6 +89,7 @@ function debug_sc_fill_players(_fill) {
 ///       La Gaceta tienen de qué hablar. _champion: el jugador 1 llega a la meta (pase al podio).
 function debug_sc_fake_block(_champion) {
     var _m = global.match;
+    _m.debug_fake = true;   // inventada: los premios no van a los perfiles reales (scr_rewards)
     var _n = array_length(_m.players_joined);
     var _goal = _m.settings.score_to_win;
     var _fields = ["kills", "deaths", "crushes", "stomps", "falls", "ragdolls", "self_kills", "round_wins"];
