@@ -234,6 +234,8 @@ enum HAT_RARITY { NONE, COMMON, RARE, LEGENDARY }   // rareza de un gorro (scr_h
 #macro HAT_PRICE_COMMON     60    // precios de la teletienda (plan_perfiles.md §6.7)
 #macro HAT_PRICE_RARE       120
 #macro HAT_PRICE_LEGENDARY  200
+#macro SHOP_SLOTS           3     // teletienda: gorros que ofrece el vendedor
+#macro SHOP_BOX_PRICE       40    // teletienda: precio de la caja sorpresa
 #macro HAT_WORN_DX          -1    // gorro puesto: 1 px más atrás que el casco (de pie, corriendo, saltando, agachado)
 #macro HAT_WORN_DY           0
 #macro ARMOR_BULLET_BLOCK    1    // balas que detiene un casco o un chaleco antes de romperse

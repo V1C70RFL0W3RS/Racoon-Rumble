@@ -288,6 +288,15 @@ function selftest_list() {
         test_client_rewards_once,
         test_client_rewards_ach_survives_match,
         test_client_rewards_bad_values,
+        // Teletienda (P7)
+        test_draw_roll,
+        test_shop_roll_stock,
+        test_shop_buy_slot,
+        test_shop_buy_box,
+        test_shop_box_sold_out,
+        test_shop_collector,
+        test_new_profile_has_stock,
+        test_rewards_reroll_stock,
     ];
 }
 
@@ -2156,3 +2165,73 @@ function test_client_rewards_bad_values() {
     global.net.local_players = _lp;
     global.match = _old;
 }
+
+// =============================================================================
+// TELETIENDA (P7)
+// =============================================================================
+
+function test_draw_roll() {
+    selftest_eq("sorteo: un solo valor con peso", draw_roll([{ w: 0, v: "a" }, { w: 5, v: "b" }]), "b");
+    selftest_eq("sorteo: tabla vacía", draw_roll([]), undefined);
+}
+function test_shop_roll_stock() {
+    var _p = profile_new(1, "A");
+    shop_roll_stock(_p);
+    var _ok = array_length(_p.shop.stock) == 3 && _p.shop.stock[0] != _p.shop.stock[1] && _p.shop.stock[1] != _p.shop.stock[2]
+              && _p.shop.stock[0] != _p.shop.stock[2];
+    for (var i = 0; i < 3; i++) if (array_contains(_p.hats, _p.shop.stock[i]) || global.hats[hat_index_of(_p.shop.stock[i])].source != "shop") _ok = false;
+    selftest_check("surtido: 3 gorros de tienda distintos que no tiene", _ok);
+    selftest_eq("surtido: nada vendido", _p.shop.sold, [false, false, false]);
+    var _shop = hats_with_source("shop");
+    for (var i = 2; i < array_length(_shop); i++) array_push(_p.hats, hat_id(_shop[i]));   // le faltan solo 2
+    shop_roll_stock(_p);
+    selftest_eq("surtido: SIN STOCK si faltan", _p.shop.stock[2], "");
+}
+function test_shop_buy_slot() {
+    var _p = profile_get(profile_create("A"));
+    _p.shop = { stock: ["cono", "chef", ""], sold: [false, false, false] };
+    selftest_eq("comprar: sin monedas", shop_buy_slot(_p, 1), "no_money");
+    _p.coins = 200;
+    selftest_eq("comprar: ok", shop_buy_slot(_p, 1), "ok");
+    selftest_eq("comprar: cobra, da y lo pone", [_p.coins, array_contains(_p.hats, "chef"), _p.hat, _p.shop.sold[1]], [80, true, "chef", true]);
+    selftest_eq("comprar: ya vendido", shop_buy_slot(_p, 1), "sold");
+    selftest_eq("comprar: sin stock", shop_buy_slot(_p, 2), "empty");
+    selftest_eq("comprar: se guarda", profiles_load().list[0].coins, 80);
+}
+function test_shop_buy_box() {
+    var _p = profile_get(profile_create("A"));
+    _p.coins = 39;
+    selftest_eq("caja: sin monedas", shop_buy_box(_p), "no_money");
+    _p.coins = 100;
+    var _got = shop_buy_box(_p);
+    selftest_check("caja: da un gorro de tienda que no tenía", hat_index_of(_got) >= 1 && global.hats[hat_index_of(_got)].source == "shop");
+    selftest_eq("caja: cobra y lo agrega", [_p.coins, array_contains(_p.hats, _got)], [100 - SHOP_BOX_PRICE, true]);
+}
+function test_shop_box_sold_out() {
+    var _p = profile_get(profile_create("A"));
+    var _shop = hats_with_source("shop");
+    for (var i = 0; i < array_length(_shop); i++) array_push(_p.hats, hat_id(_shop[i]));
+    _p.coins = 100;
+    selftest_eq("caja: ya tiene todos", shop_buy_box(_p), "sold_out");
+    selftest_eq("caja: no cobra", _p.coins, 100);
+}
+function test_shop_collector() {
+    var _p = profile_get(profile_create("A"));
+    var _shop = hats_with_source("shop");
+    for (var i = 0; i < 7; i++) array_push(_p.hats, hat_id(_shop[i]));   // 2 iniciales + 7 = 9
+    _p.shop = { stock: [hat_id(_shop[8]), "", ""], sold: [false, false, false] };
+    _p.coins = 500;
+    shop_buy_slot(_p, 0);
+    selftest_check("comprar el 10.º gorro: Coleccionista", array_contains(_p.achievements, "coleccionista"));
+}
+function test_new_profile_has_stock() {
+    var _p = profile_get(profile_create("A"));
+    selftest_eq("perfil nuevo: ya tiene surtido", array_length(_p.shop.stock), 3);
+}
+function test_rewards_reroll_stock() {
+    var _p = profile_get(profile_create("A"));
+    _p.shop = { stock: ["", "", ""], sold: [true, true, true] };
+    rewards_apply(_p, { coins: 0, trophy: 0, stats: {}, killed_by: {} });
+    selftest_check("partida terminada: surtido nuevo", _p.shop.stock[0] != "" && !_p.shop.sold[0]);
+}
+

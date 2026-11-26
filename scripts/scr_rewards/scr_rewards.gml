@@ -70,6 +70,7 @@ function rewards_apply(_p, _r) {
         _p.stats.killed_by[$ _names[i]] = (_p.stats.killed_by[$ _names[i]] ?? 0) + max(0, floor(_r.killed_by[$ _names[i]]));
     }
     var _new = achievements_check(_p);
+    shop_roll_stock(_p);   // partida terminada: el vendedor trae surtido nuevo (scr_shop)
     profile_changed();
     return _new;
 }

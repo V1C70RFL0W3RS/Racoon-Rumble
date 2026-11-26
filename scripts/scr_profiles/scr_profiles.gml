@@ -192,7 +192,9 @@ function profile_create(_name) {
     var _clean = profile_name_clean(_name);
     if (_clean == "" || !profile_name_free(_clean) || profiles_count() >= PROFILE_MAX) return -1;
     var _id = global.profiles.next_id++;
-    array_push(global.profiles.list, profile_new(_id, _clean));
+    var _p = profile_new(_id, _clean);
+    shop_roll_stock(_p);   // el vendedor ya tiene algo para ofrecerle (scr_shop)
+    array_push(global.profiles.list, _p);
     if (profile_get(global.profiles.active) == undefined) global.profiles.active = _id;
     profile_changed();
     return _id;
