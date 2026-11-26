@@ -45,8 +45,12 @@ function selftest_eq(_name, _got, _expected) {
 function selftest_run() {
     global.selftest_ok = 0;
     global.selftest_fail = 0;
+    // Las pruebas cambian ajustes (y cada cambio se guarda): al terminar se deja todo como estaba, también el archivo.
+    var _settings = variable_clone(global.settings);
     var _list = selftest_list();
     for (var i = 0; i < array_length(_list); i++) _list[i]();
+    global.settings = _settings;
+    settings_save();
     show_debug_message("SELFTEST: " + string(global.selftest_ok) + " OK, " + string(global.selftest_fail) + " FALLAS");
     if (selftest_unattended()) game_end();
 }
@@ -134,6 +138,11 @@ function selftest_list() {
         test_options_restore_tab,
         test_options_display_mode_pc_only,
         test_flash_scale,
+        // Arreglos de la revisión de M5
+        test_tabs_tap,
+        test_settings_saved_on_change,
+        test_ui_size_choices_pc,
+        test_hold_needs_fresh_press,
     ];
 }
 
@@ -630,7 +639,8 @@ function test_tabs_switch() {
 function test_hold_button() {
     var _c = { n: 0 };
     var _w = ui_hold_button("x", method(_c, function(_m) { n++; }));
-    repeat (UI_HOLD_FRAMES - 1) _w.step(_w, selftest_nav({ confirm_held: true }), [0, 0, 100, 20]);
+    _w.step(_w, selftest_nav({ confirm: true, confirm_held: true }), [0, 0, 100, 20]);   // apretar
+    repeat (UI_HOLD_FRAMES - 2) _w.step(_w, selftest_nav({ confirm_held: true }), [0, 0, 100, 20]);
     selftest_eq("mantener: antes de tiempo no pasa nada", _c.n, 0);
     repeat (5) _w.step(_w, selftest_nav({ confirm_held: true }), [0, 0, 100, 20]);
     selftest_eq("mantener: al completar corre una sola vez", _c.n, 1);
@@ -658,7 +668,7 @@ function test_options_tabs() {
     var _m = ui_menu_create();
     ui_menu_push(_m, _s);
     ui_menu_step(_m, selftest_nav({ tab: 1 }));   // Q/E o LB/RB
-    selftest_eq("opciones: Accesibilidad tras Pantalla", array_contains(selftest_keys(ui_menu_top(_m)), "ui_size"), true);
+    selftest_eq("opciones: Q/E pasa a Pantalla", array_contains(selftest_keys(ui_menu_top(_m)), "ui_size"), true);
     selftest_eq("opciones: la última fila es Volver", ui_menu_top(_m).items[array_length(ui_menu_top(_m).items) - 1].label, "common.back");
 }
 function test_options_restore_tab() {
@@ -687,6 +697,37 @@ function test_flash_scale() {
     global.settings.reduce_flashes = true;
     selftest_eq("destello reducido", fx_flash_alpha(1) < 0.5, true);
     global.settings.reduce_flashes = _old;
+}
+
+function test_tabs_tap() {
+    var _c = { tab: 0 };
+    var _w = ui_tabs(["a", "b", "c", "d"], method(_c, function() { return tab; }), method(_c, function(_t) { tab = _t; }));
+    _w.step(_w, selftest_nav({ confirm: true, clicked: true, ptr_x: 250, ptr_y: 20 }), [0, 0, 400, 40]);
+    selftest_eq("pestañas: tocar la tercera la elige", _c.tab, 2);
+    _w.step(_w, selftest_nav({ confirm: true }), [0, 0, 400, 40]);
+    selftest_eq("pestañas: confirmar con teclado pasa a la siguiente", _c.tab, 3);
+}
+function test_settings_saved_on_change() {
+    var _old = global.settings.show_ammo_pips;
+    var _w = ui_toggle("x", "show_ammo_pips");
+    _w.step(_w, selftest_nav({ confirm: true }), [0, 0, 100, 20]);
+    selftest_eq("cambiar un ajuste lo guarda al momento", settings_load().show_ammo_pips, !_old);
+    global.settings.show_ammo_pips = _old;
+    settings_save();
+}
+function test_ui_size_choices_pc() {
+    var _v = options_ui_size_values();
+    selftest_eq("tamaño de interfaz: en PC solo 100 y 200 %", _v, touch_is_mobile() ? _v : [1, 2]);
+}
+function test_hold_needs_fresh_press() {
+    var _c = { n: 0 };
+    var _w = ui_hold_button("x", method(_c, function(_m) { n++; }));
+    repeat (UI_HOLD_FRAMES + 5) _w.step(_w, selftest_nav({ confirm_held: true }), [0, 0, 100, 20]);
+    selftest_eq("mantener: sin apretar de nuevo no restaura", _c.n, 0);
+    _w.step(_w, selftest_nav({}), [0, 0, 100, 20]);
+    _w.step(_w, selftest_nav({ confirm: true, confirm_held: true }), [0, 0, 100, 20]);
+    repeat (UI_HOLD_FRAMES + 5) _w.step(_w, selftest_nav({ confirm_held: true }), [0, 0, 100, 20]);
+    selftest_eq("mantener: apretando y manteniendo sí", _c.n, 1);
 }
 
 // =============================================================================

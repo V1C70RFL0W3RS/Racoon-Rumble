@@ -25,8 +25,11 @@ function ui_button(_label, _act, _opts = {}) {
 }
 
 /// @desc Avisa que un componente cambió su ajuste (para aplicarlo en vivo: volumen, ventana...).
+///       DECISIÓN: también se GUARDA en ese momento (una escritura chica por cambio, nunca por frame): así no se pierde
+///       nada si se cierra la pausa con Start, cambia la room o se cierra el juego con Opciones abierto.
 function ui_widget_changed(_it) {
     if (variable_struct_exists(_it, "on_change") && _it.on_change != undefined) _it.on_change();
+    settings_save();
 }
 
 /// @desc Interruptor Sí / No de un ajuste. _on_change = función a llamar al cambiar (opcional).
@@ -109,9 +112,13 @@ function ui_slider(_label, _key, _min, _max, _step, _on_change = undefined) {
 ///       con vuelta. _names = claves de texto; _get() = pestaña actual; _set(t) = cambiarla.
 function ui_tabs(_names, _get, _set) {
     var _w = ui_widget("tabs", "", function(_it, _nav, _rect) {
-            var _d = (_nav.dx != 0) ? _nav.dx : _nav.tab;
-            if (_d == 0) return;
             var _n = array_length(_it.names);
+            if (_nav.clicked) {   // tocó una pestaña: esa
+                _it.set_tab(ui_tabs_index_at(_rect, _n, _nav.ptr_x));
+                return;
+            }
+            var _d = (_nav.dx != 0) ? _nav.dx : (_nav.tab != 0 ? _nav.tab : (_nav.confirm ? 1 : 0));
+            if (_d == 0) return;
             _it.set_tab((_it.get_tab() + _d + _n) mod _n);
         },
         function(_it, _rect, _focused, _sc, _st = "", _pr = false) { ui_draw_tabs(_it, _rect, _focused, _sc, _st); });
@@ -125,14 +132,17 @@ function ui_tabs(_names, _get, _set) {
 ///       "Restaurar valores": que no se borre sin querer). Corre _act(menu) una sola vez por cada apretada.
 function ui_hold_button(_label, _act) {
     var _w = ui_widget("hold", _label, function(_it, _nav, _rect) {
-            var _held = _nav.confirm_held
-                     || (_nav.ptr_held && point_in_rectangle(_nav.ptr_x, _nav.ptr_y, _rect[0], _rect[1], _rect[2], _rect[3]));
-            if (!_held) { _it.hold = 0; _it.fired = false; return; }
+            var _over = point_in_rectangle(_nav.ptr_x, _nav.ptr_y, _rect[0], _rect[1], _rect[2], _rect[3]);
+            // Se "arma" solo con una apretada NUEVA sobre él (no llegando con Enter / el dedo ya apretados).
+            if (_nav.confirm || (_nav.ptr_pressed && _over)) _it.armed = true;
+            var _held = _it.armed && (_nav.confirm_held || (_nav.ptr_held && _over));
+            if (!_held) { _it.hold = 0; _it.fired = false; _it.armed = false; return; }
             _it.hold++;
             if (_it.hold >= UI_HOLD_FRAMES && !_it.fired) { _it.fired = true; _it.act(_nav.menu); ui_sfx("confirm"); }
         },
         function(_it, _rect, _focused, _sc, _st = "", _pr = false) {
             ui_draw_button_box(_rect, _focused, text(_it.label), _sc, _st, _pr, _it);
+            if (!_focused) _it.hold = 0;   // el foco se fue: sin barra vieja
             var _k = min(1, _it.hold / UI_HOLD_FRAMES);   // barra de progreso abajo de la placa
             if (_k > 0) {
                 var _h = max(2, round((_rect[3] - _rect[1]) * 0.12));
@@ -143,7 +153,20 @@ function ui_hold_button(_label, _act) {
     _w.act = _act;
     _w.hold = 0;
     _w.fired = false;
+    _w.armed = false;
     return _w;
+}
+
+/// @desc Geometría de las pestañas en placas (la comparten el dibujo y el toque): separación y ancho de cada una.
+function ui_tabs_geom(_rect, _n) {
+    var _g = round((_rect[3] - _rect[1]) * 0.15);
+    return { gap: _g, w: ((_rect[2] - _rect[0]) - _g * (_n - 1)) / _n };
+}
+
+/// @desc Qué pestaña está debajo de _x (la más cercana si cae en una separación).
+function ui_tabs_index_at(_rect, _n, _x) {
+    var _ge = ui_tabs_geom(_rect, _n);
+    return clamp(floor((_x - _rect[0] + _ge.gap / 2) / (_ge.w + _ge.gap)), 0, _n - 1);
 }
 
 /// @desc Dibuja las pestañas: en placas, una placa por pestaña (la actual amarilla); en el menú de la tele, una fila
@@ -154,8 +177,8 @@ function ui_draw_tabs(_it, _rect, _focused, _sc, _st) {
         ui_draw_button_box(_rect, _focused, "<  " + tv_upper(text(_it.names[_cur])) + "  >   (" + string(_cur + 1) + "/" + string(_n) + ")", _sc, _st);
         return;
     }
-    var _g = round((_rect[3] - _rect[1]) * 0.15);
-    var _w = ((_rect[2] - _rect[0]) - _g * (_n - 1)) / _n;
+    var _ge = ui_tabs_geom(_rect, _n);
+    var _g = _ge.gap, _w = _ge.w;
     for (var i = 0; i < _n; i++) {
         var _x = _rect[0] + i * (_w + _g);
         ui_draw_plate([_x, _rect[1], _x + _w, _rect[3]], _focused && i == _cur, text(_it.names[i]), _sc, false,

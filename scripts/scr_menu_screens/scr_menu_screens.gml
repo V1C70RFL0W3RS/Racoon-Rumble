@@ -140,6 +140,18 @@ function options_restore_tab(_tab) {
     for (var i = 0; i < array_length(_k); i++) global.settings[$ _k[i]] = _d[$ _k[i]];
     settings_apply();
     audio_music_refresh();
+    settings_save();
+}
+
+/// @desc Tamaños de interfaz que de verdad cambian algo: con escala base 1 (PC) 150 % se vería igual que 100 %.
+function options_ui_size_values() {
+    var _base = ui_scale_compute(display_get_dpi_y(), display_get_gui_height(), global.ui_font_h, touch_is_mobile(), 1);
+    return (_base <= 1) ? [1, 2] : [1, 1.5, 2];
+}
+function options_ui_size_names() {
+    var _v = options_ui_size_values(), _out = [];
+    for (var i = 0; i < array_length(_v); i++) array_push(_out, string(round(_v[i] * 100)) + " %");
+    return _out;
 }
 
 /// @desc Las filas de una pestaña.
@@ -156,7 +168,7 @@ function options_tab_items(_tab) {
             _mode.visible = window_is_desktop;   // en el celular el juego siempre ocupa la pantalla
             return [
                 _mode,
-                ui_choice("options.ui_size", "ui_size", [1, 1.5, 2], ["100 %", "150 %", "200 %"]),
+                ui_choice("options.ui_size", "ui_size", options_ui_size_values(), options_ui_size_names()),
                 ui_slider("options.margin", "safe_margin", 0, 0.08, 0.01),
             ];
         case 2: return [

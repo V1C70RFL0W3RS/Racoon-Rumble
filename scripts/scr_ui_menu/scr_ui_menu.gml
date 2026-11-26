@@ -213,7 +213,7 @@ function ui_menu_rows_h(_n) {
 
 /// @desc Input de menú sin nada apretado (base de ui_menu_read_nav y de las autopruebas).
 function ui_nav_empty() {
-    return { menu: undefined, dy: 0, dx: 0, confirm: false, confirm_held: false, back: false, tab: 0,
+    return { menu: undefined, dy: 0, dx: 0, confirm: false, confirm_held: false, clicked: false, back: false, tab: 0,
              ptr_x: -1, ptr_y: -1, ptr_pressed: false, ptr_released: false, ptr_held: false, ptr_moved: false };
 }
 
@@ -317,7 +317,10 @@ function ui_menu_step(_m, _nav = ui_menu_read_nav(_m)) {
         } else {
             // El ítem con foco recibe el resto: confirmar, izquierda/derecha, arrastre.
             var _in = _nav;
-            if (_clicked) { _in = ui_nav_empty(); _in.confirm = true; _in.menu = _m; }
+            if (_clicked) {   // clic / toque: confirmar, y dónde fue (las pestañas eligen por posición)
+                _in = ui_nav_empty(); _in.confirm = true; _in.clicked = true; _in.menu = _m;
+                _in.ptr_x = _nav.ptr_x; _in.ptr_y = _nav.ptr_y;
+            }
             else if (_dx_moves) { _in = variable_clone(_nav); _in.dx = 0; }
             var _ri = array_get_index(_vis, _s.focus);
             if (_in.confirm) ui_menu_feedback(_s, "confirm");
