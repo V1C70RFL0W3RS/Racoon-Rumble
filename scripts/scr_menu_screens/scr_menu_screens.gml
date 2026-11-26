@@ -387,11 +387,14 @@ function menu_screen_touch_editor() {
             }
         }
         if (!_nav.ptr_held) _s2.drag = false;
-        if (_s2.drag && _s2.sel != undefined) {   // arrastrar: el centro sigue al dedo, sin salir del rectángulo seguro
+        if (_s2.drag && _s2.sel != undefined) {   // arrastrar: el botón sigue al dedo, ENTERO dentro del rectángulo seguro
             var _safe = ui_safe_rect();
+            var _l = touch_layout_compute(_s2.work);
+            var _r = (_s2.sel == "dpad") ? _l.dpad_r : _l.btn[touch_edit_btn(_s2.sel)].r;
+            var _c = touch_clamp_center(_nav.ptr_x, _nav.ptr_y, _r, _safe);
             var _it = _s2.work.items[$ _s2.sel];
-            _it.x = clamp((_nav.ptr_x - _safe[0]) / max(1, _safe[2] - _safe[0]), 0, 1);
-            _it.y = clamp((_nav.ptr_y - _safe[1]) / max(1, _safe[3] - _safe[1]), 0, 1);
+            _it.x = (_c[0] - _safe[0]) / max(1, _safe[2] - _safe[0]);
+            _it.y = (_c[1] - _safe[1]) / max(1, _safe[3] - _safe[1]);
         }
         if (_s2.done == "save") { global.touch_layout = _s2.work; settings_save(); }
         if (_s2.done != "") { ui_menu_pop(_m); ui_sfx(_s2.done == "save" ? "confirm" : "back"); }
@@ -407,6 +410,12 @@ function menu_screen_touch_editor() {
         var _l = touch_layout_compute(_s2.work);
         var _over = touch_overlaps(_l);
         if (array_length(_over) > 0) ui_draw_body(text("touch_edit.overlap"), 0.52, c_red);
+        // START y el ⏸ (arriba al centro), atenuados: son zonas que no hay que tapar.
+        var _st = _l.btn[TOUCH_BTN.START];
+        var _sts = touch_icon_scale(spr_touch_start, _st.r);
+        draw_sprite_ext(spr_touch_start, 0, _st.x, _st.y, _sts, _sts, 0, c_white, 0.3);
+        var _pr = pause_touch_button_rect();
+        draw_rectangle_colour(_pr[0], _pr[1], _pr[2], _pr[3], c_dkgray, c_dkgray, c_dkgray, c_dkgray, true);
         // Los botones, como en la partida (con la transparencia elegida), y un aro: amarillo el elegido, rojo si se pisa.
         var _a = _s2.work.alpha;
         var _keys = touch_edit_keys();

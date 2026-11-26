@@ -103,13 +103,19 @@ function pause_step() {
         var _top = ui_menu_top(_p.menu);
         if ((_top[$ "capture"] ?? undefined) != undefined) { ui_menu_step(_p.menu); return; }   // esperando una tecla: Start también se captura
         if ((_p.owner[0] == "gamepad" && input_menu_pad_pressed(_p.owner, INPUT_PAD_START))
-            || (_p.owner[0] == "touch" && ui_button_tapped(pause_touch_button_rect()))) { pause_close(); return; }
+            || (_p.owner[0] == "touch" && pause_tap_close_allowed(_p) && ui_button_tapped(pause_touch_button_rect()))) { pause_close(); return; }
         ui_menu_step(_p.menu);
         return;
     }
     if (!pause_room_allowed(room)) return;
     var _owner = pause_open_pressed();
     if (_owner != undefined) pause_open(_owner);
+}
+
+/// @desc ¿El ⏸ (invisible con la pausa abierta) puede cerrarla? Solo en la pantalla raíz de la pausa: con un submenú
+///       abierto esa zona es de otra cosa (p. ej. la barra del editor de botones táctiles).
+function pause_tap_close_allowed(_p) {
+    return ui_menu_top(_p.menu) == _p.menu.stack[0];
 }
 
 /// @desc ¿Alguien pidió pausa este frame? Devuelve su [device_type, device_index] o undefined.

@@ -138,16 +138,20 @@ function touch_layout_compute(_norm) {
         var _d = global.touch_buttons[i];
         _btn[i] = { x: _ax + _d.dx * _b, y: _ay + _d.dy * _b, r: _b * _d.scale };
     }
+    // Ningún botón con menos de TOUCH_MIN_MM de diámetro (también el layout de siempre: así guardar sin cambios no
+    // cambia nada).
+    var _min = touch_min_radius();
+    for (var i = 0; i < TOUCH_BTN.COUNT; i++) _btn[i].r = max(_min, _btn[i].r);
     _btn[TOUCH_BTN.START].x = _w / 2;
     _btn[TOUCH_BTN.START].y = _m + _btn[TOUCH_BTN.START].r;
-    var _dx = _m + _r, _dy = _h - _m - _r, _dr = _r;
+    var _dr = max(_min, _r);
+    var _dx = _m + _dr, _dy = _h - _m - _dr;
 
     // Botones acomodados por el jugador (editor, Opciones › Controles): posición relativa al rectángulo seguro y
     // tamaño relativo al de siempre. SKIP sigue a SALTAR. Nunca menos de TOUCH_MIN_MM de diámetro.
     if (_norm != undefined) {
         var _safe = ui_safe_rect();
         var _sw = _safe[2] - _safe[0], _sh = _safe[3] - _safe[1];
-        var _min = touch_min_radius();
         var _keys = touch_edit_keys();
         for (var k = 0; k < array_length(_keys); k++) {
             var _it = _norm.items[$ _keys[k]];
@@ -415,6 +419,14 @@ function touch_overlaps(_l) {
         else { var _b = _l.btn[touch_edit_btn(_keys[k])]; array_push(_c, [_b.x, _b.y, _b.r]); }
     }
     var _out = [];
+    // Zonas reservadas arriba al centro: START y el ⏸ de la pausa (un botón ahí abriría la pausa al tocarlo).
+    var _st = _l.btn[TOUCH_BTN.START];
+    var _pr = pause_touch_button_rect();
+    for (var i = 0; i < array_length(_c); i++) {
+        var _hit_start = point_distance(_c[i][0], _c[i][1], _st.x, _st.y) < _c[i][2] + _st.r;
+        var _nx = clamp(_c[i][0], _pr[0], _pr[2]), _ny = clamp(_c[i][1], _pr[1], _pr[3]);
+        if ((_hit_start || point_distance(_c[i][0], _c[i][1], _nx, _ny) < _c[i][2]) && !array_contains(_out, _keys[i])) array_push(_out, _keys[i]);
+    }
     for (var i = 0; i < array_length(_c); i++) for (var j = i + 1; j < array_length(_c); j++) {
         if (point_distance(_c[i][0], _c[i][1], _c[j][0], _c[j][1]) < _c[i][2] + _c[j][2]) {
             if (!array_contains(_out, _keys[i])) array_push(_out, _keys[i]);
@@ -439,4 +451,11 @@ function touch_layout_load(_file = SETTINGS_FILE) {
     }
     _t.alpha = clamp(_t.alpha, TOUCH_EDIT_ALPHA_MIN, TOUCH_EDIT_ALPHA_MAX);
     return _t;
+}
+
+/// @desc Centro de un botón de radio _r para que quede ENTERO dentro de _safe (si no entra, centrado).
+function touch_clamp_center(_x, _y, _r, _safe) {
+    var _cx = (_safe[2] - _safe[0] > 2 * _r) ? clamp(_x, _safe[0] + _r, _safe[2] - _r) : (_safe[0] + _safe[2]) / 2;
+    var _cy = (_safe[3] - _safe[1] > 2 * _r) ? clamp(_y, _safe[1] + _r, _safe[3] - _r) : (_safe[1] + _safe[3]) / 2;
+    return [_cx, _cy];
 }

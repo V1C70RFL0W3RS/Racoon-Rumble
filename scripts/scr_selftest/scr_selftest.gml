@@ -178,6 +178,11 @@ function selftest_list() {
         test_touch_alpha,
         test_touch_size_clamp,
         test_touch_default_when_none,
+        // Arreglos de la revisión de M7
+        test_pause_tap_close_only_root,
+        test_touch_clamp_inside,
+        test_touch_min_size_default,
+        test_touch_overlap_reserved,
     ];
 }
 
@@ -917,6 +922,33 @@ function test_touch_default_when_none() {
     var _base = touch_layout_compute(undefined);
     var _live = touch_layout();
     selftest_eq("táctil: sin layout guardado se usa el de siempre", abs(_live.btn[TOUCH_BTN.GRAB].x - _base.btn[TOUCH_BTN.GRAB].x) < 1, true);
+}
+
+function test_pause_tap_close_only_root() {
+    var _m = ui_menu_create();
+    ui_menu_push(_m, pause_screen("local"));
+    var _p = { menu: _m };
+    selftest_eq("⏸ cierra la pausa en su pantalla", pause_tap_close_allowed(_p), true);
+    ui_menu_push(_m, menu_screen_touch_editor());
+    selftest_eq("⏸ no cierra la pausa con un submenú abierto (editor)", pause_tap_close_allowed(_p), false);
+}
+function test_touch_clamp_inside() {
+    var _c = touch_clamp_center(0, 500, 80, [0, 0, 1600, 900]);
+    selftest_eq("arrastrar: el botón entero queda en pantalla", _c, [80, 500]);
+    var _c2 = touch_clamp_center(1590, 890, 80, [0, 0, 1600, 900]);
+    selftest_eq("arrastrar: también abajo a la derecha", _c2, [1520, 820]);
+}
+function test_touch_min_size_default() {
+    var _l = touch_layout_compute(undefined);
+    var _ok = _l.dpad_r >= touch_min_radius() - 0.01;
+    for (var i = 0; i < TOUCH_BTN.COUNT; i++) if (_l.btn[i].r < touch_min_radius() - 0.01) _ok = false;
+    selftest_eq("10 mm también en el layout de siempre", _ok, true);
+}
+function test_touch_overlap_reserved() {
+    var _n = touch_norm_from(touch_layout_compute(undefined));
+    _n.items.jump.x = 0.5;
+    _n.items.jump.y = 0;   // arriba al centro: donde están START y el ⏸
+    selftest_eq("encimado con START / ⏸ se marca", array_contains(touch_overlaps(touch_layout_compute(_n)), "jump"), true);
 }
 
 // =============================================================================
