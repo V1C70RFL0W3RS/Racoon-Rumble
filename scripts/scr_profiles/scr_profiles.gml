@@ -143,8 +143,9 @@ function profile_set_active(_id) {
 }
 
 /// @desc Algo de un perfil cambió: se guarda ya. Lo llaman los otros módulos después de tocar un perfil.
+///       → true si se guardó (para poder avisar "no se pudo guardar").
 function profile_changed() {
-    profiles_save();
+    return profiles_save();
 }
 
 // =============================================================================
@@ -160,21 +161,24 @@ function profiles_write_text(_file, _txt) {
     return file_exists(_file);
 }
 
-/// @desc Guarda global.profiles sin riesgo de perderlo (ADR-009): escribe un .tmp, pasa el actual a .bak y
-///       renombra el .tmp. Si el juego se cierra a mitad, queda el principal o el .bak. → true si se pudo.
+/// @desc Guarda global.profiles sin riesgo de perderlo (ADR-009): escribe un .tmp, renombra el actual a .bak y
+///       renombra el .tmp al principal. En cualquier corte queda un archivo completo: el principal, o el .tmp
+///       (lo más nuevo) y el .bak; profiles_load los prueba en ese orden. → true si se pudo.
 function profiles_save(_file = global.profiles_file) {
     var _tmp = _file + ".tmp";
     var _bak = _file + ".bak";
     global.profiles.version = PROFILES_VERSION;
+    file_delete(_tmp);   // un .tmp viejo no puede pasar por recién escrito
     if (!profiles_write_text(_tmp, json_stringify(global.profiles))) {
         show_debug_message("profiles_save: no se pudo escribir " + _tmp);
         return false;
     }
     if (file_exists(_file)) {
         if (file_exists(_bak)) file_delete(_bak);
-        file_copy(_file, _bak);   // file_copy no avisa si falló: se mira si quedó el archivo
-        if (!file_exists(_bak)) show_debug_message("profiles_save: no se pudo copiar a " + _bak);
-        file_delete(_file);
+        if (!file_rename(_file, _bak)) {   // si no se puede apartar el actual, no se toca nada
+            show_debug_message("profiles_save: no se pudo pasar " + _file + " a " + _bak);
+            return false;
+        }
     }
     if (!file_rename(_tmp, _file)) {
         show_debug_message("profiles_save: no se pudo renombrar " + _tmp);
@@ -188,10 +192,12 @@ function profiles_valid_data(_data) {
     return is_struct(_data) && is_array(_data[$ "list"]);
 }
 
-/// @desc Perfiles guardados en _file, limpios. Si el principal falta o está roto, el .bak; si tampoco, vacío.
+/// @desc Perfiles guardados en _file, limpios. Si el principal falta o está roto: el .tmp (un guardado cortado
+///       a mitad, lo más nuevo) y después el .bak; si tampoco, vacío. Un .tmp a medio escribir no es JSON válido.
 ///       Una versión distinta se carga igual (los campos conocidos): nunca se vuelve el progreso a cero.
 function profiles_load(_file = global.profiles_file) {
     var _data = tv_data_load(_file);
+    if (!profiles_valid_data(_data)) _data = tv_data_load(_file + ".tmp");
     if (!profiles_valid_data(_data)) _data = tv_data_load(_file + ".bak");
     if (!profiles_valid_data(_data)) return profiles_defaults();
     return profiles_sanitize(_data);
@@ -216,10 +222,10 @@ function profiles_sanitize(_data) {
         _max_id = max(_max_id, _p.id);
     }
     var _next = _data[$ "next_id"];
-    _out.next_id = max(is_numeric(_next) ? floor(_next) : 1, _max_id + 1);
+    _out.next_id = (is_numeric(_next) && _next <= PROFILE_ID_MAX) ? max(floor(_next), _max_id + 1) : _max_id + 1;
     var _active = _data[$ "active"];
     var _found = false;
-    for (var j = 0; j < array_length(_out.list); j++) if (_out.list[j].id == _active) _found = true;
+    if (is_numeric(_active)) for (var j = 0; j < array_length(_out.list); j++) if (_out.list[j].id == _active) _found = true;
     _out.active = _found ? _active : (array_length(_out.list) > 0 ? _out.list[0].id : -1);
     return _out;
 }
@@ -244,7 +250,7 @@ function profile_id_list(_a) {
 function profile_sanitize(_p) {
     if (!is_struct(_p)) return undefined;
     var _id = _p[$ "id"];
-    if (!is_numeric(_id) || _id < 1 || _id != floor(_id)) return undefined;
+    if (!is_numeric(_id) || _id < 1 || _id > PROFILE_ID_MAX || _id != floor(_id)) return undefined;
     var _name = is_string(_p[$ "name"]) ? profile_name_clean(_p.name) : "";
     if (_name == "") return undefined;
 
@@ -256,6 +262,17 @@ function profile_sanitize(_p) {
     _out.color = clamp(floor(_out.color), 0, array_length(global.player_palette) - 1);
     _out.hats = profile_id_list(_out.hats);
     _out.achievements = profile_id_list(_out.achievements);
+    if (!array_contains(_out.hats, _out.hat)) _out.hat = "";                    // no puede llevar un gorro que no tiene
+    if (!array_contains(_out.achievements, _out.title)) _out.title = "";        // ni el título de un logro que no tiene
+    // Surtido: solo textos; "vendido" un bool por lugar (si no coincide, nada vendido).
+    var _shop = _out.shop;
+    var _stock = [];
+    if (is_array(_shop[$ "stock"])) for (var i = 0; i < array_length(_shop.stock); i++) if (is_string(_shop.stock[i])) array_push(_stock, _shop.stock[i]);
+    var _sold = is_array(_shop[$ "sold"]) ? _shop.sold : [];
+    var _sold_ok = array_length(_sold) == array_length(_stock);
+    for (var i = 0; _sold_ok && i < array_length(_sold); i++) if (!is_bool(_sold[i]) && !is_numeric(_sold[i])) _sold_ok = false;
+    _out.shop = { stock: _stock, sold: array_create(array_length(_stock), false) };
+    if (_sold_ok) for (var i = 0; i < array_length(_sold); i++) _out.shop.sold[i] = bool(_sold[i]);
 
     // Estadísticas: cada contador entero ≥ 0. killed_by se copia aparte (sus claves son nombres, no se fusiona).
     var _st = _out.stats;

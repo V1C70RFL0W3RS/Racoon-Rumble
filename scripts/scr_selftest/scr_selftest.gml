@@ -57,7 +57,8 @@ function selftest_run() {
     for (var i = 0; i < array_length(_list); i++) {
         global.bindings = bindings_defaults();   // cada prueba de controles parte de los valores por defecto
         global.touch_layout = undefined;         // y el layout táctil, del de siempre
-        global.profiles = profiles_defaults();   // y los perfiles, de cero
+        global.profiles = profiles_defaults();   // y los perfiles, de cero (sin archivos de la prueba anterior)
+        selftest_delete_profiles_files();
         _list[i]();
     }
     global.settings = _settings;
@@ -208,6 +209,9 @@ function selftest_list() {
         test_profiles_no_tmp_left,
         test_profiles_sanitize,
         test_profiles_other_version,
+        test_profiles_load_uses_tmp,
+        test_profiles_sanitize_refs,
+        test_profiles_huge_ids,
     ];
 }
 
@@ -1187,4 +1191,29 @@ function test_profiles_sanitize() {
 function test_profiles_other_version() {
     selftest_write_text(global.profiles_file, json_stringify({ version: 99, list: [{ id: 1, name: "BRYAN", coins: 50 }] }));
     selftest_eq("perfiles: otra versión se carga igual", profiles_load().list[0].coins, 50);
+}
+function test_profiles_load_uses_tmp() {
+    // Corte entre "principal → .bak" y ".tmp → principal": el .tmp completo es lo más nuevo.
+    selftest_write_text(global.profiles_file + ".tmp", json_stringify({ version: 1, list: [{ id: 1, name: "A", coins: 30 }] }));
+    selftest_write_text(global.profiles_file + ".bak", json_stringify({ version: 1, list: [{ id: 1, name: "A", coins: 10 }] }));
+    selftest_eq("perfiles: sin principal, el .tmp antes que el .bak", profiles_load().list[0].coins, 30);
+}
+function test_profiles_sanitize_refs() {
+    selftest_write_text(global.profiles_file, json_stringify({ version: 1, list: [{
+        id: 1, name: "A", hat: "corona", title: "pisoton", achievements: ["campeon"],
+        shop: { stock: ["chef", 3, "cono"], sold: [true] } }] }));
+    var _p = profiles_load().list[0];
+    selftest_eq("limpieza: gorro puesto que no tiene → sin gorro", _p.hat, "");
+    selftest_eq("limpieza: título de un logro que no tiene → ninguno", _p.title, "");
+    selftest_eq("limpieza: surtido solo texto", _p.shop.stock, ["chef", "cono"]);
+    selftest_eq("limpieza: vendidos del mismo largo", _p.shop.sold, [false, false]);
+    selftest_write_text(global.profiles_file, json_stringify({ version: 1, active: "x", list: [{ id: 1, name: "A" }] }));
+    selftest_eq("limpieza: activo de otro tipo → el primero", profiles_load().active, 1);
+}
+function test_profiles_huge_ids() {
+    selftest_write_text(global.profiles_file, json_stringify({ version: 1, next_id: power(10, 17),
+        list: [{ id: power(10, 12), name: "GIGANTE" }, { id: 2, name: "B" }] }));
+    var _l = profiles_load();
+    selftest_eq("limpieza: id gigante descartado", array_length(_l.list), 1);
+    selftest_eq("limpieza: next_id gigante corregido", _l.next_id, 3);
 }

@@ -666,6 +666,7 @@ enum DISPLAY_MODE { WINDOW, BORDERLESS, FULLSCREEN }
 #macro PROFILES_VERSION     1                 // versión del formato (una versión distinta igual se carga: ADR-009)
 #macro PROFILE_MAX          8                 // perfiles por dispositivo
 #macro PROFILE_NAME_MAX     12                // letras del nombre
+#macro PROFILE_ID_MAX       1000000000        // ids más grandes = archivo editado: se descartan (los números grandes pierden precisión)
 #macro PROFILE_START_HATS   ["gorra", "lana"] // gorros con los que empieza un perfil (IDs de scr_hats)
 // --- Escala de la interfaz por milímetros (scr_ui_draw, ui_scale) ---
 #macro UI_BODY_TARGET_MM    4.6    // celular: alto del texto de cuerpo en la pantalla, en mm (Xbox Accessibility Guidelines 101)

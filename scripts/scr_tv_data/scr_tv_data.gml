@@ -54,6 +54,7 @@ function tv_sound_by_name(_name) {
 function tv_data_load(_file) {
     if (!file_exists(_file)) return undefined;
     var _buf = buffer_load(_file);
+    if (_buf < 0) return undefined;   // existe pero no se pudo leer (bloqueado): como si no existiera
     var _txt = buffer_read(_buf, buffer_text);
     buffer_delete(_buf);
     try {
