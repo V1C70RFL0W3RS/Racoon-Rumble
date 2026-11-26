@@ -116,14 +116,21 @@ function ui_layout_lobby(_items, _area, _row_h) {
         if (_it[$ "primary"] ?? false) {
             array_push(_out, [_area[2] - _m - _pw, _y2 - _ph, _area[2] - _m, _y2]);
         } else if (_it[$ "corner"] ?? false) {
-            var _x2 = _area[2] - _m - (_corners - 1 - _nc) * (_d + _g);
+            var _x2 = _area[2] - _m - (_corners - 1 - _nc) * (_d + _g * 2);   // más aire: el nombre va debajo
             array_push(_out, [_x2 - _d, _area[1] + _m, _x2, _area[1] + _m + _d]);
             _nc++;
         } else {
-            var _x1 = _area[0] + _m + _nb * (_bw + _g);
-            array_push(_out, [_x1, _y2 - _row_h, _x1 + _bw, _y2]);
+            array_push(_out, undefined);   // se ubican después: apiladas, la última alineada abajo con JUGAR
             _nb++;
         }
+    }
+    var _bh = round(_row_h * UI_LOBBY_BTN_H);
+    var _k = 0;
+    for (var i = 0; i < array_length(_items); i++) {
+        if (_out[i] != undefined) continue;
+        var _yb = _y2 - (_nb - 1 - _k) * (_bh + _g);
+        _out[i] = [_area[0] + _m, _yb - _bh, _area[0] + _m + _bw, _yb];
+        _k++;
     }
     return _out;
 }
@@ -319,13 +326,11 @@ function ui_menu_step(_m, _nav = ui_menu_read_nav(_m)) {
         // fila de dos botones izquierda/derecha cambian de lado. Sirve igual para la columna y para las placas.
         var _pos = array_get_index(_vis, _s.focus);
         var _item = _s.items[_s.focus];
-        var _row_mates = ui_menu_row_of(_rects, _pos);
-        var _dx_moves = (array_length(_row_mates) > 1) && _item.kind == "button";
+        var _dx_moves = _item.kind == "button" && ui_menu_side_target(_rects, _pos, 0) != _pos;
         if (_nav.dy != 0) {
             _pos = ui_menu_vertical_target(_rects, _pos, _nav.dy);
         } else if (_dx_moves && _nav.dx != 0) {
-            var _k = array_get_index(_row_mates, _pos);
-            _pos = _row_mates[clamp(_k + _nav.dx, 0, array_length(_row_mates) - 1)];
+            _pos = ui_menu_side_target(_rects, _pos, _nav.dx);
         }
         if (_vis[_pos] != _s.focus) {
             _s.focus = _vis[_pos];
@@ -381,6 +386,23 @@ function ui_menu_row_of(_rects, _pos) {
     return [_pos];
 }
 
+/// @desc Botón más cercano hacia el costado _dx (-1 / 1) entre los que comparten altura con _pos (se superponen en
+///       vertical). Con _dx = 0: ¿hay alguno a algún lado? (devuelve otro distinto de _pos si existe). Si no hay, _pos.
+function ui_menu_side_target(_rects, _pos, _dx) {
+    var _a = _rects[_pos];
+    var _cx = (_a[0] + _a[2]) / 2;
+    var _best = _pos, _bd = infinity;
+    for (var i = 0; i < array_length(_rects); i++) {
+        if (i == _pos) continue;
+        var _b = _rects[i];
+        if (!(_b[1] < _a[3] && _a[1] < _b[3])) continue;   // no comparten altura
+        var _d = (_b[0] + _b[2]) / 2 - _cx;
+        if (_dx != 0 && sign(_d) != _dx) continue;
+        if (abs(_d) < _bd) { _bd = abs(_d); _best = i; }
+    }
+    return _best;
+}
+
 /// @desc Botón de la fila de arriba/abajo (_dy) más cercano en x al actual, dando la vuelta.
 function ui_menu_vertical_target(_rects, _pos, _dy) {
     var _rows = ui_menu_rows(_rects);
@@ -429,7 +451,8 @@ function ui_menu_draw(_m) {
         return;
     }
 
-    ui_draw_logo(text(_s.title), 0.15);
+    var _title = is_method(_s.title) ? _s.title() : _s.title;
+    if (_title != "") ui_draw_logo(text(_title), 0.15);
     if ((_s[$ "items_draw"] ?? "") != "owner") ui_menu_draw_items(_m, _s);
     ui_draw_body(text("hint." + _m.device), UI_HINT_Y, c_ltgray);
     if (variable_struct_exists(_s, "draw_extra")) _s.draw_extra(_m);   // lo propio de la pantalla, encima

@@ -637,9 +637,9 @@ function selftest_lobby_items() {
 }
 function test_layout_lobby() {
     var _r = ui_layout_lobby(selftest_lobby_items(), [0, 0, 2000, 900], 60);
-    selftest_eq("lobby: JUGAR a la derecha", _r[0][0] > 1000, true);
-    selftest_eq("lobby: JUGAR abajo", _r[0][3] > 600, true);
-    selftest_eq("lobby: LAN abajo a la izquierda", _r[1][2] < 1000 && _r[2][2] < 1000 && _r[1][3] == _r[0][3], true);
+    selftest_eq("lobby: JUGAR a la derecha y abajo", _r[0][0] > 1000 && _r[0][3] > 600, true);
+    selftest_eq("lobby: LAN apiladas a la izquierda", _r[1][0] == _r[2][0] && _r[1][3] <= _r[2][1] && _r[2][2] < 1000, true);
+    selftest_eq("lobby: la de abajo alineada con JUGAR", _r[2][3] == _r[0][3], true);
     selftest_eq("lobby: esquinas arriba a la derecha y cuadradas", _r[3][1] < 300 && _r[4][0] > 1000
                 && (_r[3][2] - _r[3][0]) == (_r[3][3] - _r[3][1]), true);
 }
@@ -648,12 +648,15 @@ function test_lobby_nav() {
     ui_menu_push(_m, { title: "t", items: selftest_lobby_items(), layout: "lobby" });
     var _s = ui_menu_top(_m);
     _s.focus = 1;
+    ui_menu_step(_m, selftest_nav({ dy: 1 }));
+    selftest_eq("lobby: abajo pasa a la otra LAN", _s.focus, 2);
     ui_menu_step(_m, selftest_nav({ dx: 1 }));
-    selftest_eq("lobby: derecha pasa a la otra LAN", _s.focus, 2);
-    ui_menu_step(_m, selftest_nav({ dx: 1 }));
-    selftest_eq("lobby: derecha llega a JUGAR (misma fila)", _s.focus, 0);
+    selftest_eq("lobby: derecha llega a JUGAR", _s.focus, 0);
+    ui_menu_step(_m, selftest_nav({ dx: -1 }));
+    selftest_eq("lobby: izquierda vuelve a una LAN", _s.focus == 1 || _s.focus == 2, true);
+    _s.focus = 0;
     ui_menu_step(_m, selftest_nav({ dy: -1 }));
-    selftest_eq("lobby: arriba sube a los íconos", _s[$ "focus"] == 3 || _s[$ "focus"] == 4, true);
+    selftest_eq("lobby: arriba de JUGAR van los íconos", _s.focus == 3 || _s.focus == 4, true);
 }
 function test_main_menu_layouts() {
     var _old = global.settings.touch_controls;

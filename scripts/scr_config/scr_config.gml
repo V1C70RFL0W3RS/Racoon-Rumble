@@ -737,10 +737,11 @@ enum UI_ICON { PLAY, HOST, JOIN, OPTIONS, CREDITS, QUIT, BACK }   // cuadros de 
 // --- Lobby del menú principal en el celular (layout "lobby", scr_ui_menu) ---
 #macro UI_LOBBY_TOP            0.14   // los íconos redondos arrancan aquí (debajo de "EN VIVO"), fracción del alto seguro
 #macro UI_LOBBY_MARGIN         0.03   // margen a los bordes (fracción del ancho)
-#macro UI_LOBBY_PLAY_W         0.30   // JUGAR: ancho (fracción del ancho)...
-#macro UI_LOBBY_PLAY_H         1.6    // ...y alto (× el alto de fila)
-#macro UI_LOBBY_BTN_W          0.22   // las otras placas de abajo a la izquierda
-#macro UI_LOBBY_ICON           1.3    // diámetro de los botones redondos (× el alto de fila)
+#macro UI_LOBBY_PLAY_W         0.33   // JUGAR: ancho (fracción del ancho)...
+#macro UI_LOBBY_PLAY_H         2.2    // ...y alto (× el alto de fila)
+#macro UI_LOBBY_BTN_W          0.28   // las otras placas: apiladas abajo a la izquierda...
+#macro UI_LOBBY_BTN_H          1.3    // ...y más altas (× el alto de fila)
+#macro UI_LOBBY_ICON           1.6    // diámetro de los botones redondos (× el alto de fila)
 // --- Opciones (M5) ---
 #macro UI_HOLD_FRAMES          60     // "Restaurar valores": mantener 1 s
 #macro FX_FLASH_REDUCED        0.2    // con "Reducir destellos", los destellos de pantalla completa a esta opacidad
@@ -753,3 +754,9 @@ enum UI_ICON { PLAY, HOST, JOIN, OPTIONS, CREDITS, QUIT, BACK }   // cuadros de 
 #macro TOUCH_EDIT_ALPHA_MIN    0.2    // transparencia de los botones
 #macro TOUCH_EDIT_ALPHA_MAX    0.9
 #macro TOUCH_EDIT_ALPHA_STEP   0.1
+#macro UI_LOBBY_LOGO_Y         0.16   // logo del lobby del celular, arriba a la izquierda (fracción del alto seguro)
+#macro UI_LOBBY_MASCOT_X       0.47   // mapache del centro: x (fracción del ancho seguro)...
+#macro UI_LOBBY_MASCOT_Y       0.84   // ...base del tacho...
+#macro UI_LOBBY_MASCOT_H       0.30   // ...y alto del mapache (fracción del alto)
+#macro UI_LOBBY_SAY_EVERY      300    // cada cuánto dice algo (frames)...
+#macro UI_LOBBY_SAY_FRAMES     180    // ...y cuánto se ve el globo

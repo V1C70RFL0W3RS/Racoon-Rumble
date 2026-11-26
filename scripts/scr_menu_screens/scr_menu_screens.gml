@@ -11,7 +11,8 @@ function menu_screen_main() {
     _quit.visible = window_is_desktop;
     return {
         id: "main",
-        title: "menu.title",
+        // En el lobby del celular el logo va arriba a la izquierda (lo dibuja draw_extra); en PC, centrado.
+        title: function() { return touch_enabled() ? "" : "menu.title"; },
         // Elegido por el equipo: en PC la columna de placas (C); en el celular el "lobby" (A).
         layout: function() { return touch_enabled() ? "lobby" : "plates"; },
         items: [
@@ -28,6 +29,7 @@ function menu_screen_main() {
         ],
         on_back: function(_m) { },   // en la primera pantalla "volver" no hace nada
         draw_extra: function(_m) {
+            if (touch_enabled()) menu_lobby_draw_center();   // celular: logo a la izquierda y el mapache en el centro
             if (global.net.status != "") ui_draw_body(global.net.status, UI_STATUS_LINE_Y, c_orange);
         },
     };
@@ -439,4 +441,47 @@ function menu_screen_touch_editor() {
         ui_draw_body(_tl, 0.18, TV_COL_TICKER);
     };
     return _s;
+}
+
+/// @desc Lobby del celular: el logo arriba a la izquierda y, en el centro, un mapache grande sobre un tacho que cada
+///       tanto dice algo (frases de ui_es.json, "mascot"). Más adelante: el mapache del perfil del jugador 1.
+function menu_lobby_draw_center() {
+    var _safe = ui_safe_rect();
+    var _w = _safe[2] - _safe[0], _h = _safe[3] - _safe[1];
+    var _sc = ui_scale();
+    // Logo en dos líneas, a la izquierda.
+    draw_set_font(fnt_title);
+    draw_set_halign(fa_left);
+    var _lx = _safe[0] + _w * UI_LOBBY_MARGIN * 1.6, _ly = _safe[1] + _h * UI_LOBBY_LOGO_Y;
+    var _ls = max(1, _sc * 1.25), _lo = 3 * _ls;
+    var _lines = ["RACOON", "RUMBLE"];
+    for (var i = 0; i < 2; i++) {
+        var _yy = _ly + i * string_height("M") * _ls * 1.15;
+        draw_text_transformed_colour(_lx + _lo, _yy + _lo, _lines[i], _ls, _ls, 0, UI_LOGO_SHADOW, UI_LOGO_SHADOW, UI_LOGO_SHADOW, UI_LOGO_SHADOW, 1);
+        draw_text_transformed_colour(_lx, _yy, _lines[i], _ls, _ls, 0, TV_COL_GOLD, TV_COL_GOLD, TV_COL_GOLD, TV_COL_GOLD, 1);
+    }
+    // Mapache sobre un tacho (escala entera, pixel art nítido).
+    var _cx = _safe[0] + _w * UI_LOBBY_MASCOT_X, _by = _safe[1] + _h * UI_LOBBY_MASCOT_Y;
+    var _s = max(1, floor(_h * UI_LOBBY_MASCOT_H / sprite_get_height(spr_player_run)));
+    var _ts = max(1, floor(_s / 2));
+    draw_sprite_ext(spr_trashcan, 0, _cx, _by, _ts, _ts, 0, c_white, 1);
+    var _ry = _by - sprite_get_height(spr_trashcan) * _ts * 0.82;
+    var _f = global.tv.frame;
+    palette_apply(0);
+    draw_sprite_ext(spr_player_run, ((_f div 90) mod 2 == 0) ? 0 : 1, _cx, _ry, _s, _s, 0, c_white, 1);
+    shader_reset();
+    // Globo de texto: una frase cada tanto.
+    var _say = global.ui_text[$ "mascot"] ?? [];
+    if (array_length(_say) > 0 && (_f mod UI_LOBBY_SAY_EVERY) < UI_LOBBY_SAY_FRAMES) {
+        var _t = _say[(_f div UI_LOBBY_SAY_EVERY) mod array_length(_say)];
+        draw_set_font(fnt_body);
+        var _tw = string_width(_t) * _sc, _th = string_height(_t) * _sc;
+        var _bx = _cx + sprite_get_width(spr_player_run) * _s * 0.35, _byy = _ry - sprite_get_height(spr_player_run) * _s;
+        var _p = 6 * _sc;
+        draw_roundrect_colour(_bx, _byy - _th - 2 * _p, _bx + _tw + 2 * _p, _byy, c_white, c_white, false);
+        draw_set_halign(fa_left);
+        draw_set_valign(fa_top);
+        draw_text_transformed_colour(_bx + _p, _byy - _th - _p, _t, _sc, _sc, 0, c_black, c_black, c_black, c_black, 1);
+    }
+    draw_set_halign(fa_left);
 }

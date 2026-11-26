@@ -199,7 +199,7 @@ function ui_draw_button_box(_rect, _focused, _label, _sc, _style = "", _pressed 
         ui_draw_plate(_rect, _focused, (_short != undefined) ? text(_short) : _label, _sc, _pressed, _it ?? {});
         return;
     }
-    if (_style == "round") { ui_draw_round(_rect, _focused, _pressed, _it ?? {}); return; }
+    if (_style == "round") { ui_draw_round(_rect, _focused, _pressed, _it ?? {}, _label); return; }
     var _x1 = _rect[0], _y1 = _rect[1], _x2 = _rect[2], _y2 = _rect[3];
     var _cy = (_y1 + _y2) / 2;
     var _b = max(2, round((_y2 - _y1) * UI_PLATE_EDGE));   // borde naranja y corrimiento, según el alto
@@ -260,6 +260,7 @@ function ui_draw_plate(_rect, _focused, _label, _sc, _pressed, _it) {
     var _iw = (_icon >= 0) ? sprite_get_width(spr_ui_icons) * _is : 0;
     var _g = (_icon >= 0) ? round(_h * 0.18) : 0;
     draw_set_font(fnt_body);
+    if (_primary) _sc = max(_sc, floor(_h / (string_height("M") * 1.6)));   // la placa principal (JUGAR) con letra más grande
     var _lw = string_width(_label) * _sc;
     var _sx = (_x1 + _x2) / 2 - (_iw + _g + _lw) / 2;
     var _cy = (_y1 + _y2) / 2;
@@ -271,7 +272,7 @@ function ui_draw_plate(_rect, _focused, _label, _sc, _pressed, _it) {
 }
 
 /// @desc Botón redondo de solo ícono (lobby del celular: Opciones, Créditos). Misma placa: borde, sombra, se hunde.
-function ui_draw_round(_rect, _focused, _pressed, _it) {
+function ui_draw_round(_rect, _focused, _pressed, _it, _label = "") {
     var _d = _rect[2] - _rect[0];
     var _r = _d / 2;
     var _sh = max(3, round(_d * UI_PLATE_SHADOW));
@@ -287,5 +288,15 @@ function ui_draw_round(_rect, _focused, _pressed, _it) {
     if (_icon >= 0) {
         var _is = max(2, round(_d * 0.45 / sprite_get_width(spr_ui_icons)));
         draw_sprite_ext(spr_ui_icons, _icon, _cx, _cy, _is, _is, 0, TV_COL_TICKER, 1);
+    }
+    if (_label != "") {   // el nombre debajo (más fácil de entender que el ícono solo)
+        var _sc = ui_scale();
+        draw_set_font(fnt_body);
+        draw_set_halign(fa_center);
+        draw_set_valign(fa_top);
+        var _ty = _rect[3] + _sh + 2 * _b;
+        draw_text_transformed_colour(_cx + _sc, _ty + _sc, _label, _sc, _sc, 0, c_black, c_black, c_black, c_black, 1);
+        draw_text_transformed_colour(_cx, _ty, _label, _sc, _sc, 0, c_white, c_white, c_white, c_white, 1);
+        draw_set_halign(fa_left);
     }
 }

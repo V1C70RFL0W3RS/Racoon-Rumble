@@ -8,7 +8,7 @@
     "credits": "Créditos",
     "quit": "Salir",
     "soon": "Próximamente",
-    "play_short": "JUGAR AQUÍ",
+    "play_short": "JUGAR",
     "host_short": "Crear LAN",
     "join_short": "Unirse LAN"
   },
@@ -159,5 +159,12 @@
     "overlap": "Hay botones encimados",
     "size": "Tamaño: {n} %",
     "alpha": "Opacidad: {n} %"
-  }
+  },
+  "mascot": [
+    "¡Hoy se juega!",
+    "¿Quién se anima?",
+    "Traé a tus amigos",
+    "La basura no se pelea sola",
+    "¡Ese tacho es mío!"
+  ]
 }
