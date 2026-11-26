@@ -74,8 +74,7 @@ function selftest_list() {
         test_ui_safe_rect,
         // Motor de menús y componentes (scr_ui_menu, scr_ui_widgets)
         test_layout_column,
-        test_layout_grid,
-        test_layout_grid_hidden,
+        test_layout_hidden,
         test_menu_focus_wrap,
         test_menu_focus_skips_hidden,
         test_menu_confirm_runs_act,
@@ -120,6 +119,9 @@ function selftest_list() {
         // Pausa: submenús como menú de ajustes de la tele (OSD)
         test_pause_sub_is_osd,
         test_pause_remote_lower,
+        // Placas para el celular (layout "C")
+        test_layout_plates,
+        test_plates_nav,
     ];
 }
 
@@ -229,17 +231,11 @@ function selftest_btn(_counter = undefined) {
 }
 
 function test_layout_column() {
-    var _r = ui_layout_compute(3, false, [0, 0, 100, 300], 20, 4);
+    var _r = ui_layout_compute(3, [0, 0, 100, 300], 20, 4);
     selftest_eq("columna: 3 filas", array_length(_r), 3);
     selftest_eq("columna: mismo x, y creciente", _r[0][0] == _r[2][0] && _r[1][1] > _r[0][1] && _r[2][1] > _r[1][1], true);
 }
-function test_layout_grid() {
-    var _r = ui_layout_compute(4, true, [0, 0, 200, 200], 30, 4);
-    selftest_eq("grilla: 2 por fila", _r[0][1] == _r[1][1] && _r[2][1] > _r[0][1] && _r[1][0] > _r[0][0], true);
-    var _r3 = ui_layout_compute(3, true, [0, 0, 200, 200], 30, 4);
-    selftest_eq("grilla: el impar va centrado", (_r3[2][0] + _r3[2][2]) / 2, 100);
-}
-function test_layout_grid_hidden() {
+function test_layout_hidden() {
     var _m = ui_menu_create();
     var _hidden = selftest_btn();
     _hidden.visible = function() { return false; };
@@ -546,6 +542,31 @@ function test_pause_remote_lower() {
     selftest_eq("y su panel sigue entero en pantalla", _l.area[3] <= 900, true);
 }
 
+/// @desc Ítems de prueba para las placas: principal, dos normales y dos de media fila.
+function selftest_plate_items() {
+    return [ui_button("a", function(_m) {}, { primary: true }), ui_button("b", function(_m) {}), ui_button("c", function(_m) {}),
+            ui_button("d", function(_m) {}, { half: true }), ui_button("e", function(_m) {}, { half: true })];
+}
+function test_layout_plates() {
+    var _r = ui_layout_plates(selftest_plate_items(), [0, 0, 400, 0], 40, 8);
+    selftest_eq("placas: 5 botones", array_length(_r), 5);
+    selftest_eq("placas: la principal es más alta", _r[0][3] - _r[0][1] > _r[1][3] - _r[1][1], true);
+    selftest_eq("placas: las de media fila comparten fila", _r[3][1] == _r[4][1] && _r[4][0] > _r[3][2], true);
+    selftest_eq("placas: media fila = mitad del ancho", round(_r[3][2] - _r[3][0]), round((400 - 8) / 2));
+}
+function test_plates_nav() {
+    var _m = ui_menu_create();
+    ui_menu_push(_m, { title: "t", items: selftest_plate_items(), layout: "plates" });
+    var _s = ui_menu_top(_m);
+    _s.focus = 3;
+    ui_menu_step(_m, selftest_nav({ dx: 1 }));
+    selftest_eq("placas: derecha pasa a la de al lado", _s.focus, 4);
+    ui_menu_step(_m, selftest_nav({ dy: -1 }));
+    selftest_eq("placas: arriba sube de fila", _s.focus, 2);
+    ui_menu_step(_m, selftest_nav({ dy: 1 }));
+    selftest_eq("placas: abajo vuelve a la fila doble", _s.focus, 3);
+}
+
 // =============================================================================
 // HUMO CON PANTALLA (solo para el script de Claude): RR_SMOKE_SCREEN abre una pantalla sin tocar el teclado,
 // para sacarle una captura a la ventana del juego. "credits" = créditos; "touch" = con botones táctiles;
@@ -556,6 +577,10 @@ function selftest_smoke_screen(_m) {
     switch (environment_get_variable("RR_SMOKE_SCREEN")) {
         case "credits": ui_menu_push(_m, menu_screen_credits()); break;
         case "touch": global.settings.touch_controls = true; break;   // el menú como en el celular (como F9)
+        case "phone":   // como un celular acostado: táctil y ventana 20:9
+            global.settings.touch_controls = true;
+            call_later(2, time_source_units_frames, function() { window_set_size(1600, 720); });
+            break;
         case "pause":
             room_goto(rm_lobby);
             call_later(60, time_source_units_frames, function() { with (obj_game_manager) pause_open(["keyboard", 0]); });

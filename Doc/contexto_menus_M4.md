@@ -37,6 +37,16 @@ Diseño: `plan_menus.md` §6.5–6.6, `ADR-008`. Commits: `74ad198` (arte y soni
   los botones se dibujan inclinados (matriz de mundo; el puntero se gira al revés con `ptr_map`); se balancea al mover
   y se hunde al apretar (`on_feedback`); el antebrazo llega hasta abajo.
 
+- **Pausa (2.ª vuelta):** control y brazo más abajo (`PAUSE_REMOTE_TOP`); Opciones, Controles y confirmaciones se abren
+  como el **menú de ajustes de una tele** (estilo "osd": panel azul a la izquierda, apertura tipo CRT,
+  `pause_push_osd`, `ui_osd_draw`), con el control remoto a la derecha.
+- **Celular (layout "C" elegido por el equipo, tras investigar menús en celular — `Doc/investigacion/research_notes/
+  Menús en celular/`):** con táctil el motor usa `layout "plates"`: placas gruesas con borde, sombra sólida, ícono
+  (`spr_ui_icons`, 7 cuadros) y texto; "Jugar aquí" más alta y amarilla (`primary`); Opciones y Créditos comparten
+  fila (`half`); apretada se hunde. Si no entran, las filas se achican hasta 48 dp. La navegación con flechas va por
+  geometría (filas y lados) y sirve para columna y placas. Se quitó la grilla de 2 columnas. En PC sigue el texto +
+  placa amarilla. `RR_SMOKE_SCREEN=phone` (ventana 20:9 con táctil) para capturas.
+
 ## Lecciones
 - **No simular teclas** para probar: la ventana perdió el foco y las teclas fueron al navegador del usuario. Capturar
   solo la ventana con `PrintWindow` (y `SetProcessDPIAware`, si no con escala 125 % sale recortada).

@@ -669,7 +669,9 @@ enum DISPLAY_MODE { WINDOW, BORDERLESS, FULLSCREEN }
 // --- Motor de menús (scr_ui_menu) ---
 #macro UI_MENU_TOP          0.30   // donde empiezan los botones (fracción del alto del rectángulo seguro)
 #macro UI_MENU_W_PC         0.40   // ancho de la columna de botones en PC (fracción del ancho seguro)
-#macro UI_MENU_W_MOBILE     0.80   // ancho de la grilla en celular
+#macro UI_MENU_W_PLATES     0.42   // ancho de la columna de placas (celular / táctil)
+#macro UI_PLATES_TOP        0.26   // primera placa (fracción del alto seguro)
+#macro UI_PLATES_BOTTOM     0.84   // y la última no pasa de aquí (arriba de las ayudas y del zócalo)
 #macro UI_ROW_TEXT_MULT     1.8    // alto de un botón = alto del texto × esto...
 #macro UI_TOUCH_MIN_MM      10     // ...y con dedo, nunca menos de tantos mm
 #macro UI_ROW_GAP_MULT      0.25   // separación entre botones (fracción del alto del botón)
@@ -724,3 +726,11 @@ enum DISPLAY_MODE { WINDOW, BORDERLESS, FULLSCREEN }
 #macro UI_OSD_EDGE             make_colour_rgb(130, 160, 255)
 #macro UI_OSD_SEL              make_colour_rgb(0, 150, 110)
 #macro UI_OSD_TEXT             make_colour_rgb(200, 212, 255)
+// --- Placas del celular (scr_ui_widgets, ui_draw_plate) ---
+#macro UI_PLATE_PRIMARY_MULT   1.3    // la placa principal (Jugar) es más alta
+#macro UI_PLATE_BORDER         0.06   // borde (fracción del alto de la placa)
+#macro UI_PLATE_SHADOW         0.10   // sombra sólida debajo = cuánto se hunde al apretar
+#macro UI_PLATE_ICON           0.42   // alto del ícono (fracción del alto de la placa)
+#macro UI_PLATE_FILL           make_colour_rgb(43, 35, 71)
+#macro UI_PLATE_INK            make_colour_rgb(13, 9, 24)
+enum UI_ICON { PLAY, HOST, JOIN, OPTIONS, CREDITS, QUIT, BACK }   // cuadros de spr_ui_icons

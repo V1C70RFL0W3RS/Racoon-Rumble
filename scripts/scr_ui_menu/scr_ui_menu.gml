@@ -77,26 +77,42 @@ function ui_menu_fix_focus(_s, _focus) {
     return array_contains(_vis, _focus) ? _focus : _vis[0];
 }
 
-/// @desc ¿Grilla de celular o columna de PC? La pantalla puede forzarlo con layout: "column" / "grid".
-function ui_menu_is_grid(_s) {
-    var _l = _s[$ "layout"];
-    if (_l != undefined) return _l == "grid";
-    return touch_enabled();
+/// @desc Layout de la pantalla: "column" (PC: lista de texto) o "plates" (con táctil: placas gruesas, elegido por el
+///       usuario para el celular). La pantalla puede forzarlo con layout.
+function ui_menu_layout(_s) {
+    return _s[$ "layout"] ?? (touch_enabled() ? "plates" : "column");
 }
 
-/// @desc Posiciones de N botones dentro de _area [x1, y1, x2, y2]. Sin input ni pantalla (así se prueba).
-///       Columna: uno debajo del otro, a todo el ancho. Grilla: 2 por fila; si sobra uno, va centrado.
-function ui_layout_compute(_n, _grid, _area, _row_h, _gap) {
+/// @desc Posiciones de N botones en columna dentro de _area [x1, y1, x2, y2]. Sin input ni pantalla (así se prueba).
+function ui_layout_compute(_n, _area, _row_h, _gap) {
+    var _out = [];
+    for (var i = 0; i < _n; i++) {
+        var _y = _area[1] + i * (_row_h + _gap);
+        array_push(_out, [_area[0], _y, _area[2], _y + _row_h]);
+    }
+    return _out;
+}
+
+/// @desc Placas (celular): una debajo de la otra a todo el ancho; la principal (primary) más alta; dos seguidas con
+///       half comparten la fila (p. ej. Opciones y Créditos). _items = los ítems VISIBLES.
+function ui_layout_plates(_items, _area, _row_h, _gap) {
     var _out = [];
     var _w = _area[2] - _area[0];
-    var _cw = _grid ? (_w - _gap) / 2 : _w;
+    var _hw = (_w - _gap) / 2;
+    var _y = _area[1];
+    var _n = array_length(_items);
     for (var i = 0; i < _n; i++) {
-        var _row = _grid ? i div 2 : i;
-        var _col = _grid ? i mod 2 : 0;
-        var _x = _area[0] + _col * (_cw + _gap);
-        if (_grid && i == _n - 1 && (_n mod 2) == 1) _x = _area[0] + (_w - _cw) / 2;   // el impar, centrado
-        var _y = _area[1] + _row * (_row_h + _gap);
-        array_push(_out, [_x, _y, _x + _cw, _y + _row_h]);
+        var _it = _items[i];
+        if ((_it[$ "half"] ?? false) && i + 1 < _n && (_items[i + 1][$ "half"] ?? false)) {
+            array_push(_out, [_area[0], _y, _area[0] + _hw, _y + _row_h]);
+            array_push(_out, [_area[2] - _hw, _y, _area[2], _y + _row_h]);
+            i++;
+            _y += _row_h + _gap;
+        } else {
+            var _h = (_it[$ "primary"] ?? false) ? round(_row_h * UI_PLATE_PRIMARY_MULT) : _row_h;
+            array_push(_out, [_area[0], _y, _area[2], _y + _h]);
+            _y += _h + _gap;
+        }
     }
     return _out;
 }
@@ -111,20 +127,39 @@ function ui_menu_row_h() {
 
 /// @desc Rectángulos de los ítems VISIBLES de la pantalla _s (mismo orden que ui_menu_visible).
 function ui_menu_rects(_m, _s) {
-    var _grid = ui_menu_is_grid(_s);
+    var _plates = (ui_menu_layout(_s) == "plates");
     var _rh = ui_menu_row_h();
     var _area;
+    var _safe = ui_safe_rect();
     if (variable_struct_exists(_s, "area")) {
         _area = _s.area();   // la pantalla decide dónde (p. ej. el panel del control remoto de la pausa)
     } else {
-        var _safe = ui_safe_rect();
         var _sw = _safe[2] - _safe[0];
-        var _w = _sw * (_grid ? UI_MENU_W_MOBILE : UI_MENU_W_PC);
+        var _w = _sw * (_plates ? UI_MENU_W_PLATES : UI_MENU_W_PC);
         var _x1 = _safe[0] + (_sw - _w) / 2;
-        var _y1 = _safe[1] + (_safe[3] - _safe[1]) * UI_MENU_TOP;
+        var _y1 = _safe[1] + (_safe[3] - _safe[1]) * (_plates ? UI_PLATES_TOP : UI_MENU_TOP);
         _area = [_x1, _y1, _x1 + _w, _y1];
     }
-    return ui_layout_compute(array_length(ui_menu_visible(_s)), _grid, _area, _rh, round(_rh * UI_ROW_GAP_MULT));
+    var _vis = ui_menu_visible(_s);
+    if (!_plates) return ui_layout_compute(array_length(_vis), _area, _rh, round(_rh * UI_ROW_GAP_MULT));
+
+    var _items = [];
+    for (var i = 0; i < array_length(_vis); i++) array_push(_items, _s.items[_vis[i]]);
+    var _r = ui_layout_plates(_items, _area, _rh, round(_rh * UI_ROW_GAP_MULT));
+    // Si no entran (celular bajo, letra grande), se achican las filas hasta lo mínimo tocable.
+    var _avail = _safe[1] + (_safe[3] - _safe[1]) * UI_PLATES_BOTTOM - _area[1];
+    var _used = (array_length(_r) > 0) ? _r[array_length(_r) - 1][3] - _area[1] : 0;
+    if (_used > _avail && _used > 0) {
+        var _rh2 = max(ui_touch_min_px(), floor(_rh * _avail / _used));
+        _r = ui_layout_plates(_items, _area, _rh2, round(_rh2 * UI_ROW_GAP_MULT));
+    }
+    return _r;
+}
+
+/// @desc Lo mínimo que se puede tocar con comodidad, en px de la GUI (48 dp de Android; sin DPI válido, 30 px).
+function ui_touch_min_px() {
+    var _dpi = display_get_dpi_y();
+    return (_dpi >= UI_DPI_MIN && _dpi <= UI_DPI_MAX) ? round(48 * _dpi / 160) : 30;
 }
 
 /// @desc Alto que ocupan _n botones en columna (para que una pantalla reserve lugar, p. ej. el control remoto).
@@ -207,7 +242,6 @@ function ui_menu_step(_m, _nav = ui_menu_read_nav(_m)) {
     if (_n > 0) {
         _s.focus = ui_menu_fix_focus(_s, _s.focus);
         var _rects = ui_menu_rects(_m, _s);
-        var _grid = ui_menu_is_grid(_s);
 
         // Puntero (mouse o dedo): pasar por encima da el foco; se activa al SOLTAR sobre el mismo ítem.
         var _hit = -1;
@@ -220,14 +254,17 @@ function ui_menu_step(_m, _nav = ui_menu_read_nav(_m)) {
         var _clicked = _nav.ptr_released && _hit >= 0 && _hit == _m.press_item;
         if (_nav.ptr_released) _m.press_item = -1;
 
-        // Flechas: arriba/abajo cambian de ítem (la columna da la vuelta; la grilla no y baja de a 2).
+        // Flechas, según dónde está cada botón en pantalla: arriba/abajo cambian de fila (dando la vuelta), y en una
+        // fila de dos botones izquierda/derecha cambian de lado. Sirve igual para la columna y para las placas.
         var _pos = array_get_index(_vis, _s.focus);
         var _item = _s.items[_s.focus];
-        var _dx_moves = _grid && _item.kind == "button";
+        var _row_mates = ui_menu_row_of(_rects, _pos);
+        var _dx_moves = (array_length(_row_mates) > 1) && _item.kind == "button";
         if (_nav.dy != 0) {
-            _pos = _grid ? clamp(_pos + _nav.dy * 2, 0, _n - 1) : (_pos + _nav.dy + _n) mod _n;
+            _pos = ui_menu_vertical_target(_rects, _pos, _nav.dy);
         } else if (_dx_moves && _nav.dx != 0) {
-            _pos = clamp(_pos + _nav.dx, 0, _n - 1);
+            var _k = array_get_index(_row_mates, _pos);
+            _pos = _row_mates[clamp(_k + _nav.dx, 0, array_length(_row_mates) - 1)];
         }
         if (_vis[_pos] != _s.focus) {
             _s.focus = _vis[_pos];
@@ -251,6 +288,30 @@ function ui_menu_step(_m, _nav = ui_menu_read_nav(_m)) {
     }
 }
 
+/// @desc Posiciones (en _rects) de los botones que están en la misma fila que _pos, de izquierda a derecha.
+function ui_menu_row_of(_rects, _pos) {
+    var _out = [];
+    for (var i = 0; i < array_length(_rects); i++) if (_rects[i][1] == _rects[_pos][1]) array_push(_out, i);
+    return _out;
+}
+
+/// @desc Botón de la fila de arriba/abajo (_dy) más cercano en x al actual, dando la vuelta.
+function ui_menu_vertical_target(_rects, _pos, _dy) {
+    var _rows = [];   // las "y" distintas, de arriba a abajo
+    for (var i = 0; i < array_length(_rects); i++) if (!array_contains(_rows, _rects[i][1])) array_push(_rows, _rects[i][1]);
+    array_sort(_rows, true);
+    var _r = array_get_index(_rows, _rects[_pos][1]);
+    var _ty = _rows[(_r + _dy + array_length(_rows)) mod array_length(_rows)];
+    var _cx = (_rects[_pos][0] + _rects[_pos][2]) / 2;
+    var _best = _pos, _bd = infinity;
+    for (var i = 0; i < array_length(_rects); i++) {
+        if (_rects[i][1] != _ty) continue;
+        var _d = abs((_rects[i][0] + _rects[i][2]) / 2 - _cx);
+        if (_d < _bd) { _bd = _d; _best = i; }
+    }
+    return _best;
+}
+
 /// @desc Aviso de interfaz: suena y la pantalla se entera (p. ej. el control remoto de la pausa se mueve).
 function ui_menu_feedback(_s, _kind) {
     ui_sfx(_kind);
@@ -262,9 +323,11 @@ function ui_menu_draw_items(_m, _s) {
     var _vis = ui_menu_visible(_s);
     var _rects = ui_menu_rects(_m, _s);
     var _sc = ui_scale();
+    var _style = _s[$ "style"] ?? ((ui_menu_layout(_s) == "plates") ? "plate" : "");
+    var _held = device_mouse_check_button(0, mb_left);
     for (var i = 0; i < array_length(_vis); i++) {
         var _it = _s.items[_vis[i]];
-        _it.draw(_it, _rects[i], _vis[i] == _s.focus, _sc, _s[$ "style"] ?? "");
+        _it.draw(_it, _rects[i], _vis[i] == _s.focus, _sc, _style, _held && _vis[i] == _m.press_item);
     }
 }
 

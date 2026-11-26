@@ -7,21 +7,21 @@
 
 /// @desc Primera pantalla: jugar, LAN, opciones, créditos y salir (salir solo en PC: en Android, el botón atrás).
 function menu_screen_main() {
-    var _quit = ui_button("menu.quit", function(_m) { game_end(); });
+    var _quit = ui_button("menu.quit", function(_m) { game_end(); }, { icon: UI_ICON.QUIT });
     _quit.visible = window_is_desktop;
     return {
         id: "main",
         title: "menu.title",
         items: [
             // Los jugadores se unen EN LA CASA (Espacio / A / tocar): no hay pantalla de unirse aparte.
-            ui_button("menu.play",    function(_m) { net_close(); room_goto(rm_lobby); }),
+            ui_button("menu.play",    function(_m) { net_close(); room_goto(rm_lobby); }, { icon: UI_ICON.PLAY, primary: true }),
             ui_button("menu.host",    function(_m) {
                 if (net_host_start()) room_goto(rm_lobby);   // la IP se ve arriba en la casa
                 else ui_sfx("error");                        // el motivo queda en pantalla
-            }),
-            ui_button("menu.join",    function(_m) { net_client_browse(); ui_menu_push(_m, menu_screen_browse()); }),
-            ui_button("menu.options", function(_m) { ui_menu_push(_m, menu_screen_soon("menu.options")); }),
-            ui_button("menu.credits", function(_m) { ui_menu_push(_m, menu_screen_credits()); }),
+            }, { icon: UI_ICON.HOST }),
+            ui_button("menu.join",    function(_m) { net_client_browse(); ui_menu_push(_m, menu_screen_browse()); }, { icon: UI_ICON.JOIN }),
+            ui_button("menu.options", function(_m) { ui_menu_push(_m, menu_screen_soon("menu.options")); }, { icon: UI_ICON.OPTIONS, half: true }),
+            ui_button("menu.credits", function(_m) { ui_menu_push(_m, menu_screen_credits()); }, { icon: UI_ICON.CREDITS, half: true }),
             _quit,
         ],
         on_back: function(_m) { },   // en la primera pantalla "volver" no hace nada
@@ -35,7 +35,7 @@ function menu_screen_main() {
 function menu_screen_soon(_title) {
     return {
         title: _title,
-        items: [ ui_button("common.back", function(_m) { ui_menu_pop(_m); }) ],
+        items: [ ui_button("common.back", function(_m) { ui_menu_pop(_m); }, { icon: UI_ICON.BACK }) ],
         note: "menu.soon",   // en el menú de la tele va dentro del panel (ui_osd_draw)
         draw_extra: function(_m) { ui_draw_body(text("menu.soon"), 0.24, c_gray); },
     };
@@ -49,7 +49,7 @@ function menu_screen_credits() {
         tv: tv_program_credits,
         tv_info: { start: global.tv.frame },
         layout: "column",
-        items: [ ui_button("common.back", function(_m) { ui_menu_pop(_m); }) ],
+        items: [ ui_button("common.back", function(_m) { ui_menu_pop(_m); }, { icon: UI_ICON.BACK }) ],
         area: function() {
             var _safe = ui_safe_rect();
             var _sw = _safe[2] - _safe[0];
@@ -80,7 +80,7 @@ function menu_screen_browse() {
                 })));
             }
             array_push(_items, ui_button("browse.manual_ip", function(_m) { menu_ask_ip(_m, get_string_async); }));
-            array_push(_items, ui_button("common.back", function(_m) { menu_goto_main(_m); }));
+            array_push(_items, ui_button("common.back", function(_m) { menu_goto_main(_m); }, { icon: UI_ICON.BACK }));
             _s.items = _items;
         },
         custom_step: function(_m, _nav) {

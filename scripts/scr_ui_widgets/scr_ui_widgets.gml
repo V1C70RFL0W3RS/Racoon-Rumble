@@ -1,7 +1,8 @@
 /// @file scr_ui_widgets
 /// COMPONENTES de los menús (ADR-008). Todos con el mismo contrato, así el motor (scr_ui_menu) no sabe de tipos:
-///   { kind, label, visible?, step(item, nav, rect), draw(item, rect, focused, scale, style) }
-/// (style = el de la pantalla: "" normal, "osd" menú de la tele)
+///   { kind, label, visible?, icon?, primary?, half?, step(item, nav, rect), draw(item, rect, focused, scale, style, pressed) }
+/// (style: "" texto de PC, "plate" placa del celular, "osd" menú de la tele; pressed = el dedo / mouse lo está apretando;
+///  icon = cuadro de spr_ui_icons; primary = la acción principal; half = comparte la fila con el siguiente half)
 /// label es una CLAVE de texto (scr_text). Los que cambian un ajuste guardan la clave de global.settings en key.
 /// Agregar una opción a un menú = una línea con uno de estos.
 
@@ -11,11 +12,14 @@ function ui_widget(_kind, _label, _step, _draw) {
 }
 
 /// @desc Botón: confirmar corre _act(menu) (recibe el menú dueño: ver ui_menu_step).
-function ui_button(_label, _act) {
+///       _opts = { icon, primary, half } (opcional, para las placas del celular).
+function ui_button(_label, _act, _opts = {}) {
     var _w = ui_widget("button", _label,
         function(_it, _nav, _rect) { if (_nav.confirm) _it.act(_nav.menu); },
-        function(_it, _rect, _focused, _sc, _st = "") { ui_draw_button_box(_rect, _focused, text(_it.label), _sc, _st); });
+        function(_it, _rect, _focused, _sc, _st = "", _pr = false) { ui_draw_button_box(_rect, _focused, text(_it.label), _sc, _st, _pr, _it); });
     _w.act = _act;
+    var _k = variable_struct_get_names(_opts);
+    for (var i = 0; i < array_length(_k); i++) _w[$ _k[i]] = _opts[$ _k[i]];
     return _w;
 }
 
@@ -25,9 +29,9 @@ function ui_toggle(_label, _key) {
         function(_it, _nav, _rect) {
             if (_nav.confirm || _nav.dx != 0) global.settings[$ _it.key] = !global.settings[$ _it.key];
         },
-        function(_it, _rect, _focused, _sc, _st = "") {
+        function(_it, _rect, _focused, _sc, _st = "", _pr = false) {
             var _v = text(global.settings[$ _it.key] ? "common.on" : "common.off");
-            ui_draw_button_box(_rect, _focused, text(_it.label) + ":  < " + _v + " >", _sc, _st);
+            ui_draw_button_box(_rect, _focused, text(_it.label) + ":  < " + _v + " >", _sc, _st, _pr, _it);
         });
     _w.key = _key;
     return _w;
@@ -43,9 +47,9 @@ function ui_choice(_label, _key, _values, _names) {
             var _i = max(0, array_get_index(_it.values, global.settings[$ _it.key]));
             global.settings[$ _it.key] = _it.values[(_i + _d + _n) mod _n];
         },
-        function(_it, _rect, _focused, _sc, _st = "") {
+        function(_it, _rect, _focused, _sc, _st = "", _pr = false) {
             var _i = max(0, array_get_index(_it.values, global.settings[$ _it.key]));
-            ui_draw_button_box(_rect, _focused, text(_it.label) + ":  < " + _it.names[_i] + " >", _sc, _st);
+            ui_draw_button_box(_rect, _focused, text(_it.label) + ":  < " + _it.names[_i] + " >", _sc, _st, _pr, _it);
         });
     _w.key = _key;
     _w.values = _values;
@@ -66,10 +70,10 @@ function ui_slider(_label, _key, _min, _max, _step) {
             // Redondeo al paso: sin errores de coma flotante que se acumulen (0.1 + 0.2...).
             global.settings[$ _it.key] = clamp(round(_v / _it.vstep) * _it.vstep, _it.vmin, _it.vmax);
         },
-        function(_it, _rect, _focused, _sc, _st = "") {
+        function(_it, _rect, _focused, _sc, _st = "", _pr = false) {
             var _v = global.settings[$ _it.key];
             var _pct = string(round((_v - _it.vmin) / (_it.vmax - _it.vmin) * 100)) + " %";
-            ui_draw_button_box(_rect, _focused, text(_it.label) + ":  < " + _pct + " >", _sc, _st);
+            ui_draw_button_box(_rect, _focused, text(_it.label) + ":  < " + _pct + " >", _sc, _st, _pr, _it);
         });
     _w.key = _key;
     _w.vmin = _min;
@@ -82,8 +86,9 @@ function ui_slider(_label, _key, _min, _max, _step) {
 ///       - sin foco: solo el texto con sombra (se ve la ciudad detrás). Con táctil, además una placa oscura
 ///         semitransparente que marca dónde tocar (el área de toque mide igual, como mínimo UI_TOUCH_MIN_MM);
 ///       - con foco: placa amarilla del zócalo con el borde naranja del canal, corrida a un lado, y flechas ▶ ◀.
-function ui_draw_button_box(_rect, _focused, _label, _sc, _style = "") {
+function ui_draw_button_box(_rect, _focused, _label, _sc, _style = "", _pressed = false, _it = undefined) {
     if (_style == "osd") { ui_osd_row(_rect, _focused, _label, _sc); return; }
+    if (_style == "plate") { ui_draw_plate(_rect, _focused, _label, _sc, _pressed, _it ?? {}); return; }
     var _x1 = _rect[0], _y1 = _rect[1], _x2 = _rect[2], _y2 = _rect[3];
     var _cy = (_y1 + _y2) / 2;
     var _b = max(2, round((_y2 - _y1) * UI_PLATE_EDGE));   // borde naranja y corrimiento, según el alto
@@ -115,5 +120,41 @@ function ui_draw_button_box(_rect, _focused, _label, _sc, _style = "") {
         draw_text_transformed_colour(_cx, _cy, _label, _sc, _sc, 0, UI_BTN_TEXT, UI_BTN_TEXT, UI_BTN_TEXT, UI_BTN_TEXT, 1);
     }
     draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+}
+
+/// @desc Placa del celular (layout "C" elegido por el usuario, con ideas de la investigación de menús en celular):
+///       placa gruesa con borde y sombra sólida (se lee como botón), ícono + texto; la principal amarilla con el borde
+///       naranja del canal; apretada se hunde (baja lo que mide la sombra). El foco de teclado / mando, un contorno.
+function ui_draw_plate(_rect, _focused, _label, _sc, _pressed, _it) {
+    var _x1 = _rect[0], _x2 = _rect[2];
+    var _h = _rect[3] - _rect[1];
+    var _b = max(2, round(_h * UI_PLATE_BORDER));
+    var _d = max(3, round(_h * UI_PLATE_SHADOW));
+    var _y1 = _rect[1] + (_pressed ? _d : 0), _y2 = _y1 + _h;
+    var _primary = _it[$ "primary"] ?? false;
+    var _fill = _primary ? TV_COL_TICKER : UI_PLATE_FILL;
+    if (!_pressed) draw_rectangle_colour(_x1, _y1 + _d, _x2, _y2 + _d, UI_PLATE_INK, UI_PLATE_INK, UI_PLATE_INK, UI_PLATE_INK, false);
+    draw_rectangle_colour(_x1, _y1, _x2, _y2, UI_PLATE_INK, UI_PLATE_INK, UI_PLATE_INK, UI_PLATE_INK, false);
+    draw_rectangle_colour(_x1 + _b, _y1 + _b, _x2 - _b, _y2 - _b, _fill, _fill, _fill, _fill, false);
+    if (_primary) draw_rectangle_colour(_x1 + _b, _y1 + _b, _x1 + 3 * _b, _y2 - _b, TV_COL_BRAND, TV_COL_BRAND, TV_COL_BRAND, TV_COL_BRAND, false);
+    if (_focused && !_pressed) {   // foco con teclado / mando (con el dedo no hace falta, pero no molesta)
+        var _fc = _primary ? c_white : TV_COL_TICKER;
+        for (var k = 0; k < _b; k++) draw_rectangle_colour(_x1 - _b + k, _y1 - _b + k, _x2 + _b - k, _y2 + _b - k, _fc, _fc, _fc, _fc, true);
+    }
+    // Ícono + texto, centrados juntos.
+    var _txt = _primary ? c_black : c_white;
+    var _icon = _it[$ "icon"] ?? -1;
+    var _is = max(2, round(_h * UI_PLATE_ICON / sprite_get_width(spr_ui_icons)));   // escala entera, nunca diminuto
+    var _iw = (_icon >= 0) ? sprite_get_width(spr_ui_icons) * _is : 0;
+    var _g = (_icon >= 0) ? round(_h * 0.18) : 0;
+    draw_set_font(fnt_body);
+    var _lw = string_width(_label) * _sc;
+    var _sx = (_x1 + _x2) / 2 - (_iw + _g + _lw) / 2;
+    var _cy = (_y1 + _y2) / 2;
+    if (_icon >= 0) draw_sprite_ext(spr_ui_icons, _icon, _sx + _iw / 2, _cy, _is, _is, 0, _primary ? UI_PLATE_INK : TV_COL_TICKER, 1);
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_middle);
+    draw_text_transformed_colour(_sx + _iw + _g, _cy, _label, _sc, _sc, 0, _txt, _txt, _txt, _txt, 1);
     draw_set_valign(fa_top);
 }
