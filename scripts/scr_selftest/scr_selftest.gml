@@ -232,6 +232,11 @@ function selftest_list() {
         test_layout_grid_fit,
         test_profile_random_avoid,
         test_keyboard_ok_undefined,
+        // Menú y pantalla de Perfil (P4)
+        test_achievements_catalog,
+        test_profile_stat,
+        test_profile_titles,
+        test_profile_worst_enemy,
     ];
 }
 
@@ -1423,4 +1428,49 @@ function test_keyboard_ok_undefined() {
         on_ok: function(_menu, _name) { }, on_cancel: function(_menu) { } }));
     selftest_press_label(_m, "keyboard.ok");
     selftest_eq("teclado: on_ok sin respuesta = sin error", ui_menu_top(_m).error, "");
+}
+
+// =============================================================================
+// MENÚ Y PANTALLA DE PERFIL (P4)
+// =============================================================================
+
+function test_achievements_catalog() {
+    var _n = array_length(global.achievements);
+    selftest_eq("logros: 10", _n, 10);
+    var _ids = [], _hats_ok = true, _texts_ok = true;
+    for (var i = 0; i < _n; i++) {
+        var _a = global.achievements[i];
+        if (!array_contains(_ids, _a.id)) array_push(_ids, _a.id);
+        if (_a.hat != "" && hat_index_of(_a.hat) < 1) _hats_ok = false;
+        if (text("ach." + _a.id + ".title") == "ach." + _a.id + ".title") _texts_ok = false;
+    }
+    selftest_eq("logros: IDs únicos", array_length(_ids), _n);
+    selftest_check("logros: sus gorros existen", _hats_ok);
+    selftest_check("logros: tienen textos", _texts_ok);
+    selftest_eq("logros: buscar por ID", achievement_get("pisoton").goal, 25);
+}
+function test_profile_stat() {
+    var _p = profile_new(1, "A");
+    _p.stats.stomps = 12;
+    _p.trophies = 3;
+    selftest_eq("perfil: estadística", profile_stat(_p, "stomps"), 12);
+    selftest_eq("perfil: trofeos", profile_stat(_p, "trophies"), 3);
+    selftest_eq("perfil: cantidad de gorros", profile_stat(_p, "hats"), 2);
+    selftest_eq("logro: progreso con tope", achievement_progress(_p, achievement_get("primera_sangre")), 0);
+    _p.stats.kills = 7;
+    selftest_eq("logro: progreso no pasa la meta", achievement_progress(_p, achievement_get("primera_sangre")), 1);
+}
+function test_profile_titles() {
+    var _p = profile_new(1, "A");
+    selftest_eq("títulos: sin logros, solo 'sin título'", profile_titles(_p), [""]);
+    _p.achievements = ["pisoton", "torpe"];
+    selftest_eq("títulos: en el orden de los logros", profile_titles(_p), ["", "pisoton", "torpe"]);
+    selftest_eq("títulos: el siguiente", profile_title_cycle(_p, "", 1), "pisoton");
+    selftest_eq("títulos: da la vuelta", profile_title_cycle(_p, "", -1), "torpe");
+}
+function test_profile_worst_enemy() {
+    var _p = profile_new(1, "A");
+    selftest_eq("peor enemigo: nadie", profile_worst_enemy(_p), "");
+    _p.stats.killed_by = { VICTOR: 2, ABEL: 5 };
+    selftest_eq("peor enemigo: el que más", profile_worst_enemy(_p), "ABEL");
 }

@@ -61,6 +61,39 @@ function profile_index(_id) {
 
 function profiles_count() { return array_length(global.profiles.list); }
 
+/// @desc Un número del perfil para los logros: una estadística de toda la vida, "trophies" o "hats" (cuántos tiene).
+function profile_stat(_profile, _key) {
+    if (_key == "trophies") return _profile.trophies;
+    if (_key == "hats") return array_length(_profile.hats);
+    return _profile.stats[$ _key] ?? 0;
+}
+
+/// @desc Títulos que puede elegir: "" (sin título) y el ID de cada logro conseguido, en el orden de la lista.
+function profile_titles(_profile) {
+    var _out = [""];
+    for (var i = 0; i < array_length(global.achievements); i++) {
+        var _id = global.achievements[i].id;
+        if (array_contains(_profile.achievements, _id)) array_push(_out, _id);
+    }
+    return _out;
+}
+
+/// @desc El título siguiente (_dir = 1) o anterior (-1) al _current entre los que puede elegir.
+function profile_title_cycle(_profile, _current, _dir) {
+    var _t = profile_titles(_profile);
+    var _n = array_length(_t);
+    return _t[(max(0, array_get_index(_t, _current)) + _dir + _n) mod _n];
+}
+
+/// @desc Nombre de quien más lo mató ("tu peor enemigo"), o "" si nadie.
+function profile_worst_enemy(_profile) {
+    var _kb = _profile.stats.killed_by;
+    var _names = variable_struct_get_names(_kb);
+    var _best = "", _max = 0;
+    for (var i = 0; i < array_length(_names); i++) if (_kb[$ _names[i]] > _max) { _max = _kb[$ _names[i]]; _best = _names[i]; }
+    return _best;
+}
+
 // =============================================================================
 // NOMBRES
 // =============================================================================

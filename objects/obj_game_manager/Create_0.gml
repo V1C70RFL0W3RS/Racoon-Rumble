@@ -6,6 +6,7 @@ touch_init();         // controles táctiles (scr_touch): después de los ajuste
 audio_init();         // después de los ajustes: el audio lee el volumen
 player_palette_init(); // ANTES de fx_init: los efectos pueden leer los colores de jugador
 hats_init();          // catálogo de gorros (ver scr_hats)
+achievements_init();  // logros (scr_achievements): después de los gorros (algunos dan uno)
 profiles_init();      // perfiles de jugador (scr_profiles): después de la paleta (valida el color guardado)
 fx_init();            // tipos de partículas (humo, pelo, etc.)
 weapon_data_init();

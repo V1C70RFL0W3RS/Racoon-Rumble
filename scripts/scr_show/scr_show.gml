@@ -427,18 +427,24 @@ function show_scene_card(_beat, _r, _talking) {
 /// @param {Real} [_arm] Ángulo del brazo (como en el juego: 270 = colgando, 0 = adelante, 90 = arriba).
 function show_draw_racoon(_p, _x, _y, _scale = 1, _frame = 0, _arm = 270) {
     var _pl = global.match.players_joined[_p];
+    racoon_draw_look(_pl.color_index, _pl.hat_index, _x, _y, _scale, _frame, _arm);
+}
+
+/// @desc Un mapache con un LOOK (color de la paleta y gorro), sin que sea un jugador unido: el menú y la pantalla
+///       de Perfil lo usan con el look del perfil. Mismos parámetros que show_draw_racoon.
+function racoon_draw_look(_color, _hat, _x, _y, _scale = 1, _frame = 0, _arm = 270) {
     _frame = _frame mod sprite_get_number(spr_player_run);
-    palette_apply(_pl.color_index);
+    palette_apply(_color);
     draw_sprite_ext(spr_player_run, _frame, _x, _y, _scale, _scale, 0, c_white, 1);
     // El brazo, en el hombro de este frame (misma tabla que el juego: player_shoulder_table_init).
     var _sh = global.shoulder_offsets_run[_frame];
     draw_sprite_ext(spr_player_arm, 0, _x + (PLAYER_SHOULDER_X + _sh[0]) * _scale, _y + (PLAYER_SHOULDER_Y + _sh[1]) * _scale,
                     _scale, _scale, _arm, c_white, 1);
     palette_reset();
-    if (_pl.hat_index > 0) {
+    if (_hat > 0) {
         var _poses = global.equip_poses[EQUIP_SLOT.HEAD].run;
         var _hp = _poses[min(_frame, array_length(_poses) - 1)];
-        draw_sprite_ext(spr_hats, _pl.hat_index, _x + (_hp[0] + HAT_WORN_DX) * _scale, _y + _hp[1] * _scale,
+        draw_sprite_ext(spr_hats, _hat, _x + (_hp[0] + HAT_WORN_DX) * _scale, _y + _hp[1] * _scale,
                         _scale, _scale, 0, c_white, 1);
     }
 }

@@ -232,5 +232,57 @@
       "AGRIO",
       "LISTO"
     ]
+  },
+  "ach": {
+    "primera_sangre": {
+      "name": "Primera sangre",
+      "title": "Novato",
+      "desc": "Haz tu primera baja"
+    },
+    "campeon": {
+      "name": "Campeón del barrio",
+      "title": "Campeón del barrio",
+      "desc": "Gana una partida"
+    },
+    "pisoton": {
+      "name": "Rey del pisotón",
+      "title": "Rey del pisotón",
+      "desc": "25 bajas pisando cabezas"
+    },
+    "cartero": {
+      "name": "Cartero",
+      "title": "Cartero",
+      "desc": "15 bajas con una caja"
+    },
+    "actor": {
+      "name": "Actor de reparto",
+      "title": "Actor de reparto",
+      "desc": "Gana 5 rondas haciéndote el muerto"
+    },
+    "imparable": {
+      "name": "Imparable",
+      "title": "Imparable",
+      "desc": "10 dobles bajas"
+    },
+    "torpe": {
+      "name": "Torpe",
+      "title": "Torpe",
+      "desc": "Cáete del mapa 50 veces"
+    },
+    "vecino": {
+      "name": "Vecino fiel",
+      "title": "Vecino fiel",
+      "desc": "Juega 25 partidas"
+    },
+    "leyenda": {
+      "name": "Leyenda de Trash City",
+      "title": "Leyenda de Trash City",
+      "desc": "Junta 10 trofeos"
+    },
+    "coleccionista": {
+      "name": "Coleccionista",
+      "title": "Coleccionista",
+      "desc": "Ten 10 gorros"
+    }
   }
 }
