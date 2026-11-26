@@ -86,7 +86,9 @@ function hats_indices_of(_ids) {
 ///       Invitado: los iniciales.
 function hats_owned_by(_entry) {
     var _ids = undefined;
-    var _prof = profile_get(_entry[$ "profile_id"] ?? -1);
+    // profile_id solo vale para jugadores de ESTE dispositivo: el de un remoto es de otro equipo.
+    var _local = (_entry[$ "device_type"] ?? "") != "net";
+    var _prof = _local ? profile_get(_entry[$ "profile_id"] ?? -1) : undefined;
     if (_prof != undefined) _ids = _prof.hats;
     else if (is_array(_entry[$ "owned_hats"])) _ids = _entry.owned_hats;
     var _out = (_ids == undefined) ? hats_with_source("start") : hats_indices_of(_ids);

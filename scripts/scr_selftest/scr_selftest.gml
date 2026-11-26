@@ -1260,6 +1260,7 @@ function test_hats_owned_profile() {
     array_push(profile_get(_id).hats, "cono");
     selftest_eq("gorros de un jugador con perfil", hats_owned_by({ hat_index: 0, profile_id: _id }), [0, 1, 4, 5]);
     selftest_eq("gorros que llegan por la red", hats_owned_by({ hat_index: 0, owned_hats: ["mago"] }), [0, 15]);
+    selftest_eq("gorros: un remoto no usa perfiles de este equipo", hats_owned_by({ device_type: "net", hat_index: 0, profile_id: _id }), [0, 1, 4]);
 }
 function test_hat_cycle_owned() {
     var _own = [0, 1, 4];

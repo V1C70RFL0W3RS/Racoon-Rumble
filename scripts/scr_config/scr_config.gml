@@ -180,7 +180,7 @@ enum PLAYER_STATE { IDLE, RUN, JUMP, FALL, CROUCH, SLIDE, HURT, DEAD, RAGDOLL, S
 // --- Spawners de objetos (obj_item_spawner, catálogo en scr_spawn_items) ---
 enum SPAWN_GROUP { WEAPON, HAT, EQUIPMENT }   // grupos de las opciones aleatorias
 #macro ITEM_SPAWNER_RESPAWN_FRAMES 300   // frames que espera un punto libre antes de generar otro objeto (5 s a 60 fps)
-#macro ITEM_SPAWNER_CHECK_RADIUS   20    // px: si el objeto se aleja más que esto, el punto cuenta como libre
+#macro ITEM_SPAWNER_CHECK_RADIUS   32    // px: si el objeto se aleja más que esto, el punto cuenta como libre
 
 // =============================================================================
 // CADÁVER
@@ -630,7 +630,7 @@ enum DISPLAY_MODE { WINDOW, BORDERLESS, FULLSCREEN }
 // RED LAN (scr_net, ADR-007): el host simula, los clientes mandan input y dibujan
 // =============================================================================
 #macro NET_GAME_ID          "RACOON_RUMBLE"   // los anuncios de otros programas se ignoran
-#macro NET_VERSION          9      // host y cliente con versiones distintas no se conectan
+#macro NET_VERSION          10      // host y cliente con versiones distintas no se conectan
 #macro NET_PORT_TCP         6510   // mensajes importantes (unirse, cambios de room, puntajes...)
 #macro NET_PORT_UDP         6511   // input de los clientes y foto del mundo del host (UDP: lo último gana)
 #macro NET_PORT_DISCOVERY   6512   // anuncios del host por broadcast (UDP) para encontrar la partida

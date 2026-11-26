@@ -464,8 +464,8 @@ function menu_lobby_draw_center() {
     var _cx = _safe[0] + _w * UI_LOBBY_MASCOT_X, _by = _safe[1] + _h * UI_LOBBY_MASCOT_Y;
     var _s = max(1, floor(_h * UI_LOBBY_MASCOT_H / sprite_get_height(spr_player_run)));
     var _ts = max(1, floor(_s / 2));
-    draw_sprite_ext(spr_trashcan, 0, _cx, _by, _ts, _ts, 0, c_white, 1);
-    var _ry = _by - sprite_get_height(spr_trashcan) * _ts * 0.82;
+    draw_sprite_ext(spr_menu_trashcan, 0, _cx, _by, _ts, _ts, 0, c_white, 1);
+    var _ry = _by - sprite_get_height(spr_menu_trashcan) * _ts * 0.82;
     var _f = global.tv.frame;
     palette_apply(0);
     draw_sprite_ext(spr_player_run, ((_f div 90) mod 2 == 0) ? 0 : 1, _cx, _ry, _s, _s, 0, c_white, 1);
