@@ -16,6 +16,7 @@ player_equip_table_init();  // dónde va cada ranura de equipo en cada pose (scr
 match_events_init();  // registro de eventos de la partida (estadísticas y quien más escuche)
 highlights_init();    // mejores momentos (escucha el registro)
 net_init();           // red LAN (scr_net): sin conectar hasta que se elija en el menú
+pause_init();         // pausa (scr_pause): cerrada
 global.match = {}; // se va completando a medida que avanza cada fase del flujo
 lobby_reset();
 debug_shortcuts_init();   // atajos de prueba del menú (solo DEBUG_SHORTCUTS)

@@ -18,6 +18,7 @@ function ui_menu_create() {
         press_item: -1,                // ítem donde se apretó el mouse / dedo (se activa solo si se suelta ahí)
         ptr_x: -1, ptr_y: -1,          // última posición del puntero (para saber si se movió)
         dialog_id: -1,                 // pedido de get_string_async en curso (p. ej. la IP a mano)
+        owner: undefined,              // [device_type, device_index]: solo ese control maneja el menú (la pausa)
     };
 }
 
@@ -129,13 +130,15 @@ function ui_nav_empty() {
 ///       Mantener una dirección repite (nav_repeat). También anota qué control se usó (ayudas).
 function ui_menu_read_nav(_m) {
     var _n = ui_nav_empty();
-    var _dy = input_menu_dir_y();
-    var _dx = input_menu_dir_x();
+    var _o = _m.owner;
+    var _dy = input_menu_dir_y(_o);
+    var _dx = input_menu_dir_x(_o);
     _n.dy = nav_repeat(_m.rep_y, _dy) ? _dy : 0;
     _n.dx = nav_repeat(_m.rep_x, _dx) ? _dx : 0;
-    _n.confirm = input_menu_confirm_pressed();
-    _n.back = input_menu_back_pressed();
-    _n.tab = input_menu_tab_pressed();
+    _n.confirm = input_menu_confirm_pressed(_o);
+    _n.back = input_menu_back_pressed(_o);
+    _n.tab = input_menu_tab_pressed(_o);
+    if (_o != undefined && _o[0] == "gamepad") return _n;   // con dueño de mando, el mouse/dedo no cuenta
 
     _n.ptr_x = device_mouse_x_to_gui(0);
     _n.ptr_y = device_mouse_y_to_gui(0);
@@ -146,7 +149,7 @@ function ui_menu_read_nav(_m) {
     _m.ptr_x = _n.ptr_x;
     _m.ptr_y = _n.ptr_y;
 
-    var _used = input_menu_device_used();
+    var _used = input_menu_device_used(_o);
     if (_n.ptr_pressed) _used = touch_enabled() ? "touch" : "keyboard";   // mouse cuenta como teclado/mouse
     if (_used != "") ui_menu_note_device(_m, _used);
     return _n;

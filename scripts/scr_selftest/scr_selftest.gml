@@ -94,6 +94,14 @@ function selftest_list() {
         test_menu_browse_back,
         test_menu_players_back,
         test_menu_manual_ip_dialog_id,
+        // Pausa (scr_pause)
+        test_pause_rooms,
+        test_pause_mode,
+        test_pause_screen_items,
+        test_pause_blocks_input,
+        test_pause_confirm_no,
+        test_pause_touch_rect_in_safe,
+        test_pause_open_close_local,
     ];
 }
 
@@ -353,4 +361,67 @@ function test_menu_manual_ip_dialog_id() {
     var _m = ui_menu_create();
     menu_ask_ip(_m, function(_prompt, _def) { return 77; });   // sin abrir el diálogo de verdad
     selftest_eq("IP a mano: el pedido queda en el menú", _m.dialog_id, 77);
+}
+
+// =============================================================================
+// PAUSA (scr_pause)
+// =============================================================================
+
+function test_pause_rooms() {
+    selftest_eq("pausa en la casa", pause_room_allowed(rm_lobby), true);
+    selftest_eq("pausa en un mapa", pause_room_allowed(rm_map_sandbox), true);
+    selftest_eq("pausa en el entretiempo", pause_room_allowed(rm_intermission), true);
+    selftest_eq("sin pausa en el menú", pause_room_allowed(rm_menu), false);
+    selftest_eq("sin pausa en el podio", pause_room_allowed(rm_podium), false);
+}
+function test_pause_mode() {
+    selftest_eq("modo local", pause_mode_for(false, false), "local");
+    selftest_eq("modo host", pause_mode_for(true, false), "host");
+    selftest_eq("modo cliente", pause_mode_for(false, true), "client");
+}
+/// @desc Etiquetas (claves) de los ítems de una pantalla.
+function selftest_labels(_s) {
+    var _out = [];
+    for (var i = 0; i < array_length(_s.items); i++) array_push(_out, _s.items[i].label);
+    return _out;
+}
+function test_pause_screen_items() {
+    selftest_eq("pausa local", selftest_labels(pause_screen("local")),
+                ["pause.resume", "pause.options", "pause.controls", "pause.to_menu"]);
+    selftest_eq("pausa host", selftest_labels(pause_screen("host")),
+                ["pause.resume", "pause.options", "pause.controls", "pause.close_room"]);
+    selftest_eq("pausa cliente", selftest_labels(pause_screen("client")),
+                ["pause.resume", "pause.options", "pause.leave_room"]);
+}
+function test_pause_blocks_input() {
+    var _old = global.pause;
+    global.pause = { mode: "host", owner: ["keyboard", 0], frozen: false, menu: ui_menu_create() };
+    selftest_eq("pausa abierta: teclado bloqueado", input_read_device("keyboard", 0), input_empty());
+    selftest_eq("pausa abierta: la red no se bloquea", pause_blocks_input("net"), false);
+    global.pause = _old;
+    selftest_eq("pausa cerrada: nada bloqueado", pause_blocks_input("keyboard"), false);
+}
+function test_pause_confirm_no() {
+    var _m = ui_menu_create();
+    ui_menu_push(_m, pause_screen("local"));
+    var _s = ui_menu_top(_m);
+    _s.items[3].act(_m);                               // "Volver al menú" → confirmación
+    selftest_eq("volver al menú pide confirmar", array_length(_m.stack), 2);
+    var _c = ui_menu_top(_m);
+    _c.items[1].act(_m);                               // "No"
+    selftest_eq("No vuelve a la pausa", array_length(_m.stack), 1);
+}
+function test_pause_touch_rect_in_safe() {
+    var _old = global.settings.safe_margin;
+    global.settings.safe_margin = 0.05;
+    var _r = pause_touch_button_rect(), _s = ui_safe_rect();
+    selftest_eq("⏸ dentro del margen seguro", _r[0] >= _s[0] && _r[1] >= _s[1] && _r[2] <= _s[2] && _r[3] <= _s[3], true);
+    global.settings.safe_margin = _old;
+}
+function test_pause_open_close_local() {
+    pause_open(["keyboard", 0]);   // sin red: local, congela (aquí solo existe obj_game_manager, que no se desactiva)
+    selftest_eq("pausa local congela", pause_is_frozen(), true);
+    selftest_eq("solo maneja quien pausó", global.pause.menu.owner, ["keyboard", 0]);
+    pause_close();
+    selftest_eq("pausa cerrada", pause_is_open(), false);
 }

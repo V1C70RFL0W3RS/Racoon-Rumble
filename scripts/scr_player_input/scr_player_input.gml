@@ -35,6 +35,7 @@ function get_player_input(player_index) {
 ///       manda al host lo que aprietan sus jugadores, scr_net_sync).
 function input_read_device(_type, _index) {
     var _input = input_empty();
+    if (pause_blocks_input(_type)) return _input;   // pausa abierta (scr_pause): este equipo no aprieta nada
 
     if (_type == "keyboard") {
         // Teclado (sin mouse): A/D mover, W/S arriba/abajo, Espacio saltar, C agarrar/tirar, V disparar,
@@ -158,55 +159,78 @@ function gamepad_any_pressed(_button) {
 
 // =============================================================================
 // MENÚS (antes de unirse no hay jugador: cualquier teclado o mando maneja la pantalla)
+// Todos aceptan _dev = [device_type, device_index] para leer SOLO ese control (la pausa la maneja quien la abrió);
+// sin _dev (undefined) leen todos, como siempre.
 // =============================================================================
 
-/// @desc Arriba (-1) / abajo (1) MANTENIDO, con teclado o cualquier mando (cruceta o stick).
-///       La repetición al mantener la hace quien lo usa (ui_nav_pressed).
-function input_menu_dir_y() {
-    var _d = (keyboard_check(ord("S")) || keyboard_check(vk_down)) - (keyboard_check(ord("W")) || keyboard_check(vk_up));
+/// @desc ¿_dev deja leer el teclado? / ¿deja leer el mando _g?
+function input_menu_dev_keyboard(_dev) { return _dev == undefined || string_starts_with(_dev[0], "keyboard"); }
+function input_menu_dev_pad(_dev, _g)   { return _dev == undefined || (_dev[0] == "gamepad" && _dev[1] == _g); }
+
+/// @desc ¿Algún mando permitido por _dev apretó _button este frame?
+function input_menu_pad_pressed(_dev, _button) {
     for (var g = 0; g < INPUT_GAMEPAD_SLOTS; g++) {
-        if (gamepad_is_connected(g)) _d += gamepad_dir_y(g);
+        if (input_menu_dev_pad(_dev, g) && gamepad_is_connected(g) && gamepad_button_check_pressed(g, _button)) return true;
+    }
+    return false;
+}
+
+/// @desc Arriba (-1) / abajo (1) MANTENIDO, con teclado o mando (cruceta o stick).
+///       La repetición al mantener la hace quien lo usa (nav_repeat).
+function input_menu_dir_y(_dev = undefined) {
+    var _d = 0;
+    if (input_menu_dev_keyboard(_dev)) {
+        _d = (keyboard_check(ord("S")) || keyboard_check(vk_down)) - (keyboard_check(ord("W")) || keyboard_check(vk_up));
+    }
+    for (var g = 0; g < INPUT_GAMEPAD_SLOTS; g++) {
+        if (input_menu_dev_pad(_dev, g) && gamepad_is_connected(g)) _d += gamepad_dir_y(g);
     }
     return sign(_d);
 }
 
-/// @desc Izquierda (-1) / derecha (1) MANTENIDO, con teclado o cualquier mando (cambiar un valor en los menús).
-function input_menu_dir_x() {
-    var _d = (keyboard_check(ord("D")) || keyboard_check(vk_right)) - (keyboard_check(ord("A")) || keyboard_check(vk_left));
+/// @desc Izquierda (-1) / derecha (1) MANTENIDO, con teclado o mando (cambiar un valor en los menús).
+function input_menu_dir_x(_dev = undefined) {
+    var _d = 0;
+    if (input_menu_dev_keyboard(_dev)) {
+        _d = (keyboard_check(ord("D")) || keyboard_check(vk_right)) - (keyboard_check(ord("A")) || keyboard_check(vk_left));
+    }
     for (var g = 0; g < INPUT_GAMEPAD_SLOTS; g++) {
-        if (gamepad_is_connected(g)) _d += gamepad_dir_x(g);
+        if (input_menu_dev_pad(_dev, g) && gamepad_is_connected(g)) _d += gamepad_dir_x(g);
     }
     return sign(_d);
 }
 
-/// @desc Pestaña anterior (-1) / siguiente (1) este frame: Q / E o LB / RB de cualquier mando.
-function input_menu_tab_pressed() {
-    var _d = keyboard_check_pressed(ord("E")) - keyboard_check_pressed(ord("Q"));
-    _d += (gamepad_any_pressed(gp_shoulderr) >= 0) - (gamepad_any_pressed(gp_shoulderl) >= 0);
+/// @desc Pestaña anterior (-1) / siguiente (1) este frame: Q / E o LB / RB.
+function input_menu_tab_pressed(_dev = undefined) {
+    var _d = 0;
+    if (input_menu_dev_keyboard(_dev)) _d = keyboard_check_pressed(ord("E")) - keyboard_check_pressed(ord("Q"));
+    _d += input_menu_pad_pressed(_dev, gp_shoulderr) - input_menu_pad_pressed(_dev, gp_shoulderl);
     return sign(_d);
 }
 
 /// @desc Qué tipo de control se usó este frame en los menús: "keyboard", "gamepad" o "" (para las ayudas).
-function input_menu_device_used() {
-    if (keyboard_check_pressed(vk_anykey)) return "keyboard";
+function input_menu_device_used(_dev = undefined) {
+    if (input_menu_dev_keyboard(_dev) && keyboard_check_pressed(vk_anykey)) return "keyboard";
     for (var g = 0; g < INPUT_GAMEPAD_SLOTS; g++) {
-        if (!gamepad_is_connected(g)) continue;
+        if (!input_menu_dev_pad(_dev, g) || !gamepad_is_connected(g)) continue;
         for (var b = gp_face1; b <= gp_padr; b++) if (gamepad_button_check_pressed(g, b)) return "gamepad";
         if (gamepad_dir_x(g) != 0 || gamepad_dir_y(g) != 0) return "gamepad";
     }
     return "";
 }
 
-/// @desc Confirmar: Enter (sin Alt: Alt+Enter es pantalla completa), Espacio o A de cualquier mando.
-function input_menu_confirm_pressed() {
-    if ((keyboard_check_pressed(vk_enter) && !keyboard_check(vk_alt)) || keyboard_check_pressed(vk_space)) return true;
-    return gamepad_any_pressed(INPUT_PAD_CONFIRM) >= 0;
+/// @desc Confirmar: Enter (sin Alt: Alt+Enter es pantalla completa), Espacio o A.
+function input_menu_confirm_pressed(_dev = undefined) {
+    if (input_menu_dev_keyboard(_dev)
+        && ((keyboard_check_pressed(vk_enter) && !keyboard_check(vk_alt)) || keyboard_check_pressed(vk_space))) return true;
+    return input_menu_pad_pressed(_dev, INPUT_PAD_CONFIRM);
 }
 
-/// @desc Volver: Esc, el botón "atrás" de Android (llega como vk_backspace) o B de cualquier mando.
-function input_menu_back_pressed() {
-    if (keyboard_check_pressed(vk_escape) || keyboard_check_pressed(vk_backspace)) return true;
-    return gamepad_any_pressed(INPUT_PAD_BACK) >= 0;
+/// @desc Volver: Esc, el botón "atrás" de Android (llega como vk_backspace) o B.
+function input_menu_back_pressed(_dev = undefined) {
+    if (input_menu_dev_keyboard(_dev) && (keyboard_check_pressed(vk_escape) || keyboard_check_pressed(vk_backspace))) return true;
+    if (_dev != undefined && _dev[0] == "touch" && keyboard_check_pressed(vk_backspace)) return true;   // atrás de Android
+    return input_menu_pad_pressed(_dev, INPUT_PAD_BACK);
 }
 
 /// @desc Abrir/cerrar el panel de atajos de prueba: F4 o Select de cualquier mando.

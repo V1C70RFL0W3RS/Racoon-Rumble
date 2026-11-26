@@ -1,0 +1,213 @@
+/// @file scr_pause
+/// PAUSA (plan_menus.md §6.6, ADR-008). Un struct global.pause (undefined = cerrada) que maneja obj_game_manager:
+///   { mode: "local" | "host" | "client", owner: [device_type, device_index], frozen, menu, age }
+/// - LOCAL: congela todo (instance_deactivate_all dejando solo a obj_game_manager + audio_pause_all). Las barras
+///   tapan la pantalla, así que no hace falta dibujar el mundo congelado.
+/// - LAN (host o cliente): NO congela a nadie. El menú es solo de esta pantalla y los controles de este equipo no
+///   aprietan nada mientras está abierta (input_read_device). El host puede cerrar la sala para todos.
+/// El menú es el motor de siempre (scr_ui_menu) y solo lo maneja el control que pausó (menu.owner).
+
+/// @desc Estado inicial. Una vez, en el Create de obj_game_manager.
+function pause_init() {
+    global.pause = undefined;
+}
+
+/// @desc ¿En esta room se puede pausar? Casa, entretiempo y mapas. No en el menú ni en el podio (ahí Start es "seguir").
+function pause_room_allowed(_room) {
+    return _room == rm_lobby || _room == rm_intermission || string_starts_with(room_get_name(_room), "rm_map_");
+}
+
+/// @desc Modo de la pausa según la red.
+function pause_mode_for(_is_host, _is_client) {
+    if (_is_host) return "host";
+    if (_is_client) return "client";
+    return "local";
+}
+
+function pause_is_open()   { return global.pause != undefined; }
+function pause_is_frozen() { return global.pause != undefined && global.pause.frozen; }
+
+/// @desc ¿El input de un dispositivo de tipo _type se ignora? (pausa abierta; la red y el relleno no se tocan)
+function pause_blocks_input(_type) {
+    return global.pause != undefined && _type != "net" && _type != "dummy";
+}
+
+// =============================================================================
+// ABRIR Y CERRAR
+// =============================================================================
+
+/// @desc Abre la pausa. _owner = [device_type, device_index] de quien pausó. Llamar desde obj_game_manager (en
+///       local, todo lo demás se desactiva y el manager sigue vivo).
+function pause_open(_owner) {
+    var _mode = pause_mode_for(net_is_host(), net_is_client());
+    var _m = ui_menu_create();
+    _m.owner = _owner;
+    _m.device = (_owner[0] == "gamepad") ? "gamepad" : ((_owner[0] == "touch") ? "touch" : "keyboard");
+    ui_menu_push(_m, pause_screen(_mode));
+    global.pause = { mode: _mode, owner: _owner, frozen: (_mode == "local"), menu: _m, age: 0 };
+    if (global.pause.frozen) {
+        instance_deactivate_all(true);   // true = menos quien llama (obj_game_manager)
+        audio_pause_all();
+    }
+}
+
+/// @desc Cierra la pausa y, si estaba congelado, despierta todo.
+function pause_close() {
+    if (global.pause == undefined) return;
+    if (global.pause.frozen) {
+        instance_activate_all();
+        audio_resume_all();
+    }
+    global.pause = undefined;
+}
+
+/// @desc Step (obj_game_manager): abre la pausa con Esc / Start / atrás (celular) / ⏸ táctil, o la maneja si está
+///       abierta. En una room donde no se puede pausar (p. ej. el host pasó al podio) se cierra sola.
+function pause_step() {
+    if (global.pause != undefined) {
+        if (!pause_room_allowed(room)) { pause_close(); return; }
+        var _p = global.pause;
+        // Start del mismo mando (o ⏸ de nuevo) la cierra. El primer frame no lee nada: la tecla que la abrió no
+        // debe contar también como "volver".
+        if (_p.age++ == 0) return;
+        if ((_p.owner[0] == "gamepad" && input_menu_pad_pressed(_p.owner, INPUT_PAD_START))
+            || (_p.owner[0] == "touch" && ui_button_tapped(pause_touch_button_rect()))) { pause_close(); return; }
+        ui_menu_step(_p.menu);
+        return;
+    }
+    if (!pause_room_allowed(room)) return;
+    var _owner = pause_open_pressed();
+    if (_owner != undefined) pause_open(_owner);
+}
+
+/// @desc ¿Alguien pidió pausa este frame? Devuelve su [device_type, device_index] o undefined.
+function pause_open_pressed() {
+    if (keyboard_check_pressed(vk_escape)) return ["keyboard", 0];
+    if (touch_is_mobile() && keyboard_check_pressed(vk_backspace)) return ["touch", 0];   // atrás de Android
+    var _g = gamepad_any_pressed(INPUT_PAD_START);
+    if (_g >= 0) return ["gamepad", _g];
+    if (touch_enabled() && ui_button_tapped(pause_touch_button_rect())) return ["touch", 0];
+    return undefined;
+}
+
+// =============================================================================
+// PANTALLAS (datos para el motor)
+// =============================================================================
+
+/// @desc La pantalla de pausa según el modo.
+function pause_screen(_mode) {
+    var _items = [
+        ui_button("pause.resume",  function(_m) { pause_close(); }),
+        ui_button("pause.options", function(_m) { ui_menu_push(_m, menu_screen_soon("pause.options")); }),
+    ];
+    if (_mode != "client") {
+        array_push(_items, ui_button("pause.controls", function(_m) { ui_menu_push(_m, menu_screen_soon("pause.controls")); }));
+    }
+    switch (_mode) {
+        case "local":
+            array_push(_items, ui_button("pause.to_menu", function(_m) {
+                ui_menu_push(_m, pause_confirm_screen("pause.confirm_menu", function(_m2) { pause_back_to_menu(); }));
+            }));
+            break;
+        case "host":
+            array_push(_items, ui_button("pause.close_room", function(_m) {
+                ui_menu_push(_m, pause_confirm_screen("pause.confirm_close", function(_m2) { pause_host_close(); }));
+            }));
+            break;
+        default:   // "client"
+            array_push(_items, ui_button("pause.leave_room", function(_m) {
+                ui_menu_push(_m, pause_confirm_screen("pause.confirm_leave", function(_m2) { pause_back_to_menu(); }));
+            }));
+    }
+    return {
+        id: "pause",
+        title: "pause.title",
+        layout: "column",
+        items: _items,
+        on_back: function(_m) { pause_close(); },   // volver en la primera pantalla = seguir jugando
+        draw_extra: function(_m) { pause_draw_info(); },
+    };
+}
+
+/// @desc Confirmación Sí / No. "No" (o volver) regresa a la pausa.
+function pause_confirm_screen(_question, _yes) {
+    return {
+        title: _question,
+        layout: "column",
+        items: [
+            ui_button("pause.yes", _yes),
+            ui_button("pause.no", function(_m) { ui_menu_pop(_m); }),
+        ],
+    };
+}
+
+// =============================================================================
+// VOLVER AL MENÚ
+// =============================================================================
+
+/// @desc Local o cliente: despierta todo, corta el audio, deja la red y vuelve al menú principal sin jugadores.
+///       _status = aviso para el menú (p. ej. "El host cerró la partida").
+function pause_back_to_menu(_status = "") {
+    pause_close();
+    audio_stop_all();
+    net_close();
+    global.net.status = _status;
+    global.match = {};
+    lobby_reset();
+    room_goto(rm_menu);
+}
+
+/// @desc Host: avisa a los clientes y, unos frames después (el aviso tiene que salir antes de cerrar los
+///       sockets), cierra la red y vuelve al menú.
+function pause_host_close() {
+    net_call(pause_remote_host_closed, []);
+    pause_close();
+    call_later(PAUSE_HOST_CLOSE_FRAMES, time_source_units_frames, function() { pause_back_to_menu(); });
+}
+
+/// @desc Corre en el CLIENTE cuando el host cierra la sala (net_call).
+function pause_remote_host_closed() {
+    pause_back_to_menu(text("pause.host_closed"));
+}
+
+// =============================================================================
+// DIBUJO (Draw GUI End de obj_game_manager). PROVISIONAL hasta el arte de M4 (mano con control remoto).
+// =============================================================================
+
+/// @desc Botón ⏸ táctil: arriba al centro, dentro del margen seguro.
+function pause_touch_button_rect() {
+    var _safe = ui_safe_rect();
+    var _s = ui_menu_row_h();
+    var _cx = (_safe[0] + _safe[2]) / 2;
+    return [_cx - _s / 2, _safe[1], _cx + _s / 2, _safe[1] + _s];
+}
+
+/// @desc Dibuja la pausa (barras + menú) o, cerrada y con táctil, el botón ⏸.
+function pause_draw() {
+    if (global.pause == undefined) {
+        if (touch_enabled() && pause_room_allowed(room)) ui_draw_button_box(pause_touch_button_rect(), false, "II", ui_scale());
+        return;
+    }
+    // Carta de ajuste: 7 barras de colores (tapan todo en local; en LAN se ve la partida detrás).
+    static _bars = [c_silver, c_yellow, c_aqua, c_lime, c_fuchsia, c_red, c_blue];
+    var _w = display_get_gui_width(), _h = display_get_gui_height();
+    draw_set_alpha(global.pause.frozen ? 1 : PAUSE_BARS_ALPHA_LAN);
+    for (var i = 0; i < 7; i++) {
+        var _c = _bars[i];
+        draw_rectangle_colour(_w * i / 7, 0, _w * (i + 1) / 7, _h, _c, _c, _c, _c, false);
+    }
+    draw_set_alpha(PAUSE_DIM_ALPHA);
+    draw_rectangle_colour(0, 0, _w, _h, c_black, c_black, c_black, c_black, false);
+    draw_set_alpha(1);
+    ui_menu_draw(global.pause.menu);
+}
+
+/// @desc Debajo del título: "Volvemos enseguida" / "La partida sigue" y quién pausó.
+function pause_draw_info() {
+    var _p = global.pause;
+    if (_p == undefined) return;
+    ui_draw_body(text(_p.frozen ? "pause.sub_local" : "pause.sub_net"), 0.205, c_yellow);
+    var _i = lobby_find_device(_p.owner[0], _p.owner[1]);
+    if (_i < 0 && _p.owner[0] == "keyboard") _i = lobby_find_device("keyboard2", 0);
+    if (_i >= 0) ui_draw_body(text("pause.who", { n: _i + 1 }), 0.245, MENU_COLOR);
+}

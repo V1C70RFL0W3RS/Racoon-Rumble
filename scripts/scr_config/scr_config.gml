@@ -677,3 +677,7 @@ enum DISPLAY_MODE { WINDOW, BORDERLESS, FULLSCREEN }
 #macro UI_BTN_FILL          make_colour_rgb(18, 58, 28)    // botón sin foco (hasta el arte de M4)
 #macro UI_BTN_TEXT          make_colour_rgb(184, 240, 192)
 #macro UI_BTN_TEXT_FOCUS    make_colour_rgb(8, 33, 14)
+// --- Pausa (scr_pause) ---
+#macro PAUSE_HOST_CLOSE_FRAMES 10   // host que cierra la sala: frames entre avisar a los clientes y cerrar la red
+#macro PAUSE_BARS_ALPHA_LAN    0.35 // barras de la carta de ajuste en LAN (la partida se ve detrás)
+#macro PAUSE_DIM_ALPHA         0.45 // oscurecido encima de las barras, para que se lean los botones
