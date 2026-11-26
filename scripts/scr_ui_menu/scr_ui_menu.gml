@@ -1,3 +1,236 @@
-function scr_ui_menu(){
+/// @file scr_ui_menu
+/// MOTOR DE MENÚS (ADR-008). Un menú es una PILA de pantallas; cada pantalla es un struct de datos
+///   { title, items, layout?, on_close?, on_back?, refresh?, custom_step?, custom_draw?, focus }
+/// y cada ítem es un componente de scr_ui_widgets (mismo contrato step/draw). Este motor es lo único que:
+///   - lee el input de los menús (ui_menu_read_nav): teclado, mando, mouse y dedo mueven el MISMO foco;
+///   - decide el layout: columna en PC, grilla de 2 en celular (o con los botones táctiles prendidos, F9);
+///   - recuerda qué control se usó último, para mostrar las ayudas que correspondan.
+/// Lo usan obj_menu_controller (menú principal) y, en M3, la pausa.
 
+/// @desc Un menú vacío (sin pantallas).
+function ui_menu_create() {
+    return {
+        stack: [],
+        device: touch_is_mobile() ? "touch" : "keyboard",   // último control usado (ayudas en pantalla)
+        device_time: 0,
+        rep_y: { dir: 0, timer: 0 },   // repetición al mantener (nav_repeat)
+        rep_x: { dir: 0, timer: 0 },
+        press_item: -1,                // ítem donde se apretó el mouse / dedo (se activa solo si se suelta ahí)
+        ptr_x: -1, ptr_y: -1,          // última posición del puntero (para saber si se movió)
+    };
+}
+
+/// @desc Agrega una pantalla arriba de la pila. Su foco arranca en el primer ítem visible.
+function ui_menu_push(_m, _screen) {
+    if (!variable_struct_exists(_screen, "focus")) _screen.focus = 0;
+    _screen.focus = ui_menu_fix_focus(_screen, _screen.focus);
+    array_push(_m.stack, _screen);
+    _m.press_item = -1;
+}
+
+/// @desc Saca la pantalla de arriba (llama a su on_close). La de abajo conserva su foco.
+function ui_menu_pop(_m) {
+    if (array_length(_m.stack) == 0) return;
+    var _s = array_pop(_m.stack);
+    _m.press_item = -1;
+    if (variable_struct_exists(_s, "on_close")) _s.on_close();
+}
+
+/// @desc Cambia la pantalla de arriba por otra (la vieja se cierra).
+function ui_menu_replace(_m, _screen) {
+    ui_menu_pop(_m);
+    ui_menu_push(_m, _screen);
+}
+
+/// @desc La pantalla de arriba, o undefined.
+function ui_menu_top(_m) {
+    var _n = array_length(_m.stack);
+    return _n > 0 ? _m.stack[_n - 1] : undefined;
+}
+
+// =============================================================================
+// ÍTEMS VISIBLES, FOCO Y LAYOUT
+// =============================================================================
+
+/// @desc Índices de los ítems visibles (los que no tienen visible() o la tienen en true).
+function ui_menu_visible(_s) {
+    var _out = [];
+    for (var i = 0; i < array_length(_s.items); i++) {
+        var _it = _s.items[i];
+        if (!variable_struct_exists(_it, "visible") || _it.visible()) array_push(_out, i);
+    }
+    return _out;
+}
+
+/// @desc El foco nunca queda en un ítem invisible: si lo está, pasa al primer visible.
+function ui_menu_fix_focus(_s, _focus) {
+    var _vis = ui_menu_visible(_s);
+    if (array_length(_vis) == 0) return 0;
+    return array_contains(_vis, _focus) ? _focus : _vis[0];
+}
+
+/// @desc ¿Grilla de celular o columna de PC? La pantalla puede forzarlo con layout: "column" / "grid".
+function ui_menu_is_grid(_s) {
+    var _l = _s[$ "layout"];
+    if (_l != undefined) return _l == "grid";
+    return touch_enabled();
+}
+
+/// @desc Posiciones de N botones dentro de _area [x1, y1, x2, y2]. Sin input ni pantalla (así se prueba).
+///       Columna: uno debajo del otro, a todo el ancho. Grilla: 2 por fila; si sobra uno, va centrado.
+function ui_layout_compute(_n, _grid, _area, _row_h, _gap) {
+    var _out = [];
+    var _w = _area[2] - _area[0];
+    var _cw = _grid ? (_w - _gap) / 2 : _w;
+    for (var i = 0; i < _n; i++) {
+        var _row = _grid ? i div 2 : i;
+        var _col = _grid ? i mod 2 : 0;
+        var _x = _area[0] + _col * (_cw + _gap);
+        if (_grid && i == _n - 1 && (_n mod 2) == 1) _x = _area[0] + (_w - _cw) / 2;   // el impar, centrado
+        var _y = _area[1] + _row * (_row_h + _gap);
+        array_push(_out, [_x, _y, _x + _cw, _y + _row_h]);
+    }
+    return _out;
+}
+
+/// @desc Alto de un botón en la GUI: el texto × UI_ROW_TEXT_MULT y, con dedo, al menos UI_TOUCH_MIN_MM.
+function ui_menu_row_h() {
+    var _h = global.ui_font_h * ui_scale() * UI_ROW_TEXT_MULT;
+    var _dpi = display_get_dpi_y();
+    if (touch_enabled() && _dpi >= UI_DPI_MIN && _dpi <= UI_DPI_MAX) _h = max(_h, UI_TOUCH_MIN_MM * _dpi / 25.4);
+    return round(_h);
+}
+
+/// @desc Rectángulos de los ítems VISIBLES de la pantalla _s (mismo orden que ui_menu_visible).
+function ui_menu_rects(_m, _s) {
+    var _safe = ui_safe_rect();
+    var _grid = ui_menu_is_grid(_s);
+    var _sw = _safe[2] - _safe[0];
+    var _w = _sw * (_grid ? UI_MENU_W_MOBILE : UI_MENU_W_PC);
+    var _x1 = _safe[0] + (_sw - _w) / 2;
+    var _y1 = _safe[1] + (_safe[3] - _safe[1]) * UI_MENU_TOP;
+    var _rh = ui_menu_row_h();
+    return ui_layout_compute(array_length(ui_menu_visible(_s)), _grid, [_x1, _y1, _x1 + _w, _y1], _rh,
+                             round(_rh * UI_ROW_GAP_MULT));
+}
+
+// =============================================================================
+// INPUT
+// =============================================================================
+
+/// @desc Input de menú sin nada apretado (base de ui_menu_read_nav y de las autopruebas).
+function ui_nav_empty() {
+    return { dy: 0, dx: 0, confirm: false, back: false, tab: 0,
+             ptr_x: -1, ptr_y: -1, ptr_pressed: false, ptr_released: false, ptr_held: false, ptr_moved: false };
+}
+
+/// @desc El input de menú de ESTE frame. Único lugar del motor que lee teclado, mando, mouse y dedo.
+///       Mantener una dirección repite (nav_repeat). También anota qué control se usó (ayudas).
+function ui_menu_read_nav(_m) {
+    var _n = ui_nav_empty();
+    var _dy = input_menu_dir_y();
+    var _dx = input_menu_dir_x();
+    _n.dy = nav_repeat(_m.rep_y, _dy) ? _dy : 0;
+    _n.dx = nav_repeat(_m.rep_x, _dx) ? _dx : 0;
+    _n.confirm = input_menu_confirm_pressed();
+    _n.back = input_menu_back_pressed();
+    _n.tab = input_menu_tab_pressed();
+
+    _n.ptr_x = device_mouse_x_to_gui(0);
+    _n.ptr_y = device_mouse_y_to_gui(0);
+    _n.ptr_pressed  = device_mouse_check_button_pressed(0, mb_left);
+    _n.ptr_released = device_mouse_check_button_released(0, mb_left);
+    _n.ptr_held     = device_mouse_check_button(0, mb_left);
+    _n.ptr_moved    = (_n.ptr_x != _m.ptr_x || _n.ptr_y != _m.ptr_y);
+    _m.ptr_x = _n.ptr_x;
+    _m.ptr_y = _n.ptr_y;
+
+    var _used = input_menu_device_used();
+    if (_n.ptr_pressed) _used = touch_enabled() ? "touch" : "keyboard";   // mouse cuenta como teclado/mouse
+    if (_used != "") ui_menu_note_device(_m, _used);
+    return _n;
+}
+
+/// @desc Anota el control usado. Prioridad táctil > teclado/mouse > mando: uno de menos prioridad solo toma las
+///       ayudas si el otro no se usó en UI_DEVICE_DECAY_MS (así no parpadean al rozar el stick).
+function ui_menu_note_device(_m, _dev) {
+    static _pri = { touch: 3, keyboard: 2, gamepad: 1 };
+    if (_dev == _m.device || _pri[$ _dev] >= _pri[$ _m.device] || current_time - _m.device_time > UI_DEVICE_DECAY_MS) {
+        _m.device = _dev;
+    }
+    if (_dev == _m.device) _m.device_time = current_time;
+}
+
+// =============================================================================
+// STEP Y DIBUJO
+// =============================================================================
+
+/// @desc Avanza el menú un frame con el input _nav (por defecto, el de verdad).
+function ui_menu_step(_m, _nav = ui_menu_read_nav(_m)) {
+    var _s = ui_menu_top(_m);
+    if (_s == undefined) return;
+    if (variable_struct_exists(_s, "refresh")) _s.refresh(_s);
+    if (variable_struct_exists(_s, "custom_step") && _s.custom_step(_m, _nav)) return;
+
+    var _vis = ui_menu_visible(_s);
+    var _n = array_length(_vis);
+    if (_n > 0) {
+        _s.focus = ui_menu_fix_focus(_s, _s.focus);
+        var _rects = ui_menu_rects(_m, _s);
+        var _grid = ui_menu_is_grid(_s);
+
+        // Puntero (mouse o dedo): pasar por encima da el foco; se activa al SOLTAR sobre el mismo ítem.
+        var _hit = -1;
+        for (var i = 0; i < _n; i++) {
+            var _r = _rects[i];
+            if (point_in_rectangle(_nav.ptr_x, _nav.ptr_y, _r[0], _r[1], _r[2], _r[3])) { _hit = _vis[i]; break; }
+        }
+        if (_hit >= 0 && (_nav.ptr_moved || _nav.ptr_pressed)) _s.focus = _hit;
+        if (_nav.ptr_pressed) _m.press_item = _hit;
+        var _clicked = _nav.ptr_released && _hit >= 0 && _hit == _m.press_item;
+        if (_nav.ptr_released) _m.press_item = -1;
+
+        // Flechas: arriba/abajo cambian de ítem (la columna da la vuelta; la grilla no y baja de a 2).
+        var _pos = array_get_index(_vis, _s.focus);
+        var _item = _s.items[_s.focus];
+        var _dx_moves = _grid && _item.kind == "button";
+        if (_nav.dy != 0) {
+            _pos = _grid ? clamp(_pos + _nav.dy * 2, 0, _n - 1) : (_pos + _nav.dy + _n) mod _n;
+        } else if (_dx_moves && _nav.dx != 0) {
+            _pos = clamp(_pos + _nav.dx, 0, _n - 1);
+        }
+        if (_vis[_pos] != _s.focus) {
+            _s.focus = _vis[_pos];
+        } else {
+            // El ítem con foco recibe el resto: confirmar, izquierda/derecha, arrastre.
+            var _in = _nav;
+            if (_clicked) { _in = ui_nav_empty(); _in.confirm = true; }
+            else if (_dx_moves) { _in = variable_clone(_nav); _in.dx = 0; }
+            var _ri = array_get_index(_vis, _s.focus);
+            _item.step(_item, _in, _rects[_ri]);
+            if (ui_menu_top(_m) != _s) return;   // la acción cambió de pantalla
+        }
+    }
+
+    if (_nav.back) {
+        if (variable_struct_exists(_s, "on_back")) _s.on_back(_m);
+        else if (array_length(_m.stack) > 1) ui_menu_pop(_m);
+    }
+}
+
+/// @desc Dibuja la pantalla de arriba (Draw GUI): título, ítems y ayudas del control en uso.
+function ui_menu_draw(_m) {
+    var _s = ui_menu_top(_m);
+    if (_s == undefined) return;
+    if (variable_struct_exists(_s, "custom_draw")) { _s.custom_draw(_m); return; }
+
+    ui_draw_title(text(_s.title), 0.15);
+    var _vis = ui_menu_visible(_s);
+    var _rects = ui_menu_rects(_m, _s);
+    var _sc = ui_scale();
+    for (var i = 0; i < array_length(_vis); i++) {
+        var _it = _s.items[_vis[i]];
+        _it.draw(_it, _rects[i], _vis[i] == _s.focus, _sc);
+    }
+    ui_draw_body(text("hint." + _m.device), 0.92, c_gray);
 }

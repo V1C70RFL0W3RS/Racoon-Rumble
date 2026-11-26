@@ -67,6 +67,20 @@ function selftest_list() {
         test_ui_scale_phone,
         test_ui_scale_bad_dpi,
         test_ui_safe_rect,
+        // Motor de menús y componentes (scr_ui_menu, scr_ui_widgets)
+        test_layout_column,
+        test_layout_grid,
+        test_layout_grid_hidden,
+        test_menu_focus_wrap,
+        test_menu_focus_skips_hidden,
+        test_menu_confirm_runs_act,
+        test_menu_back_pops,
+        test_menu_focus_remembered,
+        test_menu_pointer_release_elsewhere,
+        test_menu_pointer_click,
+        test_widget_slider_clamp,
+        test_widget_choice_wraps,
+        test_widget_toggle,
     ];
 }
 
@@ -158,4 +172,121 @@ function test_ui_safe_rect() {
     var _m = round(0.1 * min(_w, _h));
     selftest_eq("margen seguro", ui_safe_rect(), [_m, _m, _w - _m, _h - _m]);
     global.settings.safe_margin = _old;
+}
+
+// =============================================================================
+// MOTOR DE MENÚS Y COMPONENTES (scr_ui_menu, scr_ui_widgets)
+// =============================================================================
+
+/// @desc Input de menú "nada apretado" con algunos campos cambiados (las pruebas no leen el teclado).
+function selftest_nav(_set = {}) {
+    var _n = ui_nav_empty();
+    var _k = variable_struct_get_names(_set);
+    for (var i = 0; i < array_length(_k); i++) _n[$ _k[i]] = _set[$ _k[i]];
+    return _n;
+}
+function selftest_btn(_counter = undefined) {
+    return ui_button("x", method({ c: _counter }, function() { if (c != undefined) c.n++; }));
+}
+
+function test_layout_column() {
+    var _r = ui_layout_compute(3, false, [0, 0, 100, 300], 20, 4);
+    selftest_eq("columna: 3 filas", array_length(_r), 3);
+    selftest_eq("columna: mismo x, y creciente", _r[0][0] == _r[2][0] && _r[1][1] > _r[0][1] && _r[2][1] > _r[1][1], true);
+}
+function test_layout_grid() {
+    var _r = ui_layout_compute(4, true, [0, 0, 200, 200], 30, 4);
+    selftest_eq("grilla: 2 por fila", _r[0][1] == _r[1][1] && _r[2][1] > _r[0][1] && _r[1][0] > _r[0][0], true);
+    var _r3 = ui_layout_compute(3, true, [0, 0, 200, 200], 30, 4);
+    selftest_eq("grilla: el impar va centrado", (_r3[2][0] + _r3[2][2]) / 2, 100);
+}
+function test_layout_grid_hidden() {
+    var _m = ui_menu_create();
+    var _hidden = selftest_btn();
+    _hidden.visible = function() { return false; };
+    ui_menu_push(_m, { title: "t", items: [selftest_btn(), _hidden, selftest_btn(), selftest_btn()] });
+    selftest_eq("layout solo con visibles", array_length(ui_menu_rects(_m, ui_menu_top(_m))), 3);
+}
+function test_menu_focus_wrap() {
+    var _m = ui_menu_create();
+    ui_menu_push(_m, { title: "t", items: [selftest_btn(), selftest_btn(), selftest_btn()], layout: "column" });
+    ui_menu_top(_m).focus = 2;
+    ui_menu_step(_m, selftest_nav({ dy: 1 }));
+    selftest_eq("foco da la vuelta", ui_menu_top(_m).focus, 0);
+}
+function test_menu_focus_skips_hidden() {
+    var _m = ui_menu_create();
+    var _hidden = selftest_btn();
+    _hidden.visible = function() { return false; };
+    ui_menu_push(_m, { title: "t", items: [selftest_btn(), _hidden, selftest_btn()], layout: "column" });
+    ui_menu_step(_m, selftest_nav({ dy: 1 }));
+    selftest_eq("foco salta invisibles", ui_menu_top(_m).focus, 2);
+}
+function test_menu_confirm_runs_act() {
+    var _c = { n: 0 };
+    var _m = ui_menu_create();
+    ui_menu_push(_m, { title: "t", items: [selftest_btn(_c)] });
+    ui_menu_step(_m, selftest_nav({ confirm: true }));
+    selftest_eq("confirmar corre la acción", _c.n, 1);
+}
+function test_menu_back_pops() {
+    var _c = { closed: false };
+    var _m = ui_menu_create();
+    ui_menu_push(_m, { title: "a", items: [selftest_btn()] });
+    ui_menu_push(_m, { title: "b", items: [selftest_btn()], on_close: method(_c, function() { closed = true; }) });
+    ui_menu_step(_m, selftest_nav({ back: true }));
+    selftest_eq("volver saca una pantalla", array_length(_m.stack), 1);
+    selftest_eq("volver llama on_close", _c.closed, true);
+}
+function test_menu_focus_remembered() {
+    var _m = ui_menu_create();
+    ui_menu_push(_m, { title: "a", items: [selftest_btn(), selftest_btn(), selftest_btn()] });
+    ui_menu_top(_m).focus = 2;
+    ui_menu_push(_m, { title: "b", items: [selftest_btn()] });
+    ui_menu_pop(_m);
+    selftest_eq("foco recordado", ui_menu_top(_m).focus, 2);
+}
+function test_menu_pointer_release_elsewhere() {
+    var _c = { n: 0 };
+    var _m = ui_menu_create();
+    ui_menu_push(_m, { title: "t", items: [selftest_btn(_c), selftest_btn(_c)] });
+    var _r = ui_menu_rects(_m, ui_menu_top(_m));
+    var _ax = (_r[0][0] + _r[0][2]) / 2, _ay = (_r[0][1] + _r[0][3]) / 2;
+    var _bx = (_r[1][0] + _r[1][2]) / 2, _by = (_r[1][1] + _r[1][3]) / 2;
+    ui_menu_step(_m, selftest_nav({ ptr_x: _ax, ptr_y: _ay, ptr_pressed: true, ptr_held: true }));
+    ui_menu_step(_m, selftest_nav({ ptr_x: _bx, ptr_y: _by, ptr_released: true, ptr_moved: true }));
+    selftest_eq("soltar en otro botón no activa", _c.n, 0);
+}
+function test_menu_pointer_click() {
+    var _c = { n: 0 };
+    var _m = ui_menu_create();
+    ui_menu_push(_m, { title: "t", items: [selftest_btn(_c)] });
+    var _r = ui_menu_rects(_m, ui_menu_top(_m));
+    var _x = (_r[0][0] + _r[0][2]) / 2, _y = (_r[0][1] + _r[0][3]) / 2;
+    ui_menu_step(_m, selftest_nav({ ptr_x: _x, ptr_y: _y, ptr_pressed: true, ptr_held: true }));
+    ui_menu_step(_m, selftest_nav({ ptr_x: _x, ptr_y: _y, ptr_released: true }));
+    selftest_eq("clic en el mismo botón activa", _c.n, 1);
+}
+function test_widget_slider_clamp() {
+    var _old = global.settings.music_volume;
+    global.settings.music_volume = 0.95;
+    var _w = ui_slider("x", "music_volume", 0, 1, 0.1);
+    _w.step(_w, selftest_nav({ dx: 1 }), [0, 0, 100, 20]);
+    selftest_eq("deslizador con tope", global.settings.music_volume, 1);
+    global.settings.music_volume = _old;
+}
+function test_widget_choice_wraps() {
+    var _old = global.settings.ui_size;
+    global.settings.ui_size = 2;
+    var _w = ui_choice("x", "ui_size", [1, 1.5, 2], ["100 %", "150 %", "200 %"]);
+    _w.step(_w, selftest_nav({ dx: 1 }), [0, 0, 100, 20]);
+    selftest_eq("selector da la vuelta", global.settings.ui_size, 1);
+    global.settings.ui_size = _old;
+}
+function test_widget_toggle() {
+    var _old = global.settings.show_ammo_pips;
+    var _w = ui_toggle("x", "show_ammo_pips");
+    _w.step(_w, selftest_nav({ confirm: true }), [0, 0, 100, 20]);
+    selftest_eq("interruptor invierte", global.settings.show_ammo_pips, !_old);
+    global.settings.show_ammo_pips = _old;
 }

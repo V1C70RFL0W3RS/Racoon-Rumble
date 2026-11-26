@@ -666,3 +666,14 @@ enum DISPLAY_MODE { WINDOW, BORDERLESS, FULLSCREEN }
 #macro UI_BODY_TARGET_MM    4.6    // celular: alto del texto de cuerpo en la pantalla, en mm (Xbox Accessibility Guidelines 101)
 #macro UI_DPI_MIN           80     // DPI fuera de este rango = dato raro del sistema: se usa el respaldo por alto
 #macro UI_DPI_MAX           800
+// --- Motor de menús (scr_ui_menu) ---
+#macro UI_MENU_TOP          0.30   // donde empiezan los botones (fracción del alto del rectángulo seguro)
+#macro UI_MENU_W_PC         0.40   // ancho de la columna de botones en PC (fracción del ancho seguro)
+#macro UI_MENU_W_MOBILE     0.80   // ancho de la grilla en celular
+#macro UI_ROW_TEXT_MULT     1.8    // alto de un botón = alto del texto × esto...
+#macro UI_TOUCH_MIN_MM      10     // ...y con dedo, nunca menos de tantos mm
+#macro UI_ROW_GAP_MULT      0.25   // separación entre botones (fracción del alto del botón)
+#macro UI_DEVICE_DECAY_MS   5000   // un dispositivo de menos prioridad toma las ayudas tras tanto tiempo sin uso del otro
+#macro UI_BTN_FILL          make_colour_rgb(18, 58, 28)    // botón sin foco (hasta el arte de M4)
+#macro UI_BTN_TEXT          make_colour_rgb(184, 240, 192)
+#macro UI_BTN_TEXT_FOCUS    make_colour_rgb(8, 33, 14)

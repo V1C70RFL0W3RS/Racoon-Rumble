@@ -170,6 +170,33 @@ function input_menu_dir_y() {
     return sign(_d);
 }
 
+/// @desc Izquierda (-1) / derecha (1) MANTENIDO, con teclado o cualquier mando (cambiar un valor en los menús).
+function input_menu_dir_x() {
+    var _d = (keyboard_check(ord("D")) || keyboard_check(vk_right)) - (keyboard_check(ord("A")) || keyboard_check(vk_left));
+    for (var g = 0; g < INPUT_GAMEPAD_SLOTS; g++) {
+        if (gamepad_is_connected(g)) _d += gamepad_dir_x(g);
+    }
+    return sign(_d);
+}
+
+/// @desc Pestaña anterior (-1) / siguiente (1) este frame: Q / E o LB / RB de cualquier mando.
+function input_menu_tab_pressed() {
+    var _d = keyboard_check_pressed(ord("E")) - keyboard_check_pressed(ord("Q"));
+    _d += (gamepad_any_pressed(gp_shoulderr) >= 0) - (gamepad_any_pressed(gp_shoulderl) >= 0);
+    return sign(_d);
+}
+
+/// @desc Qué tipo de control se usó este frame en los menús: "keyboard", "gamepad" o "" (para las ayudas).
+function input_menu_device_used() {
+    if (keyboard_check_pressed(vk_anykey)) return "keyboard";
+    for (var g = 0; g < INPUT_GAMEPAD_SLOTS; g++) {
+        if (!gamepad_is_connected(g)) continue;
+        for (var b = gp_face1; b <= gp_padr; b++) if (gamepad_button_check_pressed(g, b)) return "gamepad";
+        if (gamepad_dir_x(g) != 0 || gamepad_dir_y(g) != 0) return "gamepad";
+    }
+    return "";
+}
+
 /// @desc Confirmar: Enter (sin Alt: Alt+Enter es pantalla completa), Espacio o A de cualquier mando.
 function input_menu_confirm_pressed() {
     if ((keyboard_check_pressed(vk_enter) && !keyboard_check(vk_alt)) || keyboard_check_pressed(vk_space)) return true;

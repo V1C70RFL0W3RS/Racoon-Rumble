@@ -11,7 +11,9 @@
   },
   "common": {
     "back": "Volver",
-    "back_button": "[ VOLVER ]"
+    "back_button": "[ VOLVER ]",
+    "on": "Sí",
+    "off": "No"
   },
   "hint": {
     "keyboard": "[W/S] mover   [ENTER] elegir   [ESC] volver",
