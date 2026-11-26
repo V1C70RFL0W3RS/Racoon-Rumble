@@ -741,3 +741,6 @@ enum UI_ICON { PLAY, HOST, JOIN, OPTIONS, CREDITS, QUIT, BACK }   // cuadros de 
 #macro UI_LOBBY_PLAY_H         1.6    // ...y alto (× el alto de fila)
 #macro UI_LOBBY_BTN_W          0.22   // las otras placas de abajo a la izquierda
 #macro UI_LOBBY_ICON           1.3    // diámetro de los botones redondos (× el alto de fila)
+// --- Opciones (M5) ---
+#macro UI_HOLD_FRAMES          60     // "Restaurar valores": mantener 1 s
+#macro FX_FLASH_REDUCED        0.2    // con "Reducir destellos", los destellos de pantalla completa a esta opacidad

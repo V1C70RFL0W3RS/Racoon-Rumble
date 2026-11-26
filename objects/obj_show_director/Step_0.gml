@@ -12,7 +12,7 @@ if (net_is_client()) {
     }
     if (!music_fading && runner.i >= runner.skip_to) {
         music_fading = true;
-        audio_sound_gain(music, 0, SHOW_MUSIC_FADE_MS);
+        audio_music_fade(SHOW_MUSIC_FADE_MS);
     }
     exit;
 }
@@ -50,7 +50,7 @@ if (_was_ff && !runner.ff) {   // terminó el avance rápido: música normal y l
 // En el cierre (estática y la tele que se apaga, con o sin SKIP) la música se desvanece.
 if (!music_fading && runner.i >= runner.skip_to) {
     music_fading = true;
-    audio_sound_gain(music, 0, SHOW_MUSIC_FADE_MS);
+    audio_music_fade(SHOW_MUSIC_FADE_MS);
 }
 
 net_show_beat(net_tag, runner);   // LAN: los clientes siguen este beat

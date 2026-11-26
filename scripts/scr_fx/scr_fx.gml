@@ -312,3 +312,8 @@ function fx_debris_draw() {
     }
     draw_set_alpha(1);
 }
+
+/// @desc Opacidad de un destello de pantalla completa según Opciones › Accesibilidad › Reducir destellos.
+function fx_flash_alpha(_a) {
+    return global.settings.reduce_flashes ? _a * FX_FLASH_REDUCED : _a;
+}

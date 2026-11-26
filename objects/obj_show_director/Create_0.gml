@@ -18,5 +18,5 @@ hand_pos   = array_create(MAX_PLAYERS, 0);       // 0 = manito escondida, 1 = af
 hand_shake = array_create(MAX_PLAYERS, 0);       // frames que le quedan agitando el cartel (impaciencia)
 
 // Cortina musical del noticiero, en loop, de fondo durante todo el show. Se desvanece en el cierre.
-music = audio_play_sound(snd_tv_music, SFX_PRIORITY_NORMAL, true, global.settings.music_volume * SHOW_MUSIC_GAIN);
+music = audio_music_play(snd_tv_music, SHOW_MUSIC_GAIN);   // scr_audio: el volumen de Opciones la cambia en vivo
 music_fading = false;

@@ -24,22 +24,31 @@ function ui_button(_label, _act, _opts = {}) {
     return _w;
 }
 
-/// @desc Interruptor Sí / No de un ajuste.
-function ui_toggle(_label, _key) {
+/// @desc Avisa que un componente cambió su ajuste (para aplicarlo en vivo: volumen, ventana...).
+function ui_widget_changed(_it) {
+    if (variable_struct_exists(_it, "on_change") && _it.on_change != undefined) _it.on_change();
+}
+
+/// @desc Interruptor Sí / No de un ajuste. _on_change = función a llamar al cambiar (opcional).
+function ui_toggle(_label, _key, _on_change = undefined) {
     var _w = ui_widget("toggle", _label,
         function(_it, _nav, _rect) {
-            if (_nav.confirm || _nav.dx != 0) global.settings[$ _it.key] = !global.settings[$ _it.key];
+            if (!(_nav.confirm || _nav.dx != 0)) return;
+            global.settings[$ _it.key] = !global.settings[$ _it.key];
+            ui_widget_changed(_it);
         },
         function(_it, _rect, _focused, _sc, _st = "", _pr = false) {
             var _v = text(global.settings[$ _it.key] ? "common.on" : "common.off");
             ui_draw_button_box(_rect, _focused, text(_it.label) + ":  < " + _v + " >", _sc, _st, _pr, _it);
         });
     _w.key = _key;
+    _w.on_change = _on_change;
     return _w;
 }
 
-/// @desc Selector: izquierda/derecha (o confirmar) recorren _values, con vuelta. _names = lo que se muestra.
-function ui_choice(_label, _key, _values, _names) {
+/// @desc Selector: izquierda/derecha (o confirmar) recorren _values, con vuelta. _names = lo que se muestra (claves de
+///       texto o texto). _on_change = función a llamar al cambiar (opcional).
+function ui_choice(_label, _key, _values, _names, _on_change = undefined) {
     var _w = ui_widget("choice", _label,
         function(_it, _nav, _rect) {
             var _d = (_nav.dx != 0) ? _nav.dx : (_nav.confirm ? 1 : 0);
@@ -47,19 +56,22 @@ function ui_choice(_label, _key, _values, _names) {
             var _n = array_length(_it.values);
             var _i = max(0, array_get_index(_it.values, global.settings[$ _it.key]));
             global.settings[$ _it.key] = _it.values[(_i + _d + _n) mod _n];
+            ui_widget_changed(_it);
         },
         function(_it, _rect, _focused, _sc, _st = "", _pr = false) {
             var _i = max(0, array_get_index(_it.values, global.settings[$ _it.key]));
-            ui_draw_button_box(_rect, _focused, text(_it.label) + ":  < " + _it.names[_i] + " >", _sc, _st, _pr, _it);
+            ui_draw_button_box(_rect, _focused, text(_it.label) + ":  < " + text(_it.names[_i]) + " >", _sc, _st, _pr, _it);
         });
     _w.key = _key;
     _w.values = _values;
     _w.names = _names;
+    _w.on_change = _on_change;
     return _w;
 }
 
-/// @desc Deslizador de _min a _max, de a _step. Izquierda/derecha suman; con mouse o dedo se arrastra.
-function ui_slider(_label, _key, _min, _max, _step) {
+/// @desc Deslizador de _min a _max, de a _step. Izquierda/derecha suman; con mouse o dedo se arrastra. Muestra el valor
+///       en % (0.8 → "80 %", 0.04 → "4 %"). _on_change = función a llamar al cambiar (opcional).
+function ui_slider(_label, _key, _min, _max, _step, _on_change = undefined) {
     var _w = ui_widget("slider", _label,
         function(_it, _nav, _rect) {
             var _v = global.settings[$ _it.key];
@@ -69,18 +81,86 @@ function ui_slider(_label, _key, _min, _max, _step) {
                 _v += _nav.dx * _it.vstep;
             } else return;
             // Redondeo al paso: sin errores de coma flotante que se acumulen (0.1 + 0.2...).
-            global.settings[$ _it.key] = clamp(round(_v / _it.vstep) * _it.vstep, _it.vmin, _it.vmax);
+            var _new = clamp(round(_v / _it.vstep) * _it.vstep, _it.vmin, _it.vmax);
+            if (_new == global.settings[$ _it.key]) return;
+            global.settings[$ _it.key] = _new;
+            ui_widget_changed(_it);
         },
         function(_it, _rect, _focused, _sc, _st = "", _pr = false) {
-            var _v = global.settings[$ _it.key];
-            var _pct = string(round((_v - _it.vmin) / (_it.vmax - _it.vmin) * 100)) + " %";
+            var _pct = string(round(global.settings[$ _it.key] * 100)) + " %";
             ui_draw_button_box(_rect, _focused, text(_it.label) + ":  < " + _pct + " >", _sc, _st, _pr, _it);
+            if (_st == "plate" || _st == "plate_lobby") {   // barra de nivel: se ve el valor y que se puede tocar/arrastrar
+                var _k = (global.settings[$ _it.key] - _it.vmin) / (_it.vmax - _it.vmin);
+                var _h = max(3, round((_rect[3] - _rect[1]) * 0.12));
+                var _b = max(2, round((_rect[3] - _rect[1]) * UI_PLATE_BORDER));
+                draw_rectangle_colour(_rect[0] + _b, _rect[3] - _b - _h, _rect[0] + _b + (_rect[2] - _rect[0] - 2 * _b) * _k, _rect[3] - _b,
+                                      TV_COL_TICKER, TV_COL_TICKER, TV_COL_TICKER, TV_COL_TICKER, false);
+            }
         });
     _w.key = _key;
     _w.vmin = _min;
     _w.vmax = _max;
     _w.vstep = _step;
+    _w.on_change = _on_change;
     return _w;
+}
+
+/// @desc Pestañas: izquierda/derecha (o Q/E, LB/RB desde cualquier fila: on_tab de la pantalla) cambian de pestaña,
+///       con vuelta. _names = claves de texto; _get() = pestaña actual; _set(t) = cambiarla.
+function ui_tabs(_names, _get, _set) {
+    var _w = ui_widget("tabs", "", function(_it, _nav, _rect) {
+            var _d = (_nav.dx != 0) ? _nav.dx : _nav.tab;
+            if (_d == 0) return;
+            var _n = array_length(_it.names);
+            _it.set_tab((_it.get_tab() + _d + _n) mod _n);
+        },
+        function(_it, _rect, _focused, _sc, _st = "", _pr = false) { ui_draw_tabs(_it, _rect, _focused, _sc, _st); });
+    _w.names = _names;
+    _w.get_tab = _get;
+    _w.set_tab = _set;
+    return _w;
+}
+
+/// @desc Botón que hay que MANTENER (confirmar, o el dedo / mouse encima) UI_HOLD_FRAMES para que actúe (p. ej.
+///       "Restaurar valores": que no se borre sin querer). Corre _act(menu) una sola vez por cada apretada.
+function ui_hold_button(_label, _act) {
+    var _w = ui_widget("hold", _label, function(_it, _nav, _rect) {
+            var _held = _nav.confirm_held
+                     || (_nav.ptr_held && point_in_rectangle(_nav.ptr_x, _nav.ptr_y, _rect[0], _rect[1], _rect[2], _rect[3]));
+            if (!_held) { _it.hold = 0; _it.fired = false; return; }
+            _it.hold++;
+            if (_it.hold >= UI_HOLD_FRAMES && !_it.fired) { _it.fired = true; _it.act(_nav.menu); ui_sfx("confirm"); }
+        },
+        function(_it, _rect, _focused, _sc, _st = "", _pr = false) {
+            ui_draw_button_box(_rect, _focused, text(_it.label), _sc, _st, _pr, _it);
+            var _k = min(1, _it.hold / UI_HOLD_FRAMES);   // barra de progreso abajo de la placa
+            if (_k > 0) {
+                var _h = max(2, round((_rect[3] - _rect[1]) * 0.12));
+                draw_rectangle_colour(_rect[0], _rect[3] - _h, _rect[0] + (_rect[2] - _rect[0]) * _k, _rect[3],
+                                      TV_COL_BRAND, TV_COL_BRAND, TV_COL_BRAND, TV_COL_BRAND, false);
+            }
+        });
+    _w.act = _act;
+    _w.hold = 0;
+    _w.fired = false;
+    return _w;
+}
+
+/// @desc Dibuja las pestañas: en placas, una placa por pestaña (la actual amarilla); en el menú de la tele, una fila
+///       "< PESTAÑA >" con la posición.
+function ui_draw_tabs(_it, _rect, _focused, _sc, _st) {
+    var _n = array_length(_it.names), _cur = _it.get_tab();
+    if (_st == "osd" || _st == "") {
+        ui_draw_button_box(_rect, _focused, "<  " + tv_upper(text(_it.names[_cur])) + "  >   (" + string(_cur + 1) + "/" + string(_n) + ")", _sc, _st);
+        return;
+    }
+    var _g = round((_rect[3] - _rect[1]) * 0.15);
+    var _w = ((_rect[2] - _rect[0]) - _g * (_n - 1)) / _n;
+    for (var i = 0; i < _n; i++) {
+        var _x = _rect[0] + i * (_w + _g);
+        ui_draw_plate([_x, _rect[1], _x + _w, _rect[3]], _focused && i == _cur, text(_it.names[i]), _sc, false,
+                      { primary: i == _cur });
+    }
 }
 
 /// @desc Un botón, estilo "placa de noticiero" (elegido por el usuario: mezcla de texto limpio y placas del canal):

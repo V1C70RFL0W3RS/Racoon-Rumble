@@ -213,7 +213,7 @@ function ui_menu_rows_h(_n) {
 
 /// @desc Input de menú sin nada apretado (base de ui_menu_read_nav y de las autopruebas).
 function ui_nav_empty() {
-    return { menu: undefined, dy: 0, dx: 0, confirm: false, back: false, tab: 0,
+    return { menu: undefined, dy: 0, dx: 0, confirm: false, confirm_held: false, back: false, tab: 0,
              ptr_x: -1, ptr_y: -1, ptr_pressed: false, ptr_released: false, ptr_held: false, ptr_moved: false };
 }
 
@@ -227,6 +227,7 @@ function ui_menu_read_nav(_m) {
     _n.dy = nav_repeat(_m.rep_y, _dy) ? _dy : 0;
     _n.dx = nav_repeat(_m.rep_x, _dx) ? _dx : 0;
     _n.confirm = input_menu_confirm_pressed(_o);
+    _n.confirm_held = input_menu_confirm_held(_o);
     _n.back = input_menu_back_pressed(_o);
     _n.tab = input_menu_tab_pressed(_o);
     if (_o != undefined && _o[0] == "gamepad") return _n;   // con dueño de mando, el mouse/dedo no cuenta
@@ -275,6 +276,11 @@ function ui_menu_step(_m, _nav = ui_menu_read_nav(_m)) {
     }
     if (variable_struct_exists(_s, "refresh")) _s.refresh(_s);
     if (variable_struct_exists(_s, "custom_step") && _s.custom_step(_m, _nav)) return;
+    if (_nav.tab != 0 && variable_struct_exists(_s, "on_tab")) {   // Q/E o LB/RB: pestañas desde cualquier fila
+        _s.on_tab(_m, _nav.tab);
+        ui_menu_feedback(_s, "move");
+        _nav.tab = 0;
+    }
 
     var _vis = ui_menu_visible(_s);
     var _n = array_length(_vis);

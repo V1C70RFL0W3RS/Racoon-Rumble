@@ -151,7 +151,7 @@ function gaceta_draw(_spr, _t) {
 /// @desc Destello blanco de la cámara (interfaz). _k = 1 recién disparado, 0 apagado.
 function gaceta_draw_flash(_k) {
     if (_k <= 0) return;
-    draw_set_alpha(_k);
+    draw_set_alpha(fx_flash_alpha(_k));   // accesibilidad: "Reducir destellos"
     draw_rectangle_colour(0, 0, display_get_gui_width(), display_get_gui_height(), c_white, c_white, c_white, c_white, false);
     draw_set_alpha(1);
 }

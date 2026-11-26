@@ -57,3 +57,29 @@ function audio_play_sfx(_snd, _pitch_var = 0.05, _priority = SFX_PRIORITY_NORMAL
     global.sfx_voices[$ _key] = _voices;
     return _inst;
 }
+
+// =============================================================================
+// MÚSICA: un solo lugar, así el volumen de Opciones cambia en vivo lo que está sonando.
+// =============================================================================
+
+/// @desc Toca música en loop con volumen = Música de Opciones × _gain. Devuelve la instancia.
+function audio_music_play(_snd, _gain = 1) {
+    var _inst = audio_play_sound(_snd, SFX_PRIORITY_NORMAL, true, global.settings.music_volume * _gain);
+    global.music_now = { inst: _inst, gain: _gain, fading: false };
+    return _inst;
+}
+
+/// @desc Desvanece la música que suena (ya no la toca el volumen de Opciones).
+function audio_music_fade(_ms) {
+    var _m = global[$ "music_now"];
+    if (_m == undefined) return;
+    _m.fading = true;
+    audio_sound_gain(_m.inst, 0, _ms);
+}
+
+/// @desc Aplica el volumen de Música de Opciones a lo que está sonando.
+function audio_music_refresh() {
+    var _m = global[$ "music_now"];
+    if (_m == undefined || _m.fading || !audio_is_playing(_m.inst)) return;
+    audio_sound_gain(_m.inst, global.settings.music_volume * _m.gain, 0);
+}

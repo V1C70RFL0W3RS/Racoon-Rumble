@@ -22,7 +22,7 @@ function menu_screen_main() {
                 else ui_sfx("error");                        // el motivo queda en pantalla
             }, { icon: UI_ICON.HOST, short: "menu.host_short" }),
             ui_button("menu.join",    function(_m) { net_client_browse(); ui_menu_push(_m, menu_screen_browse()); }, { icon: UI_ICON.JOIN, short: "menu.join_short" }),
-            ui_button("menu.options", function(_m) { ui_menu_push(_m, menu_screen_soon("menu.options")); }, { icon: UI_ICON.OPTIONS, half: true, corner: true }),
+            ui_button("menu.options", function(_m) { ui_menu_push(_m, menu_screen_options()); }, { icon: UI_ICON.OPTIONS, half: true, corner: true }),
             ui_button("menu.credits", function(_m) { ui_menu_push(_m, menu_screen_credits()); }, { icon: UI_ICON.CREDITS, half: true, corner: true }),
             _quit,
         ],
@@ -119,4 +119,73 @@ function menu_screen_client() {
             ui_button_draw(ui_corner_button_rect(true), text("common.back_button"));
         },
     };
+}
+
+// =============================================================================
+// OPCIONES (M5): pestañas Audio / Pantalla / Accesibilidad / Idioma. Los cambios se aplican al instante y se guardan
+// al salir (on_close). Se abre desde el menú principal (placas) y desde la pausa (menú de la tele).
+// =============================================================================
+
+/// @desc Claves de ajuste de cada pestaña (para "Restaurar valores" de esa pestaña).
+function options_tab_keys(_tab) {
+    static _keys = [["master_volume", "music_volume", "sfx_volume"], ["display_mode", "ui_size", "safe_margin"],
+                    ["reduce_flashes", "show_ammo_pips"], ["language"]];
+    return _keys[_tab];
+}
+
+/// @desc Vuelve a los valores por defecto los ajustes de una pestaña y los aplica.
+function options_restore_tab(_tab) {
+    var _d = settings_defaults();
+    var _k = options_tab_keys(_tab);
+    for (var i = 0; i < array_length(_k); i++) global.settings[$ _k[i]] = _d[$ _k[i]];
+    settings_apply();
+    audio_music_refresh();
+}
+
+/// @desc Las filas de una pestaña.
+function options_tab_items(_tab) {
+    switch (_tab) {
+        case 0: return [
+            ui_slider("options.master", "master_volume", 0, 1, 0.1, function() { audio_master_gain(global.settings.master_volume); }),
+            ui_slider("options.music",  "music_volume",  0, 1, 0.1, audio_music_refresh),
+            ui_slider("options.sfx",    "sfx_volume",    0, 1, 0.1),
+        ];
+        case 1:
+            var _mode = ui_choice("options.mode", "display_mode", [DISPLAY_MODE.WINDOW, DISPLAY_MODE.BORDERLESS, DISPLAY_MODE.FULLSCREEN],
+                                  ["options.mode_window", "options.mode_borderless", "options.mode_full"], window_apply);
+            _mode.visible = window_is_desktop;   // en el celular el juego siempre ocupa la pantalla
+            return [
+                _mode,
+                ui_choice("options.ui_size", "ui_size", [1, 1.5, 2], ["100 %", "150 %", "200 %"]),
+                ui_slider("options.margin", "safe_margin", 0, 0.08, 0.01),
+            ];
+        case 2: return [
+            ui_toggle("options.flashes", "reduce_flashes"),
+            ui_toggle("options.ammo", "show_ammo_pips"),
+        ];
+        default: return [
+            ui_choice("options.language", "language", ["es"], ["options.lang_es"], text_init),
+        ];
+    }
+}
+
+/// @desc La pantalla de Opciones. tab = pestaña actual; las filas se rearman al cambiar de pestaña.
+function menu_screen_options() {
+    var _s = { id: "options", title: "options.title", tab: 0, built: -1,
+               tabs: ["options.tab_audio", "options.tab_display", "options.tab_access", "options.tab_lang"] };
+    _s.on_close = settings_save;
+    _s.on_tab = method({ s: _s }, function(_m, _d) { s.tab = (s.tab + _d + 4) mod 4; s.refresh(s); });
+    _s.refresh = function(_sc) {
+        if (_sc.built == _sc.tab) return;
+        _sc.built = _sc.tab;
+        var _items = [ui_tabs(_sc.tabs, method({ s: _sc }, function() { return s.tab; }),
+                              method({ s: _sc }, function(_t) { s.tab = _t; s.refresh(s); }))];
+        _items = array_concat(_items, options_tab_items(_sc.tab));
+        array_push(_items, ui_hold_button("options.restore", method({ s: _sc }, function(_m) { options_restore_tab(s.tab); })));
+        array_push(_items, ui_button("common.back", function(_m) { ui_menu_pop(_m); }, { icon: UI_ICON.BACK }));
+        _sc.items = _items;
+        _sc.focus = clamp(_sc[$ "focus"] ?? 0, 0, array_length(_items) - 1);
+    };
+    _s.refresh(_s);
+    return _s;
 }

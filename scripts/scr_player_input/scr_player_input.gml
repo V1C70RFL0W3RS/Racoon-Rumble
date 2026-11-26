@@ -227,6 +227,15 @@ function input_menu_confirm_pressed(_dev = undefined) {
     return input_menu_pad_pressed(_dev, INPUT_PAD_CONFIRM);
 }
 
+/// @desc Confirmar MANTENIDO (Enter / Espacio / A): para los botones que hay que mantener ("Restaurar valores").
+function input_menu_confirm_held(_dev = undefined) {
+    if (input_menu_dev_keyboard(_dev) && ((keyboard_check(vk_enter) && !keyboard_check(vk_alt)) || keyboard_check(vk_space))) return true;
+    for (var g = 0; g < INPUT_GAMEPAD_SLOTS; g++) {
+        if (input_menu_dev_pad(_dev, g) && gamepad_is_connected(g) && gamepad_button_check(g, INPUT_PAD_CONFIRM)) return true;
+    }
+    return false;
+}
+
 /// @desc Volver: Esc, el botón "atrás" de Android (llega como vk_backspace) o B.
 function input_menu_back_pressed(_dev = undefined) {
     if (input_menu_dev_keyboard(_dev) && (keyboard_check_pressed(vk_escape) || keyboard_check_pressed(vk_backspace))) return true;

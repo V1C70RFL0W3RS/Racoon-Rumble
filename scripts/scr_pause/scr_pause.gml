@@ -128,7 +128,7 @@ function pause_open_pressed() {
 function pause_screen(_mode) {
     var _items = [
         ui_button("pause.resume",  function(_m) { pause_close(); }),
-        ui_button("pause.options", function(_m) { pause_push_osd(_m, menu_screen_soon("pause.options")); }),
+        ui_button("pause.options", function(_m) { pause_push_osd(_m, menu_screen_options()); }),
     ];
     if (_mode != "client") {
         array_push(_items, ui_button("pause.controls", function(_m) { pause_push_osd(_m, menu_screen_soon("pause.controls")); }));

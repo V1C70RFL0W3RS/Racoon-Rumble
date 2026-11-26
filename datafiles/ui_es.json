@@ -82,5 +82,26 @@
     "where_phone": "Ajustes > Wi-Fi",
     "where_pc": "'ipconfig'",
     "other_device": "En el otro equipo: Unirse a partida LAN"
+  },
+  "options": {
+    "title": "Opciones",
+    "tab_audio": "Audio",
+    "tab_display": "Pantalla",
+    "tab_access": "Accesibilidad",
+    "tab_lang": "Idioma",
+    "master": "Volumen general",
+    "music": "Música",
+    "sfx": "Efectos",
+    "mode": "Modo",
+    "mode_window": "Ventana",
+    "mode_borderless": "Sin bordes",
+    "mode_full": "Pantalla completa",
+    "ui_size": "Tamaño de interfaz",
+    "margin": "Margen de pantalla",
+    "flashes": "Reducir destellos",
+    "ammo": "Puntitos de munición",
+    "language": "Idioma",
+    "lang_es": "Español",
+    "restore": "Restaurar valores (mantener)"
   }
 }

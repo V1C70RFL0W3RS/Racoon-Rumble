@@ -247,7 +247,7 @@ function tv_draw_stadium(_f) {
 
     // Flashes de cámaras en la tribuna (cada tanto, en un lugar distinto).
     var _fl = (_f div 7) * 131;
-    if (_fl mod 5 == 0) {
+    if (_fl mod 5 == 0 && !global.settings.reduce_flashes) {   // accesibilidad: sin destellos del público
         var _fx = (_fl * 17) mod TV_W;
         var _fy = TV_STAND_TOP + (_fl * 7) mod (TV_WALL_Y - TV_STAND_TOP - 6);
         draw_line_colour(_fx - 2, _fy, _fx + 2, _fy, c_white, c_white);
@@ -472,7 +472,7 @@ function tv_program_sting(_r) {
     // Destello blanco cuando el logo termina de crecer.
     var _flash = 1 - abs(_t - SHOW_STING_FRAMES * 0.6) / 8;
     if (_flash > 0) {
-        draw_set_alpha(_flash);
+        draw_set_alpha(fx_flash_alpha(_flash));   // accesibilidad: más suave con "Reducir destellos"
         draw_rectangle_colour(0, 0, TV_W, TV_H, c_white, c_white, c_white, c_white, false);
         draw_set_alpha(1);
     }

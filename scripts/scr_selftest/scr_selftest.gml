@@ -126,6 +126,14 @@ function selftest_list() {
         test_layout_lobby,
         test_lobby_nav,
         test_main_menu_layouts,
+        // Opciones (M5)
+        test_tabs_switch,
+        test_hold_button,
+        test_slider_on_change,
+        test_options_tabs,
+        test_options_restore_tab,
+        test_options_display_mode_pc_only,
+        test_flash_scale,
     ];
 }
 
@@ -607,6 +615,81 @@ function test_main_menu_layouts() {
 }
 
 // =============================================================================
+// OPCIONES (M5)
+// =============================================================================
+
+function test_tabs_switch() {
+    var _c = { tab: 0 };
+    var _w = ui_tabs(["a", "b", "c"], method(_c, function() { return tab; }), method(_c, function(_t) { tab = _t; }));
+    _w.step(_w, selftest_nav({ dx: 1 }), [0, 0, 100, 20]);
+    selftest_eq("pestañas: derecha pasa a la siguiente", _c.tab, 1);
+    _w.step(_w, selftest_nav({ dx: -1 }), [0, 0, 100, 20]);
+    _w.step(_w, selftest_nav({ dx: -1 }), [0, 0, 100, 20]);
+    selftest_eq("pestañas: dan la vuelta", _c.tab, 2);
+}
+function test_hold_button() {
+    var _c = { n: 0 };
+    var _w = ui_hold_button("x", method(_c, function(_m) { n++; }));
+    repeat (UI_HOLD_FRAMES - 1) _w.step(_w, selftest_nav({ confirm_held: true }), [0, 0, 100, 20]);
+    selftest_eq("mantener: antes de tiempo no pasa nada", _c.n, 0);
+    repeat (5) _w.step(_w, selftest_nav({ confirm_held: true }), [0, 0, 100, 20]);
+    selftest_eq("mantener: al completar corre una sola vez", _c.n, 1);
+    _w.step(_w, selftest_nav({}), [0, 0, 100, 20]);
+    selftest_eq("mantener: soltar reinicia", _w.hold, 0);
+}
+function test_slider_on_change() {
+    var _old = global.settings.music_volume;
+    var _c = { n: 0 };
+    var _w = ui_slider("x", "music_volume", 0, 1, 0.1, method(_c, function() { n++; }));
+    global.settings.music_volume = 0.5;
+    _w.step(_w, selftest_nav({ dx: 1 }), [0, 0, 100, 20]);
+    selftest_eq("deslizador: avisa el cambio", _c.n, 1);
+    global.settings.music_volume = _old;
+}
+/// @desc Claves de ajuste de los ítems de una pantalla (los que tienen key).
+function selftest_keys(_s) {
+    var _out = [];
+    for (var i = 0; i < array_length(_s.items); i++) if (variable_struct_exists(_s.items[i], "key")) array_push(_out, _s.items[i].key);
+    return _out;
+}
+function test_options_tabs() {
+    var _s = menu_screen_options();
+    selftest_eq("opciones: empieza en Audio", selftest_keys(_s), ["master_volume", "music_volume", "sfx_volume"]);
+    var _m = ui_menu_create();
+    ui_menu_push(_m, _s);
+    ui_menu_step(_m, selftest_nav({ tab: 1 }));   // Q/E o LB/RB
+    selftest_eq("opciones: Accesibilidad tras Pantalla", array_contains(selftest_keys(ui_menu_top(_m)), "ui_size"), true);
+    selftest_eq("opciones: la última fila es Volver", ui_menu_top(_m).items[array_length(ui_menu_top(_m).items) - 1].label, "common.back");
+}
+function test_options_restore_tab() {
+    var _old = variable_clone(global.settings);
+    global.settings.music_volume = 0.2;
+    global.settings.ui_size = 2;
+    options_restore_tab(0);   // Audio
+    selftest_eq("restaurar Audio: la música vuelve", global.settings.music_volume, settings_defaults().music_volume);
+    selftest_eq("restaurar Audio: no toca Pantalla", global.settings.ui_size, 2);
+    global.settings = _old;
+    settings_apply();
+}
+function test_options_display_mode_pc_only() {
+    var _s = menu_screen_options();
+    _s.tab = 1;
+    _s.refresh(_s);
+    var _vis = ui_menu_visible(_s);
+    var _has = false;
+    for (var i = 0; i < array_length(_vis); i++) if ((_s.items[_vis[i]][$ "key"] ?? "") == "display_mode") _has = true;
+    selftest_eq("modo de pantalla solo en PC", _has, window_is_desktop());
+}
+function test_flash_scale() {
+    var _old = global.settings.reduce_flashes;
+    global.settings.reduce_flashes = false;
+    selftest_eq("destello normal", fx_flash_alpha(1), 1);
+    global.settings.reduce_flashes = true;
+    selftest_eq("destello reducido", fx_flash_alpha(1) < 0.5, true);
+    global.settings.reduce_flashes = _old;
+}
+
+// =============================================================================
 // HUMO CON PANTALLA (solo para el script de Claude): RR_SMOKE_SCREEN abre una pantalla sin tocar el teclado,
 // para sacarle una captura a la ventana del juego. "credits" = créditos; "touch" = con botones táctiles;
 // "pause" = la casa con la pausa abierta.
@@ -615,6 +698,8 @@ function selftest_smoke_screen(_m) {
     if (!selftest_smoke()) return;
     switch (environment_get_variable("RR_SMOKE_SCREEN")) {
         case "credits": ui_menu_push(_m, menu_screen_credits()); break;
+        case "options": ui_menu_push(_m, menu_screen_options()); break;
+        case "options_touch": global.settings.touch_controls = true; ui_menu_push(_m, menu_screen_options()); break;
         case "touch": global.settings.touch_controls = true; break;   // el menú como en el celular (como F9)
         case "phone":   // como un celular acostado: táctil y ventana 20:9
             global.settings.touch_controls = true;
@@ -628,7 +713,7 @@ function selftest_smoke_screen(_m) {
             room_goto(rm_lobby);
             call_later(60, time_source_units_frames, function() {
                 with (obj_game_manager) pause_open(["keyboard", 0]);
-                pause_push_osd(global.pause.menu, menu_screen_soon("pause.options"));
+                pause_push_osd(global.pause.menu, menu_screen_options());
             });
             break;
     }
