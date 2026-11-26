@@ -172,7 +172,8 @@ function profiles_save(_file = global.profiles_file) {
     }
     if (file_exists(_file)) {
         if (file_exists(_bak)) file_delete(_bak);
-        if (!file_copy(_file, _bak)) show_debug_message("profiles_save: no se pudo copiar a " + _bak);
+        file_copy(_file, _bak);   // file_copy no avisa si falló: se mira si quedó el archivo
+        if (!file_exists(_bak)) show_debug_message("profiles_save: no se pudo copiar a " + _bak);
         file_delete(_file);
     }
     if (!file_rename(_tmp, _file)) {

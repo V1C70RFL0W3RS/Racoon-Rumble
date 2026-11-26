@@ -202,6 +202,12 @@ function selftest_list() {
         test_profile_first_is_active,
         test_profile_delete_rules,
         test_profile_rename,
+        test_profiles_roundtrip,
+        test_profiles_missing_file,
+        test_profiles_corrupt_uses_bak,
+        test_profiles_no_tmp_left,
+        test_profiles_sanitize,
+        test_profiles_other_version,
     ];
 }
 
@@ -1117,4 +1123,68 @@ function test_profile_rename() {
     selftest_eq("renombrar a un nombre ocupado", profile_rename(_a, "b"), false);
     selftest_eq("renombrar a su mismo nombre", profile_rename(_a, "a"), true);
     selftest_eq("renombrar a uno libre", profile_rename(_a, "zorro") && profile_get(_a).name == "ZORRO", true);
+}
+function test_profiles_roundtrip() {
+    var _id = profile_create("BRYAN");
+    var _p = profile_get(_id);
+    _p.coins = 340;
+    array_push(_p.hats, "cono");
+    _p.stats.killed_by.VICTOR = 12;
+    profile_changed();
+    var _l = profiles_load();
+    var _q = _l.list[0];
+    selftest_eq("perfiles: guardar y cargar monedas", _q.coins, 340);
+    selftest_eq("perfiles: guardar y cargar gorros", _q.hats, ["gorra", "lana", "cono"]);
+    selftest_eq("perfiles: guardar y cargar peor enemigo", _q.stats.killed_by[$ "VICTOR"], 12);
+    selftest_eq("perfiles: guardar y cargar activo y next_id", [_l.active, _l.next_id], [_id, _id + 1]);
+}
+function test_profiles_missing_file() {
+    var _l = profiles_load("no_existe_perfiles.json");
+    selftest_eq("perfiles: sin archivo = vacío", [array_length(_l.list), _l.active], [0, -1]);
+}
+function test_profiles_corrupt_uses_bak() {
+    var _id = profile_create("BRYAN");
+    profile_get(_id).coins = 10;
+    profile_changed();
+    profile_get(_id).coins = 20;
+    profile_changed();   // ahora el .bak tiene 10
+    selftest_write_text(global.profiles_file, "{ roto");
+    selftest_eq("perfiles: archivo roto → se usa el .bak", profiles_load().list[0].coins, 10);
+    file_delete(global.profiles_file);
+    selftest_eq("perfiles: archivo ausente → se usa el .bak", profiles_load().list[0].coins, 10);
+}
+function test_profiles_no_tmp_left() {
+    profile_create("BRYAN");
+    profiles_save();
+    selftest_eq("perfiles: no queda el .tmp", file_exists(global.profiles_file + ".tmp"), false);
+    selftest_eq("perfiles: existe el archivo", file_exists(global.profiles_file), true);
+}
+function test_profiles_sanitize() {
+    selftest_write_text(global.profiles_file, json_stringify({
+        version: 1, next_id: 1, active: 99,
+        list: [
+            { id: 1, name: "un nombre larguisimo", coins: -5, trophies: "x", hack: 1, hats: ["gorra", "gorra", 3] },
+            { name: "SIN ID" },
+            { id: 2 },
+            { id: 1, name: "OTRO MISMO ID" },
+            { id: 3, name: "un nombre la" },
+            { id: 4, name: "VICTOR", stats: { kills: -3, killed_by: { BRYAN: 2, MALO: "x" } } },
+        ]
+    }));
+    var _l = profiles_load();
+    var _p = _l.list[0];
+    selftest_eq("limpieza: quedan los válidos sin repetir", array_length(_l.list), 2);
+    selftest_eq("limpieza: nombre cortado", _p.name, "UN NOMBRE LA");
+    selftest_eq("limpieza: monedas negativas → 0", _p.coins, 0);
+    selftest_eq("limpieza: trofeos de otro tipo → 0", _p.trophies, 0);
+    selftest_eq("limpieza: claves de más fuera", variable_struct_exists(_p, "hack"), false);
+    selftest_eq("limpieza: gorros sin repetir y solo texto", _p.hats, ["gorra"]);
+    selftest_eq("limpieza: activo inválido → el primero", _l.active, 1);
+    selftest_eq("limpieza: next_id corregido", _l.next_id, 5);
+    selftest_eq("limpieza: estadísticas negativas → 0", _l.list[1].stats.kills, 0);
+    selftest_eq("limpieza: peor enemigo solo con números", _l.list[1].stats.killed_by, { BRYAN: 2 });
+}
+function test_profiles_other_version() {
+    selftest_write_text(global.profiles_file, json_stringify({ version: 99, list: [{ id: 1, name: "BRYAN", coins: 50 }] }));
+    selftest_eq("perfiles: otra versión se carga igual", profiles_load().list[0].coins, 50);
 }
