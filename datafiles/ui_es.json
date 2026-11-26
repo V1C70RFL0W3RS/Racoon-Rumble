@@ -1,0 +1,55 @@
+{
+  "menu": {
+    "title": "RACOON RUMBLE",
+    "play": "Jugar en esta pantalla",
+    "host": "Crear partida LAN",
+    "join": "Unirse a partida LAN",
+    "options": "Opciones",
+    "credits": "Créditos",
+    "quit": "Salir",
+    "soon": "Próximamente"
+  },
+  "common": {
+    "back": "Volver",
+    "back_button": "[ VOLVER ]"
+  },
+  "hint": {
+    "keyboard": "[W/S] mover   [ENTER] elegir   [ESC] volver",
+    "gamepad": "(A) elegir   (B) volver",
+    "touch": "Tocá una opción"
+  },
+  "players": {
+    "title_local": "JUGAR EN ESTA PANTALLA",
+    "title_host": "PARTIDA LAN ABIERTA",
+    "my_ip": "IP de este equipo: {ip}",
+    "find_ip": "(buscala en {where})",
+    "other_device": "En el otro equipo: Unirse a partida LAN",
+    "joined": "Unidos: {n}",
+    "joined_net": "Unidos: {n}  (por la red: {remote})",
+    "tap_join": "Tocá la pantalla para unirte",
+    "start_touch": "Botón START: ir a la casa",
+    "press_join": "Presioná ESPACIO (teclado) o A (mando) para unirte",
+    "phone_join": "Celular: tocá la pantalla para unirte",
+    "start_key": "START (Enter) para ir a la casa"
+  },
+  "browse": {
+    "title": "UNIRSE A PARTIDA LAN",
+    "game": "Partida en {name}  ({players}/{max})  {ip}",
+    "other_version": "  [otra versión]",
+    "manual_ip": "Escribir la IP a mano",
+    "ip_prompt": "IP del host (aparece en su pantalla):",
+    "same_wifi": "Los dos equipos tienen que estar en la misma red Wi-Fi"
+  },
+  "client": {
+    "title": "PARTIDA LAN",
+    "tap_join": "Tocá la pantalla para unirte",
+    "press_join": "Presioná ESPACIO / A o tocá la pantalla para unirte",
+    "no_room": "No había lugar para este jugador",
+    "asking": "Pidiendo lugar...",
+    "in_game": "Estás en la partida: Jugador {n} ({color})",
+    "players": "Jugadores en la partida: {n}",
+    "host_menu": "El host está en el menú",
+    "host_lobby": "El host está en la Casa de los Fans",
+    "host_match": "Se está jugando en el host"
+  }
+}

@@ -58,6 +58,10 @@ function selftest_list() {
         test_settings_roundtrip,
         test_settings_corrupt_file,
         test_settings_missing_file,
+        // Textos (scr_text)
+        test_text_existing,
+        test_text_missing,
+        test_text_marks,
     ];
 }
 
@@ -109,4 +113,19 @@ function test_settings_missing_file() {
 function test_selftest_sanity() {
     selftest_eq("1+1", 1 + 1, 2);
     selftest_eq("struct", { a: 1 }, { a: 1 });
+}
+
+// =============================================================================
+// TEXTOS (scr_text)
+// =============================================================================
+
+function test_text_existing() {
+    selftest_eq("texto por clave", text("menu.options"), "Opciones");
+}
+function test_text_missing() {
+    selftest_eq("clave que falta = la clave", text("no.existe"), "no.existe");
+}
+function test_text_marks() {
+    selftest_eq("texto con marcas", text("browse.game", { name: "PC", players: 1, max: 8, ip: "1.2.3.4" }),
+                "Partida en PC  (1/8)  1.2.3.4");
 }

@@ -83,6 +83,7 @@
   ],
   "IncludedFiles":[
     {"$GMIncludedFile":"","%Name":"tv_es.json","CopyToMask":-1,"filePath":"datafiles","name":"tv_es.json","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
+    {"$GMIncludedFile":"","%Name":"ui_es.json","CopyToMask":-1,"filePath":"datafiles","name":"ui_es.json","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
   ],
   "isEcma":false,
   "LibraryEmitters":[],
