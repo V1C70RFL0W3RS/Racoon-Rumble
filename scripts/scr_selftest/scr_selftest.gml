@@ -245,6 +245,14 @@ function selftest_list() {
         test_profile_title_button,
         test_menu_first_time,
         test_menu_has_profile_button,
+        test_menu_rects_fit_column,
+        test_text_fit_scale,
+        test_profile_pick_grid_touch,
+        test_profile_tab_focus_reset,
+        test_profile_delete_focus,
+        test_profile_new_hidden_full,
+        test_profiles_unknown_achievement_dropped,
+        test_menu_plaque_press,
     ];
 }
 
@@ -485,6 +493,7 @@ function selftest_menu_with(_screen) {
     return _m;
 }
 function test_menu_browse_back() {
+    profile_create("A");   // con perfil: volver al principal no pide crear uno
     var _m = selftest_menu_with(menu_screen_browse());
     ui_menu_step(_m, selftest_nav({ back: true }));
     selftest_eq("buscar partida: volver va al principal", array_length(_m.stack), 1);
@@ -1621,4 +1630,72 @@ function selftest_demo_profiles() {
     _st.killed_by = { VICTOR: 21, ABEL: 9 };
     profile_create("VICTOR");
     profile_set_active(_p.id);
+}
+function test_menu_rects_fit_column() {
+    var _mk = function(_fit) {
+        var _items = [];
+        repeat (7) array_push(_items, ui_button("common.back", function(_m) { }));
+        return { title: "", layout: "column", style: "plate", items: _items, fit: _fit, focus: 0,
+                 area: function() { var _r = ui_safe_rect(); var _y = _r[1] + (_r[3] - _r[1]) * 0.6; return [_r[0], _y, _r[0] + 200, _y]; } };
+    };
+    var _m = ui_menu_create();
+    var _a = ui_menu_rects(_m, _mk(false)), _b = ui_menu_rects(_m, _mk(true));
+    selftest_check("columna con fit: filas más bajas si no entran", (_b[0][3] - _b[0][1]) < (_a[0][3] - _a[0][1]));
+}
+function test_text_fit_scale() {
+    selftest_eq("texto: entra sin achicar", text_fit_scale(100, 5, 10, 200, 100, 2), 2);
+    selftest_eq("texto: se achica por el ancho", text_fit_scale(100, 1, 10, 150, 100, 2), 1.5);
+    selftest_eq("texto: se achica por el alto", text_fit_scale(10, 10, 10, 500, 50, 2), 0.5);
+}
+function test_profile_pick_grid_touch() {
+    var _old = global.settings.touch_controls;
+    global.settings.touch_controls = true;
+    selftest_eq("elegir perfil: grilla en táctil", ui_menu_layout(menu_screen_profile_pick()), "grid");
+    global.settings.touch_controls = false;
+    selftest_eq("elegir perfil: placas en PC", ui_menu_layout(menu_screen_profile_pick()), "plates");
+    global.settings.touch_controls = _old;
+}
+function test_profile_tab_focus_reset() {
+    profile_create("A");
+    var _m = selftest_profile_menu();
+    var _s = ui_menu_top(_m);
+    _s.focus = 3;
+    _s.on_tab(_m, 1);
+    selftest_eq("pestaña nueva: foco en las pestañas", _s.focus, 0);
+}
+function test_profile_delete_focus() {
+    profile_create("A");
+    profile_create("B");
+    var _m = selftest_profile_menu();
+    var _s = ui_menu_top(_m);
+    var _del = -1;
+    for (var i = 0; i < array_length(_s.items); i++) if (_s.items[i].label == "profile.delete") _del = i;
+    _s.focus = _del;
+    _s.items[_del].act(_m);
+    _s.refresh(_s);
+    selftest_eq("borrar: el foco queda en Renombrar", _s.items[_s.focus].label, "profile.rename");
+}
+function test_profile_new_hidden_full() {
+    for (var i = 0; i < PROFILE_MAX; i++) profile_create("P" + string(i));
+    var _m = selftest_profile_menu();
+    selftest_check("ficha: sin Nuevo con 8 perfiles", !array_contains(selftest_visible_labels(_m), "profile.new"));
+}
+function test_profiles_unknown_achievement_dropped() {
+    selftest_write_text(global.profiles_file, json_stringify({ version: 1, list: [{
+        id: 1, name: "A", achievements: ["torpe", "no_existe"], title: "no_existe" }] }));
+    var _p = profiles_load().list[0];
+    selftest_eq("perfiles: logros desconocidos fuera", _p.achievements, ["torpe"]);
+    selftest_eq("perfiles: título de un logro desconocido → ninguno", _p.title, "");
+}
+function test_menu_plaque_press() {
+    profile_create("BRYAN");
+    var _m = ui_menu_create();
+    ui_menu_push(_m, menu_screen_main());
+    var _r = menu_profile_plaque_rect();
+    var _x = (_r[0] + _r[2]) / 2, _y = (_r[1] + _r[3]) / 2;
+    ui_menu_step(_m, selftest_nav({ ptr_x: _x, ptr_y: _y, ptr_released: true }));
+    selftest_eq("plaquita: soltar sin haber apretado ahí no abre", ui_menu_top(_m).id, "main");
+    ui_menu_step(_m, selftest_nav({ ptr_x: _x, ptr_y: _y, ptr_pressed: true, ptr_held: true }));
+    ui_menu_step(_m, selftest_nav({ ptr_x: _x, ptr_y: _y, ptr_released: true }));
+    selftest_eq("plaquita: apretar y soltar abre la ficha", ui_menu_top(_m).id, "profile");
 }

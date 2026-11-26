@@ -52,6 +52,15 @@ function ui_draw_title(_text, _y_frac = 0.15, _color = c_white) {
 }
 
 /// @desc Texto de cuerpo (instrucciones, una línea suelta de puntaje).
+/// @desc Escala del texto para que _n líneas de _line_h px (a escala 1) y ancho máximo _max_w px quepan en _w × _h,
+///       sin pasar de _max_scale.
+function text_fit_scale(_max_w, _n, _line_h, _w, _h, _max_scale) {
+    var _s = _max_scale;
+    if (_max_w > 0) _s = min(_s, _w / _max_w);
+    if (_n > 0 && _line_h > 0) _s = min(_s, _h / (_n * _line_h));
+    return _s;
+}
+
 function ui_draw_body(_text, _y_frac, _color = c_white) {
     ui_draw_centered(fnt_body, _text, _y_frac, _color);
 }

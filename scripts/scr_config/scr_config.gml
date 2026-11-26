@@ -683,7 +683,8 @@ enum DISPLAY_MODE { WINDOW, BORDERLESS, FULLSCREEN }
 #macro UI_MENU_CAN_SCALE    0.66   // tacho del menú: su escala respecto de la del mapache
 #macro UI_PLAQUE_X          0.03   // plaquita del perfil en PC: a la izquierda (fracción del ancho seguro)
 #macro UI_PLAQUE_Y          0.13   // plaquita en PC: debajo de TC15 (fracción del alto seguro)
-#macro UI_PLAQUE_Y_PHONE    0.04   // plaquita en el celular: arriba, sobre el mapache
+#macro UI_PLAQUE_Y_PHONE    0.36   // plaquita en el celular: a la izquierda, debajo del logo (sobre las placas LAN)
+#macro UI_PLAQUE_W_PC       0.34   // plaquita en PC: ancho máximo (fracción del ancho seguro)
 #macro UI_PROFILE_COL_X     0.62   // pantalla de Perfil: donde empieza la columna de botones (fracción del ancho seguro)
 #macro UI_PROFILE_TOP       0.24   // pantalla de Perfil: donde empiezan los botones y el contenido (fracción del alto seguro)
 #macro UI_KEYBOARD_W        0.70   // teclado en pantalla: ancho (fracción del ancho seguro)

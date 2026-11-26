@@ -336,6 +336,13 @@ function profile_known_hats(_ids) {
     return _out;
 }
 
+/// @desc Solo los IDs de logros que existen (scr_achievements).
+function profile_known_achievements(_ids) {
+    var _out = [];
+    for (var i = 0; i < array_length(_ids); i++) if (achievement_get(_ids[i]) != undefined) array_push(_out, _ids[i]);
+    return _out;
+}
+
 /// @desc Un perfil cargado, arreglado; o undefined si no sirve (sin id entero ≥ 1 o sin nombre).
 ///       Solo se quedan las claves conocidas y del mismo tipo (settings_merge); los números se recortan.
 function profile_sanitize(_p) {
@@ -352,7 +359,7 @@ function profile_sanitize(_p) {
     _out.trophies = profile_count_value(_out.trophies);
     _out.color = clamp(floor(_out.color), 0, array_length(global.player_palette) - 1);
     _out.hats = profile_known_hats(profile_id_list(_out.hats));
-    _out.achievements = profile_id_list(_out.achievements);
+    _out.achievements = profile_known_achievements(profile_id_list(_out.achievements));
     if (!array_contains(_out.hats, _out.hat)) _out.hat = "";                    // no puede llevar un gorro que no tiene
     if (!array_contains(_out.achievements, _out.title)) _out.title = "";        // ni el título de un logro que no tiene
     // Surtido: solo textos; "vendido" un bool por lugar (si no coincide, nada vendido).

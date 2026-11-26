@@ -49,6 +49,7 @@ function menu_goto_main(_m) {
     net_close();
     global.net.status = "";
     while (array_length(_m.stack) > 1) ui_menu_pop(_m);
+    menu_main_first_time(_m);   // si todavía no hay perfil, primero eso
 }
 
 /// @desc Pide la IP a mano. _asker = get_string_async (las pruebas pasan otra función): el pedido queda en el menú.

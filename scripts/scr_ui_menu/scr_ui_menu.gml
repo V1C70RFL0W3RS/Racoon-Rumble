@@ -231,11 +231,14 @@ function ui_menu_rects(_m, _s) {
         // Columna (menú de la tele, texto): si la lista es larga, las filas se achican para que entre en pantalla.
         // (El control remoto de la pausa calcula su propio lugar: no se toca.)
         var _n = array_length(_vis);
-        if (_n > 0 && (!variable_struct_exists(_s, "area") || (_s[$ "style"] ?? "") == "osd")) {
+        // fit: una pantalla con su propia area que igual tiene que entrar (la ficha del perfil en el celular).
+        if (_n > 0 && (!variable_struct_exists(_s, "area") || (_s[$ "style"] ?? "") == "osd" || (_s[$ "fit"] ?? false))) {
             var _gap = round(_rh * UI_ROW_GAP_MULT);
             var _avail = _safe[1] + (_safe[3] - _safe[1]) * UI_PLATES_BOTTOM - _area[1];
             var _total = _n * _rh + (_n - 1) * _gap;
-            if (_total > _avail) _rh = max(round(global.ui_font_h * ui_scale() * 1.15), floor(_rh * _avail / _total));
+            var _min = round(global.ui_font_h * ui_scale() * 1.15);
+            if (touch_enabled()) _min = max(_min, ui_touch_min_px());
+            if (_total > _avail) _rh = max(_min, floor(_rh * _avail / _total));
         }
         return ui_layout_compute(_n, _area, _rh, round(_rh * UI_ROW_GAP_MULT));
     }

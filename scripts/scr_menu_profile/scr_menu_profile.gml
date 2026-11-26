@@ -24,9 +24,9 @@ function profile_title_text(_profile) {
 // =============================================================================
 
 function menu_screen_profile() {
-    var _s = { id: "profile", title: "profile.screen", tab: 0, built: "", layout: "column", style: "plate",
+    var _s = { id: "profile", title: "profile.screen", tab: 0, built: "", layout: "column", style: "plate", fit: true,
                tabs: ["profile.tab_summary", "profile.tab_stats", "profile.tab_ach", "profile.tab_hats"] };
-    _s.on_tab = method({ s: _s }, function(_m, _d) { s.tab = (s.tab + _d + 4) mod 4; s.refresh(s); });
+    _s.on_tab = method({ s: _s }, function(_m, _d) { s.tab = (s.tab + _d + 4) mod 4; s.focus = 0; s.refresh(s); });
     _s.area = function() {   // columna de botones a la derecha
         var _safe = ui_safe_rect();
         var _w = _safe[2] - _safe[0], _h = _safe[3] - _safe[1];
@@ -39,13 +39,15 @@ function menu_screen_profile() {
         if (_sc.built == _key) return;
         _sc.built = _key;
         var _items = [ui_tabs(_sc.tabs, method({ s: _sc }, function() { return s.tab; }),
-                              method({ s: _sc }, function(_t) { s.tab = _t; s.refresh(s); }))];
+                              method({ s: _sc }, function(_t) { s.tab = _t; s.focus = 0; s.refresh(s); }))];
         if (_sc.tab == 0) {
             if (_p != undefined) {
                 array_push(_items, menu_profile_title_button());
                 array_push(_items, ui_button("profile.change", function(_m) { ui_menu_push(_m, menu_screen_profile_pick()); }));
             }
-            array_push(_items, ui_button("profile.new", function(_m) { menu_profile_open_new(_m, 0); }));
+            var _new = ui_button("profile.new", function(_m) { menu_profile_open_new(_m, 0); });
+            _new.visible = function() { return profiles_count() < PROFILE_MAX; };
+            array_push(_items, _new);
             if (_p != undefined) {
                 array_push(_items, ui_button("profile.rename", function(_m) { menu_profile_open_rename(_m); }));
                 var _del = ui_hold_button("profile.delete", function(_m) { profile_delete(global.profiles.active); });
@@ -55,7 +57,10 @@ function menu_screen_profile() {
         }
         array_push(_items, ui_button("common.back", function(_m) { ui_menu_pop(_m); }, { icon: UI_ICON.BACK }));
         _sc.items = _items;
-        _sc.focus = clamp(_sc[$ "focus"] ?? 0, 0, array_length(_items) - 1);
+        // El foco se queda donde estaba; si ese botón ya no se ve (Borrar con un solo perfil), el de arriba.
+        var _f = clamp(_sc[$ "focus"] ?? 0, 0, array_length(_items) - 1);
+        while (_f > 0 && variable_struct_exists(_items[_f], "visible") && !_items[_f].visible()) _f--;
+        _sc.focus = _f;
     };
     _s.draw_extra = function(_m) { menu_profile_draw(ui_menu_top(_m)); };
     _s.refresh(_s);
@@ -134,7 +139,8 @@ function menu_screen_profile_pick() {
     _new.visible = function() { return profiles_count() < PROFILE_MAX; };
     array_push(_items, _new);
     array_push(_items, ui_button("common.back", function(_m) { ui_menu_pop(_m); }, { icon: UI_ICON.BACK }));
-    return { id: "profile_pick", title: "profile.change", items: _items, focus: _focus };
+    return { id: "profile_pick", title: "profile.change", items: _items, focus: _focus, cols: 2,
+             layout: function() { return touch_enabled() ? "grid" : "plates"; } };   // con hasta 8 perfiles: que entre
 }
 
 // =============================================================================
@@ -204,15 +210,23 @@ function menu_profile_stat_lines(_p) {
     return _out;
 }
 
-/// @desc Líneas en una o dos columnas (si no entran en una), dentro de _r.
+/// @desc Líneas dentro de _r: en una columna, o en dos si así se leen más grandes; la letra se achica hasta que
+///       entren (nunca se salen del panel ni pisan los botones).
 function menu_profile_draw_lines(_lines, _r) {
     draw_set_font(fnt_body);
-    var _lh = string_height("M") * ui_scale() * 1.25;
-    var _per_col = max(1, floor((_r[3] - _r[1]) / _lh));
-    var _cw = (_r[2] - _r[0]) / 2;
-    for (var i = 0; i < array_length(_lines); i++) {
-        var _c = i div _per_col;
-        menu_profile_text(_r[0] + _c * _cw, _r[1] + (i mod _per_col) * _lh, _lines[i][0], _lines[i][1]);
+    var _n = array_length(_lines);
+    var _lh = string_height("M") * 1.25;
+    var _maxw = 0;
+    for (var i = 0; i < _n; i++) _maxw = max(_maxw, string_width(_lines[i][0]));
+    var _w = _r[2] - _r[0], _h = _r[3] - _r[1];
+    var _s1 = text_fit_scale(_maxw, _n, _lh, _w, _h, ui_scale());
+    var _s2 = text_fit_scale(_maxw, ceil(_n / 2), _lh, _w / 2 - 8, _h, ui_scale());
+    var _cols = (_s2 > _s1) ? 2 : 1;
+    var _sc = max(_s1, _s2);
+    var _per_col = ceil(_n / _cols);
+    for (var i = 0; i < _n; i++) {
+        menu_profile_text(_r[0] + (i div _per_col) * (_w / _cols), _r[1] + (i mod _per_col) * _lh * _sc,
+                          _lines[i][0], _lines[i][1], fnt_body, _sc / ui_scale());
     }
 }
 
@@ -225,9 +239,7 @@ function menu_profile_draw_achievements(_p, _r) {
                                                        meta: _a.goal, desc: text("ach." + _a.id + ".desc") }),
                             _done ? TV_COL_GOLD : c_gray]);
     }
-    draw_set_font(fnt_body);
-    var _lh = string_height("M") * ui_scale() * 1.25;
-    for (var i = 0; i < array_length(_lines); i++) menu_profile_text(_r[0], _r[1] + i * _lh, _lines[i][0], _lines[i][1]);
+    menu_profile_draw_lines(_lines, _r);
 }
 
 /// @desc La colección: los que tiene a color, los que no en silueta con "?", el puesto con un marco dorado.
@@ -271,28 +283,36 @@ function menu_profile_plaque_lines(_p) {
 function menu_profile_plaque_rect() {
     var _p = profile_active();
     if (_p == undefined) return [0, 0, 0, 0];
+    var _g = menu_profile_plaque_geom(_p);
+    return [_g.x, _g.y, _g.x + _g.w, _g.y + _g.h];
+}
+
+/// @desc Medidas de la plaquita: { x, y, w, h, sc (escala del texto), pad, bar }. Ancho máximo: el de las placas LAN
+///       del celular / UI_PLAQUE_W_PC en PC; si el texto no entra, se achica.
+function menu_profile_plaque_geom(_p) {
     var _l = menu_profile_plaque_lines(_p);
-    var _sc = ui_scale();
-    draw_set_font(fnt_title);
-    var _w1 = string_width(_l[0]) * _sc, _h1 = string_height("M") * _sc;
-    draw_set_font(fnt_body);
-    var _w2 = string_width(_l[1]) * _sc, _h2 = string_height("M") * _sc;
-    var _pad = round(8 * _sc);
-    var _w = max(_w1, _w2) + _pad * 3, _h = _h1 + _h2 + _pad * 2;
     var _safe = ui_safe_rect();
     var _sw = _safe[2] - _safe[0], _sh = _safe[3] - _safe[1];
-    var _x = touch_enabled() ? _safe[0] + _sw * UI_LOBBY_MASCOT_X - _w / 2 : _safe[0] + _sw * UI_PLAQUE_X;
+    var _maxw = _sw * (touch_enabled() ? UI_LOBBY_BTN_W : UI_PLAQUE_W_PC);
+    var _pad = round(min(8 * ui_scale(), _sh * 0.012)), _bar = max(2, round(_pad * 0.75));
+    draw_set_font(fnt_title);
+    var _w1 = string_width(_l[0]), _h1 = string_height("M");
+    draw_set_font(fnt_body);
+    var _w2 = string_width(_l[1]), _h2 = string_height("M");
+    var _sc = text_fit_scale(max(_w1, _w2), 1, 1, _maxw - _pad * 2 - _bar, 1, ui_scale());
+    var _w = max(_w1, _w2) * _sc + _pad * 2 + _bar, _h = (_h1 + _h2) * _sc + _pad * 2;
+    var _x = _safe[0] + _sw * (touch_enabled() ? UI_LOBBY_MARGIN * 1.6 : UI_PLAQUE_X);
     var _y = _safe[1] + _sh * (touch_enabled() ? UI_PLAQUE_Y_PHONE : UI_PLAQUE_Y);
-    return [_x, _y, _x + _w, _y + _h];
+    return { x: _x, y: _y, w: _w, h: _h, sc: _sc, pad: _pad, bar: _bar };
 }
 
 function menu_profile_plaque_draw() {
     var _p = profile_active();
     if (_p == undefined) return;
-    var _r = menu_profile_plaque_rect();
+    var _g = menu_profile_plaque_geom(_p);
+    var _r = [_g.x, _g.y, _g.x + _g.w, _g.y + _g.h];
     var _l = menu_profile_plaque_lines(_p);
-    var _sc = ui_scale();
-    var _pad = round(8 * _sc), _bar = round(6 * _sc);
+    var _sc = _g.sc, _pad = _g.pad, _bar = _g.bar;
     draw_rectangle_colour(_r[0] + 3, _r[1] + 3, _r[2] + 3, _r[3] + 3, c_black, c_black, c_black, c_black, false);   // sombra
     draw_rectangle_colour(_r[0], _r[1], _r[2], _r[3], UI_PLATE_INK, UI_PLATE_INK, UI_PLATE_INK, UI_PLATE_INK, false);
     draw_rectangle_colour(_r[0], _r[1], _r[0] + _bar, _r[3], TV_COL_TICKER, TV_COL_TICKER, TV_COL_TICKER, TV_COL_TICKER, false);

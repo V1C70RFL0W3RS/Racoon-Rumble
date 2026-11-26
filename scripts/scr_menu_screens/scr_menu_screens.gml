@@ -29,16 +29,15 @@ function menu_screen_main() {
             _quit,
         ],
         on_back: function(_m) { },   // en la primera pantalla "volver" no hace nada
-        custom_step: function(_m, _nav) {   // tocar / hacer clic en la plaquita del perfil (o en el mapache) abre la ficha
-            if (!_nav.ptr_released || profile_active() == undefined) return false;
-            var _r = menu_profile_plaque_rect();
-            var _hit = point_in_rectangle(_nav.ptr_x, _nav.ptr_y, _r[0], _r[1], _r[2], _r[3]);
-            if (touch_enabled()) {
-                var _q = menu_lobby_mascot().rect;
-                _hit = _hit || point_in_rectangle(_nav.ptr_x, _nav.ptr_y, _q[0], _q[1], _q[2], _q[3]);
-            }
-            if (!_hit) return false;
-            ui_menu_feedback(ui_menu_top(_m), "confirm");
+        custom_step: function(_m, _nav) {   // apretar Y soltar en la plaquita del perfil (o en el mapache) abre la ficha
+            var _s = ui_menu_top(_m);
+            if (!(_nav.ptr_pressed || _nav.ptr_released) || profile_active() == undefined) return false;
+            var _hit = menu_main_profile_hit(_m, _s, _nav.ptr_x, _nav.ptr_y);
+            if (_nav.ptr_pressed) { _s.plaque_down = _hit; return false; }
+            var _down = _s[$ "plaque_down"] ?? false;
+            _s.plaque_down = false;
+            if (!_hit || !_down) return false;
+            ui_menu_feedback(_s, "confirm");
             ui_menu_push(_m, menu_screen_profile());
             return true;
         },
@@ -460,6 +459,17 @@ function menu_screen_touch_editor() {
 
 /// @desc Lobby del celular: el logo arriba a la izquierda y, en el centro, un mapache grande sobre un tacho que cada
 ///       tanto dice algo (frases de ui_es.json, "mascot"). Más adelante: el mapache del perfil del jugador 1.
+/// @desc ¿(_x, _y) cae en la plaquita del perfil o (en el celular) en el mapache, y no sobre un botón del menú?
+function menu_main_profile_hit(_m, _s, _x, _y) {
+    var _rects = ui_menu_rects(_m, _s);
+    for (var i = 0; i < array_length(_rects); i++) if (point_in_rectangle(_x, _y, _rects[i][0], _rects[i][1], _rects[i][2], _rects[i][3])) return false;
+    var _r = menu_profile_plaque_rect();
+    if (point_in_rectangle(_x, _y, _r[0], _r[1], _r[2], _r[3])) return true;
+    if (!touch_enabled()) return false;
+    var _q = menu_lobby_mascot().rect;
+    return point_in_rectangle(_x, _y, _q[0], _q[1], _q[2], _q[3]);
+}
+
 /// @desc Dónde va el mapache del lobby del celular: { cx, by (base del tacho), s (escala del mapache), ts (del tacho),
 ///       ry (donde se paran sus pies: la tapa), rect (para tocarlo) }.
 function menu_lobby_mascot() {
