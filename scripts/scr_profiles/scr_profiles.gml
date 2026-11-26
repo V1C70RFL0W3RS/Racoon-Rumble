@@ -98,6 +98,56 @@ function profile_name_free(_name, _except_id = -1) {
     return true;
 }
 
+/// @desc Por qué no sirve un nombre: "" (sirve) o la clave del texto del error. _except_id = el perfil que se está
+///       renombrando (su propio nombre vale). _creating: también cuenta que no haya lugar.
+function profile_name_error(_name, _except_id = -1, _creating = false) {
+    var _clean = profile_name_clean(_name);
+    if (_clean == "") return "profile.err_empty";
+    if (!profile_name_free(_clean, _except_id)) return "profile.err_taken";
+    if (_creating && profiles_count() >= PROFILE_MAX) return "profile.err_full";
+    return "";
+}
+
+/// @desc Nombre gracioso al azar que esté libre y entre en PROFILE_NAME_MAX ("TACHO VELOZ"): una palabra de
+///       names.a + una de names.b (ui_es.json); si ninguna pareja sirve, una sola palabra. "" si no queda ninguno.
+function profile_random_name(_except_id = -1) {
+    var _names = global.ui_text[$ "names"] ?? {};
+    var _a = _names[$ "a"] ?? [], _b = _names[$ "b"] ?? [];
+    var _ok = [];
+    for (var i = 0; i < array_length(_a); i++) {
+        for (var j = 0; j < array_length(_b); j++) {
+            var _n = profile_name_clean(_a[i] + " " + _b[j]);
+            if (_n == _a[i] + " " + _b[j] && profile_name_error(_n, _except_id) == "") array_push(_ok, _n);   // entra entero
+        }
+    }
+    if (array_length(_ok) == 0) {
+        for (var i = 0; i < array_length(_a); i++) {
+            var _n = profile_name_clean(_a[i]);
+            if (profile_name_error(_n, _except_id) == "") array_push(_ok, _n);
+        }
+    }
+    return (array_length(_ok) > 0) ? _ok[irandom(array_length(_ok) - 1)] : "";
+}
+
+// =============================================================================
+// ESCRIBIR UN NOMBRE (teclado en pantalla, scr_menu_screens)
+// =============================================================================
+
+/// @desc _value con _ch agregado si se puede: en mayúsculas, solo letras/números de profile_name_clean, espacio
+///       solo entre palabras (ni al principio ni doble), hasta PROFILE_NAME_MAX letras.
+function keyboard_append(_value, _ch) {
+    if (string_length(_value) >= PROFILE_NAME_MAX) return _value;
+    if (_ch == " ") {
+        return (_value == "" || string_char_at(_value, string_length(_value)) == " ") ? _value : _value + " ";
+    }
+    return _value + profile_name_clean(_ch);   // "" si no es una letra válida
+}
+
+/// @desc _value sin su última letra.
+function keyboard_backspace(_value) {
+    return string_copy(_value, 1, max(0, string_length(_value) - 1));
+}
+
 // =============================================================================
 // ALTAS, BAJAS Y CAMBIOS (cada una guarda)
 // =============================================================================

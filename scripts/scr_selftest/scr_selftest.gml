@@ -219,6 +219,14 @@ function selftest_list() {
         test_hat_cycle_owned,
         test_profiles_unknown_hat_dropped,
         test_spawn_no_hats,
+        // Teclado en pantalla y nombres (P3)
+        test_layout_grid,
+        test_keyboard_append,
+        test_keyboard_backspace,
+        test_profile_name_error,
+        test_profile_random_name,
+        test_keyboard_screen,
+        test_keyboard_grid_nav,
     ];
 }
 
@@ -1046,6 +1054,12 @@ function selftest_smoke_screen(_m) {
             room_goto(rm_lobby);
             call_later(60, time_source_units_frames, function() { with (obj_game_manager) pause_open(["keyboard", 0]); });
             break;
+        case "keyboard": case "keyboard_touch":   // teclado en pantalla con un nombre y un error de ejemplo
+            if (environment_get_variable("RR_SMOKE_SCREEN") == "keyboard_touch") global.settings.touch_controls = true;
+            ui_menu_push(_m, menu_screen_keyboard({ title: "profile.new", value: "TACHO VELOZ",
+                on_ok: function(_menu, _name) { ui_menu_pop(_menu); return ""; }, on_cancel: function(_menu) { ui_menu_pop(_menu); } }));
+            ui_menu_top(_m).error = "profile.err_taken";
+            break;
         case "hats":   // la casa con los 18 gorros cayendo en fila (para ver el arte)
             room_goto(rm_lobby);
             call_later(30, time_source_units_frames, function() {
@@ -1284,4 +1298,89 @@ function test_spawn_no_hats() {
     spawn_items_init(true);
     selftest_check("piso: con depuración sí hay gorros", spawn_items_pick_random(SPAWN_GROUP.HAT) >= 0);
     spawn_items_init();
+}
+
+// =============================================================================
+// TECLADO EN PANTALLA Y NOMBRES (P3)
+// =============================================================================
+
+function test_layout_grid() {
+    var _r = ui_layout_grid([{}, {}, { span: 2 }, {}], [0, 0, 210, 0], 2, 20, 10);
+    selftest_eq("grilla: primera celda", _r[0], [0, 0, 100, 20]);
+    selftest_eq("grilla: segunda celda", _r[1], [110, 0, 210, 20]);
+    selftest_eq("grilla: span 2 ocupa la fila", _r[2], [0, 30, 210, 50]);
+    selftest_eq("grilla: sigue en la fila de abajo", _r[3], [0, 60, 100, 80]);
+}
+function test_keyboard_append() {
+    selftest_eq("teclado: minúscula → mayúscula", keyboard_append("", "a"), "A");
+    selftest_eq("teclado: eñe", keyboard_append("NI", "ñ"), "NIÑ");
+    selftest_eq("teclado: espacio", keyboard_append("AB", " "), "AB ");
+    selftest_eq("teclado: sin espacio doble", keyboard_append("AB ", " "), "AB ");
+    selftest_eq("teclado: sin espacio al principio", keyboard_append("", " "), "");
+    selftest_eq("teclado: caracter raro", keyboard_append("A", "@"), "A");
+    selftest_eq("teclado: máximo", keyboard_append("ABCDEFGHIJKL", "M"), "ABCDEFGHIJKL");
+}
+function test_keyboard_backspace() {
+    selftest_eq("teclado: borrar", keyboard_backspace("ABÑ"), "AB");
+    selftest_eq("teclado: borrar vacío", keyboard_backspace(""), "");
+}
+function test_profile_name_error() {
+    var _a = profile_create("BRYAN");
+    selftest_eq("nombre: vacío", profile_name_error("  "), "profile.err_empty");
+    selftest_eq("nombre: ocupado", profile_name_error("bryan"), "profile.err_taken");
+    selftest_eq("nombre: el suyo al renombrar", profile_name_error("bryan", _a), "");
+    selftest_eq("nombre: libre", profile_name_error("VICTOR"), "");
+    for (var i = 0; i < PROFILE_MAX - 1; i++) profile_create("P" + string(i));
+    selftest_eq("nombre: lleno al crear", profile_name_error("OTRO", -1, true), "profile.err_full");
+    selftest_eq("nombre: lleno no importa al renombrar", profile_name_error("OTRO", _a), "");
+}
+function test_profile_random_name() {
+    var _ok = true;
+    for (var i = 0; i < 30; i++) {
+        var _n = profile_random_name();
+        if (_n == "" || string_length(_n) > PROFILE_NAME_MAX || profile_name_clean(_n) != _n || profile_name_error(_n) != "") _ok = false;
+        if (profiles_count() < PROFILE_MAX - 1) profile_create(_n);
+    }
+    selftest_check("nombre al azar: válido, ≤ 12 y libre", _ok);
+}
+/// @desc Aprieta el botón de etiqueta _label de la pantalla de arriba (como si se confirmara).
+function selftest_press_label(_m, _label) {
+    var _s = ui_menu_top(_m);
+    for (var i = 0; i < array_length(_s.items); i++) if (_s.items[i].label == _label) { _s.items[i].act(_m); return true; }
+    return false;
+}
+function test_keyboard_screen() {
+    global.selftest_kb = "";
+    var _m = ui_menu_create();
+    ui_menu_push(_m, menu_screen_soon("menu.title"));
+    ui_menu_push(_m, menu_screen_keyboard({ title: "profile.new", value: "",
+        on_ok: function(_menu, _name) { global.selftest_kb = _name; ui_menu_pop(_menu); return ""; },
+        on_cancel: function(_menu) { ui_menu_pop(_menu); } }));
+    selftest_press_label(_m, "A");
+    selftest_press_label(_m, "B");
+    selftest_eq("teclado: lo escrito", ui_menu_top(_m).value, "AB");
+    selftest_press_label(_m, "keyboard.ok");
+    selftest_eq("teclado: OK entrega el nombre", global.selftest_kb, "AB");
+    selftest_eq("teclado: OK cierra", array_length(_m.stack), 1);
+
+    ui_menu_push(_m, menu_screen_keyboard({ title: "profile.new", value: "BRYAN",
+        on_ok: function(_menu, _name) { return "profile.err_taken"; }, on_cancel: function(_menu) { ui_menu_pop(_menu); } }));
+    selftest_press_label(_m, "keyboard.ok");
+    selftest_eq("teclado: con error no se cierra", ui_menu_top(_m)[$ "error"], "profile.err_taken");
+    selftest_press_label(_m, "keyboard.random");
+    selftest_check("teclado: al azar escribe un nombre", ui_menu_top(_m).value != "BRYAN" && ui_menu_top(_m).value != "");
+    selftest_eq("teclado: al azar borra el error", ui_menu_top(_m).error, "");
+    selftest_press_label(_m, "keyboard.cancel");
+    selftest_eq("teclado: cancelar cierra", array_length(_m.stack), 1);
+}
+function test_keyboard_grid_nav() {
+    var _m = ui_menu_create();
+    ui_menu_push(_m, menu_screen_keyboard({ title: "profile.new", value: "",
+        on_ok: function(_menu, _name) { return ""; }, on_cancel: function(_menu) {} }));
+    var _s = ui_menu_top(_m);
+    ui_menu_step(_m, selftest_nav({ dy: 1 }));
+    selftest_eq("teclado: abajo desde A → K", _s.items[_s.focus].label, "K");
+    _s.focus = 9;   // J
+    ui_menu_step(_m, selftest_nav({ dx: 1 }));
+    selftest_eq("teclado: derecha desde J no se sale", _s.items[_s.focus].label, "J");
 }

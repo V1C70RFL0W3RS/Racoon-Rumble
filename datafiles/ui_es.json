@@ -187,5 +187,50 @@
     "corona_lata": "Corona de lata",
     "calavera": "Calavera",
     "tapa_tacho": "Tapa de tacho"
+  },
+  "keyboard": {
+    "space": "Espacio",
+    "delete": "Borrar",
+    "random": "Al azar",
+    "cancel": "Cancelar",
+    "ok": "OK",
+    "name": "{nombre}_"
+  },
+  "profile": {
+    "new": "Tu nombre",
+    "rename": "Nuevo nombre",
+    "err_empty": "Escribe un nombre",
+    "err_taken": "Ese nombre ya existe",
+    "err_full": "Ya hay 8 perfiles: borra uno"
+  },
+  "names": {
+    "a": [
+      "MAPACHE",
+      "TACHO",
+      "RATA",
+      "GATO",
+      "LATA",
+      "BOLSA",
+      "CHICLE",
+      "TAPA",
+      "POLILLA",
+      "PALOMA",
+      "CARTON",
+      "FIDEO"
+    ],
+    "b": [
+      "TURBIO",
+      "VELOZ",
+      "LOCO",
+      "FEROZ",
+      "SUCIO",
+      "FINO",
+      "TOXICO",
+      "REY",
+      "ROTO",
+      "FELIZ",
+      "AGRIO",
+      "LISTO"
+    ]
   }
 }

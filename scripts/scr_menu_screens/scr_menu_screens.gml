@@ -485,3 +485,62 @@ function menu_lobby_draw_center() {
     }
     draw_set_halign(fa_left);
 }
+
+// =============================================================================
+// TECLADO EN PANTALLA (perfiles P3, plan_perfiles.md §6.4): escribir un nombre con mando, mouse, dedo o teclado.
+// =============================================================================
+
+/// @desc Pantalla de teclado. _opts = { title (clave), value (texto inicial), on_ok(menu, nombre) → "" o clave de
+///       error (si hay error la pantalla sigue y lo muestra; si no, on_ok la cierra), on_cancel(menu), except_id
+///       (perfil que se renombra: para el nombre al azar) }. Lo escrito queda en la pantalla (value).
+///       Con teclado físico (si el dueño del menú no es un mando) se escribe directo: lo escrito se agrega, el foco
+///       pasa a OK (Enter confirma) y Retroceso borra.
+function menu_screen_keyboard(_opts) {
+    keyboard_string = "";   // lo que se tecleó antes no cuenta
+    var _s = { id: "keyboard", title: _opts.title, layout: "grid", cols: 10, style: "plate",
+               value: _opts[$ "value"] ?? "", error: "", except_id: _opts[$ "except_id"] ?? -1,
+               on_ok: _opts.on_ok, on_cancel: _opts.on_cancel };
+    var _items = [];
+    var _letters = ["A","B","C","D","E","F","G","H","I","J","K","L","M","N","Ñ","O","P","Q","R","S","T","U","V","W","X","Y","Z"];
+    for (var i = 0; i < array_length(_letters); i++) {
+        array_push(_items, ui_button(_letters[i], method({ ch: _letters[i] }, function(_m) { menu_keyboard_type(_m, ch); }), { raw: true }));
+    }
+    array_push(_items, ui_button("keyboard.space",  function(_m) { menu_keyboard_type(_m, " "); }, { span: 3 }));
+    array_push(_items, ui_button("keyboard.delete", function(_m) { var _k = ui_menu_top(_m); _k.value = keyboard_backspace(_k.value); _k.error = ""; }, { span: 2 }));
+    array_push(_items, ui_button("keyboard.random", function(_m) { var _k = ui_menu_top(_m); _k.value = profile_random_name(_k.except_id); _k.error = ""; }, { span: 3 }));
+    array_push(_items, ui_button("keyboard.cancel", function(_m) { ui_menu_top(_m).on_cancel(_m); }, { span: 2 }));
+    array_push(_items, ui_button("keyboard.ok",     function(_m) { var _k = ui_menu_top(_m); _k.error = _k.on_ok(_m, profile_name_clean(_k.value)); }, { span: 3 }));
+    _s.items = _items;
+    _s.on_back = function(_m) { ui_menu_top(_m).on_cancel(_m); };
+    _s.area = function() {
+        var _safe = ui_safe_rect();
+        var _sw = _safe[2] - _safe[0], _w = _sw * UI_KEYBOARD_W;
+        var _x1 = _safe[0] + (_sw - _w) / 2, _y = _safe[1] + (_safe[3] - _safe[1]) * UI_KEYBOARD_TOP;
+        return [_x1, _y, _x1 + _w, _y];
+    };
+    _s.custom_step = function(_m, _nav) {   // teclado físico: escribe y no navega en ese frame
+        var _k = ui_menu_top(_m);
+        if (_m.owner != undefined && _m.owner[0] == "gamepad") return false;
+        if (keyboard_check_pressed(vk_backspace)) { _k.value = keyboard_backspace(_k.value); _k.error = ""; keyboard_string = ""; return true; }
+        if (keyboard_string == "") return false;
+        var _typed = keyboard_string;
+        keyboard_string = "";
+        for (var i = 1; i <= string_length(_typed); i++) _k.value = keyboard_append(_k.value, string_char_at(_typed, i));
+        _k.error = "";
+        _k.focus = array_length(_k.items) - 1;   // OK: Enter confirma
+        return true;
+    };
+    _s.draw_extra = function(_m) {
+        var _k = ui_menu_top(_m);
+        ui_draw_logo(text("keyboard.name", { nombre: _k.value }), UI_KEYBOARD_NAME_Y);   // grande, como el título
+        if (_k.error != "") ui_draw_body(text(_k.error), UI_KEYBOARD_NAME_Y + 0.08, c_red);
+    };
+    return _s;
+}
+
+/// @desc Tecla de letra o espacio del teclado en pantalla.
+function menu_keyboard_type(_m, _ch) {
+    var _k = ui_menu_top(_m);
+    _k.value = keyboard_append(_k.value, _ch);
+    _k.error = "";
+}

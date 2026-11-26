@@ -135,6 +135,26 @@ function ui_layout_lobby(_items, _area, _row_h) {
     return _out;
 }
 
+/// @desc Grilla: celdas de igual ancho en _cols columnas, de izquierda a derecha y de arriba a abajo; un ítem con
+///       span ocupa varias (si no entra en la fila, pasa a la siguiente). _area = [x1, y1, x2, _] (solo arriba y
+///       ancho). La navegación del motor anda sola (va por posición). La usan el teclado en pantalla y las grillas
+///       de gorros y logros. _items = los ítems VISIBLES.
+function ui_layout_grid(_items, _area, _cols, _row_h, _gap) {
+    var _cw = (_area[2] - _area[0] - (_cols - 1) * _gap) / _cols;
+    var _out = [];
+    var _col = 0, _row = 0;
+    for (var i = 0; i < array_length(_items); i++) {
+        var _span = clamp(_items[i][$ "span"] ?? 1, 1, _cols);
+        if (_col + _span > _cols) { _col = 0; _row++; }
+        var _x = _area[0] + _col * (_cw + _gap);
+        var _y = _area[1] + _row * (_row_h + _gap);
+        array_push(_out, [_x, _y, _x + _span * _cw + (_span - 1) * _gap, _y + _row_h]);
+        _col += _span;
+        if (_col >= _cols) { _col = 0; _row++; }
+    }
+    return _out;
+}
+
 /// @desc Placas (celular): una debajo de la otra a todo el ancho; la principal (primary) más alta; dos seguidas con
 ///       half comparten la fila (p. ej. Opciones y Créditos). _items = los ítems VISIBLES.
 function ui_layout_plates(_items, _area, _row_h, _gap) {
@@ -185,6 +205,7 @@ function ui_menu_rects(_m, _s) {
     var _vis = ui_menu_visible(_s);
     var _items = [];
     for (var i = 0; i < array_length(_vis); i++) array_push(_items, _s.items[_vis[i]]);
+    if (ui_menu_layout(_s) == "grid") return ui_layout_grid(_items, _area, _s.cols, _rh, round(_rh * UI_ROW_GAP_MULT));
     if (ui_menu_layout(_s) == "lobby") {
         return ui_layout_lobby(_items, [_safe[0], _safe[1] + (_safe[3] - _safe[1]) * UI_LOBBY_TOP,
                                         _safe[2], _safe[1] + (_safe[3] - _safe[1]) * UI_PLATES_BOTTOM], _rh);

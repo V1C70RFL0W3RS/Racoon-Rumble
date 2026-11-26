@@ -13,11 +13,12 @@ function ui_widget(_kind, _label, _step, _draw) {
 }
 
 /// @desc Botón: confirmar corre _act(menu) (recibe el menú dueño: ver ui_menu_step).
-///       _opts = { icon, primary, half } (opcional, para las placas del celular).
+///       _opts = { icon, primary, half } (opcional, para las placas del celular), span (celdas en la grilla) y
+///       raw (la etiqueta se dibuja tal cual, sin buscarla en los textos: p. ej. las letras del teclado).
 function ui_button(_label, _act, _opts = {}) {
     var _w = ui_widget("button", _label,
         function(_it, _nav, _rect) { if (_nav.confirm) _it.act(_nav.menu); },
-        function(_it, _rect, _focused, _sc, _st = "", _pr = false) { ui_draw_button_box(_rect, _focused, text(_it.label), _sc, _st, _pr, _it); });
+        function(_it, _rect, _focused, _sc, _st = "", _pr = false) { ui_draw_button_box(_rect, _focused, (_it[$ "raw"] ?? false) ? _it.label : text(_it.label), _sc, _st, _pr, _it); });
     _w.act = _act;
     var _k = variable_struct_get_names(_opts);
     for (var i = 0; i < array_length(_k); i++) _w[$ _k[i]] = _opts[$ _k[i]];
