@@ -150,14 +150,22 @@ function tv_program_credits(_info) {
 // CONTROL REMOTO DE LA PAUSA
 // =============================================================================
 
-/// @desc Dónde va el control remoto (pegado a la derecha) para que entren _rows_h px de botones en su panel.
-///       Si hace falta, sale por abajo de la pantalla (la mano lo sostiene desde ahí). Devuelve
-///       { x, y, scale, area: [x1, y1, x2, y2] } (area = panel de los botones, en la GUI).
-function pause_remote_layout(_w, _h, _rows_h) {
-    var _s = max(1, floor(_h * 0.75 / sprite_get_height(spr_pause_remote)), ceil(_rows_h / PAUSE_REMOTE_PANEL_H));
+/// @desc Dónde va el control remoto (pegado a la derecha del rectángulo seguro _safe) para que en su panel entren
+///       _rows_h px de botones y la etiqueta más ancha (_label_w px). Puede salir por abajo de la pantalla (la mano lo
+///       sostiene desde ahí), pero el panel nunca: la escala tiene un tope para que entre a lo alto y a lo ancho.
+///       Devuelve { x, y, scale, area: [x1, y1, x2, y2] } (area = panel de los botones, en la GUI).
+function pause_remote_layout(_w, _h, _rows_h, _label_w = 0, _safe = undefined) {
+    _safe ??= [0, 0, _w, _h];
+    var _sh = _safe[3] - _safe[1], _sw = _safe[2] - _safe[0];
+    var _panel_w = PAUSE_REMOTE_PANEL_X2 - PAUSE_REMOTE_PANEL_X1;
+    var _s = max(floor(_h * 0.75 / sprite_get_height(spr_pause_remote)),
+                 ceil(_rows_h / PAUSE_REMOTE_PANEL_H), ceil((_label_w + PAUSE_REMOTE_LABEL_PAD) / _panel_w));
+    var _s_max = max(1, min(floor(_sh * 0.92 / PAUSE_REMOTE_PANEL_H), floor(_sw * 0.5 / sprite_get_width(spr_pause_remote))));
+    _s = clamp(_s, 1, _s_max);
     var _rw = sprite_get_width(spr_pause_remote) * _s;
-    var _x = max(0, _w - round(_w * 0.04) - _rw);
-    var _y = min(round(_h * 0.10), _h - round(_h * 0.04) - PAUSE_REMOTE_PANEL_BOTTOM * _s);
+    var _x = max(_safe[0], _safe[2] - round(_w * 0.04) - _rw);
+    var _y = min(_safe[1] + round(_h * 0.06), _safe[3] - PAUSE_REMOTE_PANEL_BOTTOM * _s);
+    _y = max(_y, _safe[1] - PAUSE_REMOTE_PANEL_Y1 * _s);   // el panel (no el control entero) arranca dentro de la pantalla
     return { x: _x, y: _y, scale: _s,
              area: [_x + PAUSE_REMOTE_PANEL_X1 * _s, _y + PAUSE_REMOTE_PANEL_Y1 * _s,
                     _x + PAUSE_REMOTE_PANEL_X2 * _s, _y + PAUSE_REMOTE_PANEL_BOTTOM * _s] };

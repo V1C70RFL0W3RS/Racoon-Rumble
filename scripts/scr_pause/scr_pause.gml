@@ -146,9 +146,7 @@ function pause_screen(_mode) {
         title: "pause.title",
         layout: "column",
         items: _items,
-        area: method({ n: array_length(_items) }, function() {   // los botones van en el panel del control remoto
-            return pause_remote_layout(display_get_gui_width(), display_get_gui_height(), ui_menu_rows_h(n)).area;
-        }),
+        area: method({ items: _items }, function() { return pause_remote_layout_now(items).area; }),   // en el control remoto
         on_back: function(_m) { pause_close(); },   // volver en la primera pantalla = seguir jugando
         draw_extra: function(_m) { pause_draw_info(); },
     };
@@ -228,10 +226,18 @@ function pause_draw() {
     // confirmación usa el lugar de siempre, así el control no tapa la pregunta.
     var _top = ui_menu_top(global.pause.menu);
     if (_top != undefined && _top[$ "id"] == "pause") {
-        var _l = pause_remote_layout(_w, _h, ui_menu_rows_h(array_length(ui_menu_visible(_top))));
-        pause_remote_draw(_l, pause_owner_color());
+        pause_remote_draw(pause_remote_layout_now(_top.items), pause_owner_color());
     }
     ui_menu_draw(global.pause.menu);
+}
+
+/// @desc El control remoto para estos ítems en la pantalla de ahora (mismo cálculo para el dibujo y los botones).
+function pause_remote_layout_now(_items) {
+    draw_set_font(fnt_body);
+    var _lw = 0;
+    for (var i = 0; i < array_length(_items); i++) _lw = max(_lw, string_width(text(_items[i].label)));
+    return pause_remote_layout(display_get_gui_width(), display_get_gui_height(), ui_menu_rows_h(array_length(_items)),
+                               _lw * ui_scale(), ui_safe_rect());
 }
 
 /// @desc Índice (players_joined) del jugador que pausó, o -1.

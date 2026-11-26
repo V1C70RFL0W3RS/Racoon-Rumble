@@ -702,6 +702,7 @@ enum DISPLAY_MODE { WINDOW, BORDERLESS, FULLSCREEN }
 #macro PAUSE_REMOTE_PANEL_Y1     26
 #macro PAUSE_REMOTE_PANEL_BOTTOM 104
 #macro PAUSE_REMOTE_PANEL_H      78   // BOTTOM - Y1
+#macro PAUSE_REMOTE_LABEL_PAD    16   // aire a los costados de la etiqueta en el panel (px de la GUI)
 #macro PAUSE_HAND_DX             8
 #macro PAUSE_HAND_DY             104
 #macro UI_BTN_BORDER           4      // borde del nine-slice de spr_ui_button (px del sprite)

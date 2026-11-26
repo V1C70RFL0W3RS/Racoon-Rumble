@@ -111,6 +111,9 @@ function selftest_list() {
         test_theme_remote_layout,
         test_theme_credits_lines,
         test_menu_sounds,
+        // Arreglos de la revisión de M4
+        test_theme_remote_label_fits,
+        test_theme_remote_tall_rows,
     ];
 }
 
@@ -487,6 +490,16 @@ function test_menu_sounds() {
     ui_menu_push(_m, { title: "b", items: [selftest_btn()] });
     ui_menu_step(_m, selftest_nav({ back: true }));
     selftest_eq("sonido al volver", global.ui_sfx_last, "back");
+}
+
+function test_theme_remote_label_fits() {
+    var _l = pause_remote_layout(1280, 720, 200, 190);
+    selftest_eq("control remoto: entra la etiqueta más larga", _l.area[2] - _l.area[0] >= 190, true);
+}
+function test_theme_remote_tall_rows() {
+    var _l = pause_remote_layout(2400, 1080, 1490, 0, [40, 40, 2360, 1040]);
+    selftest_eq("control remoto: el primer botón queda en pantalla", _l.area[1] >= 40, true);
+    selftest_eq("control remoto: no se sale a lo ancho", _l.x + 64 * _l.scale <= 2360, true);
 }
 
 // =============================================================================
