@@ -1,7 +1,9 @@
 /// @file scr_ui_menu
 /// MOTOR DE MENÚS (ADR-008). Un menú es una PILA de pantallas; cada pantalla es un struct de datos
 ///   { id?, title, items, layout?, area?, tv?, tv_info?, on_close?, on_back?, refresh?, custom_step?, custom_draw?,
-///     draw_extra?, focus }
+///     draw_extra?, on_feedback?, ptr_map?, items_draw?, focus }
+/// (on_feedback(kind) = se movió el foco / se confirmó / se volvió; ptr_map(x, y) = pasa el puntero al espacio de los
+///  botones si la pantalla los dibuja transformados; items_draw: "owner" = los ítems los dibuja la pantalla)
 /// (area = function() -> [x1, y1, x2, y1]: donde van los botones; tv / tv_info = programa del canal de fondo, scr_ui_theme)
 /// y cada ítem es un componente de scr_ui_widgets (mismo contrato step/draw). Este motor es lo único que:
 ///   - lee el input de los menús (ui_menu_read_nav): teclado, mando, mouse y dedo mueven el MISMO foco;
@@ -190,6 +192,11 @@ function ui_menu_step(_m, _nav = ui_menu_read_nav(_m)) {
     // dependen de a quién quedaron ligadas (una función miembro de un struct literal queda ligada al struct).
     _nav = variable_clone(_nav);
     _nav.menu = _m;
+    if (variable_struct_exists(_s, "ptr_map")) {   // botones dibujados girados (la pausa): el puntero se gira al revés
+        var _p = _s.ptr_map(_nav.ptr_x, _nav.ptr_y);
+        _nav.ptr_x = _p[0];
+        _nav.ptr_y = _p[1];
+    }
     if (variable_struct_exists(_s, "refresh")) _s.refresh(_s);
     if (variable_struct_exists(_s, "custom_step") && _s.custom_step(_m, _nav)) return;
 
@@ -206,7 +213,7 @@ function ui_menu_step(_m, _nav = ui_menu_read_nav(_m)) {
             var _r = _rects[i];
             if (point_in_rectangle(_nav.ptr_x, _nav.ptr_y, _r[0], _r[1], _r[2], _r[3])) { _hit = _vis[i]; break; }
         }
-        if (_hit >= 0 && (_nav.ptr_moved || _nav.ptr_pressed) && _hit != _s.focus) { _s.focus = _hit; ui_sfx("move"); }
+        if (_hit >= 0 && (_nav.ptr_moved || _nav.ptr_pressed) && _hit != _s.focus) { _s.focus = _hit; ui_menu_feedback(_s, "move"); }
         if (_nav.ptr_pressed) _m.press_item = _hit;
         var _clicked = _nav.ptr_released && _hit >= 0 && _hit == _m.press_item;
         if (_nav.ptr_released) _m.press_item = -1;
@@ -222,15 +229,15 @@ function ui_menu_step(_m, _nav = ui_menu_read_nav(_m)) {
         }
         if (_vis[_pos] != _s.focus) {
             _s.focus = _vis[_pos];
-            ui_sfx("move");
+            ui_menu_feedback(_s, "move");
         } else {
             // El ítem con foco recibe el resto: confirmar, izquierda/derecha, arrastre.
             var _in = _nav;
             if (_clicked) { _in = ui_nav_empty(); _in.confirm = true; _in.menu = _m; }
             else if (_dx_moves) { _in = variable_clone(_nav); _in.dx = 0; }
             var _ri = array_get_index(_vis, _s.focus);
-            if (_in.confirm) ui_sfx("confirm");
-            else if (_in.dx != 0) ui_sfx("move");
+            if (_in.confirm) ui_menu_feedback(_s, "confirm");
+            else if (_in.dx != 0) ui_menu_feedback(_s, "move");
             _item.step(_item, _in, _rects[_ri]);
             if (ui_menu_top(_m) != _s) return;   // la acción cambió de pantalla
         }
@@ -238,7 +245,24 @@ function ui_menu_step(_m, _nav = ui_menu_read_nav(_m)) {
 
     if (_nav.back) {
         if (variable_struct_exists(_s, "on_back")) _s.on_back(_m);
-        else if (array_length(_m.stack) > 1) { ui_sfx("back"); ui_menu_pop(_m); }
+        else if (array_length(_m.stack) > 1) { ui_menu_feedback(_s, "back"); ui_menu_pop(_m); }
+    }
+}
+
+/// @desc Aviso de interfaz: suena y la pantalla se entera (p. ej. el control remoto de la pausa se mueve).
+function ui_menu_feedback(_s, _kind) {
+    ui_sfx(_kind);
+    if (variable_struct_exists(_s, "on_feedback")) _s.on_feedback(_kind);
+}
+
+/// @desc Dibuja solo los ítems de la pantalla _s (los usa ui_menu_draw, o la pantalla si los dibuja ella).
+function ui_menu_draw_items(_m, _s) {
+    var _vis = ui_menu_visible(_s);
+    var _rects = ui_menu_rects(_m, _s);
+    var _sc = ui_scale();
+    for (var i = 0; i < array_length(_vis); i++) {
+        var _it = _s.items[_vis[i]];
+        _it.draw(_it, _rects[i], _vis[i] == _s.focus, _sc);
     }
 }
 
@@ -249,13 +273,7 @@ function ui_menu_draw(_m) {
     if (variable_struct_exists(_s, "custom_draw")) { _s.custom_draw(_m); return; }
 
     ui_draw_logo(text(_s.title), 0.15);
-    var _vis = ui_menu_visible(_s);
-    var _rects = ui_menu_rects(_m, _s);
-    var _sc = ui_scale();
-    for (var i = 0; i < array_length(_vis); i++) {
-        var _it = _s.items[_vis[i]];
-        _it.draw(_it, _rects[i], _vis[i] == _s.focus, _sc);
-    }
+    if ((_s[$ "items_draw"] ?? "") != "owner") ui_menu_draw_items(_m, _s);
     ui_draw_body(text("hint." + _m.device), UI_HINT_Y, c_ltgray);
     if (variable_struct_exists(_s, "draw_extra")) _s.draw_extra(_m);   // lo propio de la pantalla, encima
 }

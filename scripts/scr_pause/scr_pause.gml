@@ -62,8 +62,14 @@ function pause_open(_owner) {
     _m.owner = _owner;
     _m.device = (_owner[0] == "gamepad") ? "gamepad" : ((_owner[0] == "touch") ? "touch" : "keyboard");
     ui_menu_push(_m, pause_screen(_mode));
-    global.pause = { mode: _mode, owner: _owner, frozen: (_mode == "local"), menu: _m, age: 0 };
+    global.pause = { mode: _mode, owner: _owner, frozen: (_mode == "local"), menu: _m, age: 0,
+                     anim: pause_anim_create(), snap: -1 };
     if (global.pause.frozen) {
+        // Foto del último cuadro: lo desactivado no se dibuja, así que detrás de la pausa se ve esta foto.
+        if (surface_exists(application_surface)) {
+            global.pause.snap = surface_create(surface_get_width(application_surface), surface_get_height(application_surface));
+            surface_copy(global.pause.snap, 0, 0, application_surface);
+        }
         instance_deactivate_all(true);   // true = menos quien llama (obj_game_manager)
         audio_pause_all();
     }
@@ -77,6 +83,7 @@ function pause_close() {
         instance_activate_all();
         audio_resume_all();
     }
+    if (surface_exists(global.pause.snap)) surface_free(global.pause.snap);
     global.pause = undefined;
     global.pause_hold = 1;   // el resto de ESTE frame (los jugadores corren después del manager)
 }
@@ -91,6 +98,7 @@ function pause_step() {
         pause_release_lost_owner(_p.menu);
         // Start del mismo mando (o ⏸ de nuevo) la cierra. El primer frame no lee nada: la tecla que la abrió no
         // debe contar también como "volver".
+        pause_anim_step(_p.anim);
         if (_p.age++ == 0) return;
         if ((_p.owner[0] == "gamepad" && input_menu_pad_pressed(_p.owner, INPUT_PAD_START))
             || (_p.owner[0] == "touch" && ui_button_tapped(pause_touch_button_rect()))) { pause_close(); return; }
@@ -147,6 +155,12 @@ function pause_screen(_mode) {
         layout: "column",
         items: _items,
         area: method({ items: _items }, function() { return pause_remote_layout_now(items).area; }),   // en el control remoto
+        items_draw: "owner",   // los botones se dibujan sobre el control, inclinados (pause_draw)
+        ptr_map: method({ items: _items }, function(_x, _y) {   // el puntero, al espacio del control sin inclinar
+            var _pose = pause_remote_pose(pause_remote_layout_now(items), global.pause.anim);
+            return ui_rotate_point(_x, _y - _pose.ty, _pose.px, _pose.py, -_pose.angle);
+        }),
+        on_feedback: function(_k) { if (global.pause != undefined) pause_anim_feedback(global.pause.anim, _k); },
         on_back: function(_m) { pause_close(); },   // volver en la primera pantalla = seguir jugando
         draw_extra: function(_m) { pause_draw_info(); },
     };
@@ -211,10 +225,13 @@ function pause_draw() {
         if (touch_enabled() && pause_room_allowed(room)) ui_draw_button_box(pause_touch_button_rect(), false, "II", ui_scale());
         return;
     }
-    // Carta de ajuste: 7 barras de colores (tapan todo en local; en LAN se ve la partida detrás).
+    // Detrás: la partida (en local, la foto del momento en que se pausó) y encima la carta de ajuste transparente.
     static _bars = [c_silver, c_yellow, c_aqua, c_lime, c_fuchsia, c_red, c_blue];
     var _w = display_get_gui_width(), _h = display_get_gui_height();
-    draw_set_alpha(global.pause.frozen ? 1 : PAUSE_BARS_ALPHA_LAN);
+    var _snap = global.pause.snap;
+    var _see = !global.pause.frozen || surface_exists(_snap);   // sin foto (se perdió la superficie): barras opacas
+    if (global.pause.frozen && _see) draw_surface_stretched(_snap, 0, 0, _w, _h);
+    draw_set_alpha(_see ? PAUSE_BARS_ALPHA : 1);
     for (var i = 0; i < 7; i++) {
         var _c = _bars[i];
         draw_rectangle_colour(_w * i / 7, 0, _w * (i + 1) / 7, _h, _c, _c, _c, _c, false);
@@ -224,11 +241,17 @@ function pause_draw() {
     draw_set_alpha(1);
     // El control remoto (con la mano de quien pausó) va debajo de los botones solo en la pantalla de pausa; la
     // confirmación usa el lugar de siempre, así el control no tapa la pregunta.
+    ui_menu_draw(global.pause.menu);   // título, ayudas (y los botones de la confirmación)
     var _top = ui_menu_top(global.pause.menu);
     if (_top != undefined && _top[$ "id"] == "pause") {
-        pause_remote_draw(pause_remote_layout_now(_top.items), pause_owner_color());
+        // El control remoto con sus botones, inclinado y con la animación: todo con una matriz de mundo.
+        var _l = pause_remote_layout_now(_top.items);
+        var _pose = pause_remote_pose(_l, global.pause.anim);
+        matrix_set(matrix_world, ui_rotate_matrix(_pose.px, _pose.py, _pose.angle, _pose.ty));
+        pause_remote_draw(_l, pause_owner_color());
+        ui_menu_draw_items(global.pause.menu, _top);
+        matrix_set(matrix_world, matrix_build_identity());
     }
-    ui_menu_draw(global.pause.menu);
 }
 
 /// @desc El control remoto para estos ítems en la pantalla de ahora (mismo cálculo para el dibujo y los botones).

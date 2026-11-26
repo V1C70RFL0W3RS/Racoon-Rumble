@@ -679,8 +679,8 @@ enum DISPLAY_MODE { WINDOW, BORDERLESS, FULLSCREEN }
 #macro UI_BTN_TEXT_FOCUS    make_colour_rgb(8, 33, 14)
 // --- Pausa (scr_pause) ---
 #macro PAUSE_HOST_CLOSE_FRAMES 10   // host que cierra la sala: frames entre avisar a los clientes y cerrar la red
-#macro PAUSE_BARS_ALPHA_LAN    0.35 // barras de la carta de ajuste en LAN (la partida se ve detrás)
-#macro PAUSE_DIM_ALPHA         0.45 // oscurecido encima de las barras, para que se lean los botones
+#macro PAUSE_BARS_ALPHA        0.3  // barras de la carta de ajuste: transparentes (la partida se ve detrás)
+#macro PAUSE_DIM_ALPHA         0.25 // oscurecido encima de las barras, para que se lea el texto
 // --- Estilo TCTV de los menús (scr_ui_theme) ---
 #macro UI_LOGO_SHADOW          make_colour_rgb(160, 40, 40)
 #macro UI_TV_FRAME_BORDER      14     // borde del nine-slice de spr_menu_tv_frame (px del sprite)
@@ -705,4 +705,11 @@ enum DISPLAY_MODE { WINDOW, BORDERLESS, FULLSCREEN }
 #macro PAUSE_REMOTE_LABEL_PAD    16   // aire a los costados de la etiqueta en el panel (px de la GUI)
 #macro PAUSE_HAND_DX             8
 #macro PAUSE_HAND_DY             104
+#macro PAUSE_ARM_ROWS            3    // filas de abajo de spr_pause_hand que se estiran como antebrazo
+#macro PAUSE_TILT_DEG            8    // inclinación del control (grados, antihorario)
+#macro PAUSE_WOBBLE_KICK         2.5  // balanceo al mover el foco (grados)
+#macro PAUSE_WOBBLE_SPRING       0.18 // resorte del balanceo
+#macro PAUSE_WOBBLE_DAMP         0.78 // amortiguación del balanceo
+#macro PAUSE_PRESS_PX            3    // cuánto se hunde al apretar (px del control)
+#macro PAUSE_PRESS_DECAY         0.1  // y cuánto vuelve por frame
 #macro UI_BTN_BORDER           4      // borde del nine-slice de spr_ui_button (px del sprite)

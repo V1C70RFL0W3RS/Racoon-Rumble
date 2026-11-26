@@ -171,11 +171,58 @@ function pause_remote_layout(_w, _h, _rows_h, _label_w = 0, _safe = undefined) {
                     _x + PAUSE_REMOTE_PANEL_X2 * _s, _y + PAUSE_REMOTE_PANEL_BOTTOM * _s] };
 }
 
-/// @desc Dibuja el control remoto y, encima de su parte de abajo, la mano del mapache del color de quien pausó.
+/// @desc Gira el punto (_x, _y) _deg grados alrededor de (_px, _py), antihorario como lo ve el jugador (y hacia abajo).
+///       Con -_deg se deshace: así el puntero sabe qué botón tocó en un control dibujado inclinado.
+function ui_rotate_point(_x, _y, _px, _py, _deg) {
+    var _c = dcos(_deg), _s = dsin(_deg);
+    var _dx = _x - _px, _dy = _y - _py;
+    return [_px + _dx * _c + _dy * _s, _py - _dx * _s + _dy * _c];
+}
+
+/// @desc Matriz de mundo que hace lo mismo que ui_rotate_point (y además baja _ty px): para dibujar girado.
+function ui_rotate_matrix(_px, _py, _deg, _ty = 0) {
+    var _c = dcos(_deg), _s = dsin(_deg);
+    return [_c, -_s, 0, 0,
+            _s,  _c, 0, 0,
+            0,   0,  1, 0,
+            _px - _px * _c - _py * _s, _py + _px * _s - _py * _c + _ty, 0, 1];
+}
+
+// --- Animación del control remoto (un resorte): se balancea al mover el foco y se hunde al apretar ---
+function pause_anim_create() {
+    return { wobble: 0, vel: 0, press: 0, side: 1 };
+}
+function pause_anim_feedback(_a, _kind) {
+    if (_kind == "confirm") { _a.press = 1; return; }
+    _a.vel += PAUSE_WOBBLE_KICK * _a.side;   // de un lado y del otro, alternando
+    _a.wobble += PAUSE_WOBBLE_KICK * _a.side;
+    _a.side = -_a.side;
+}
+function pause_anim_step(_a) {
+    _a.vel = (_a.vel - _a.wobble * PAUSE_WOBBLE_SPRING) * PAUSE_WOBBLE_DAMP;
+    _a.wobble += _a.vel;
+    _a.press = max(0, _a.press - PAUSE_PRESS_DECAY);
+}
+
+/// @desc Pose del control: inclinación (fija + balanceo), cuánto se hunde y alrededor de qué punto gira (el centro
+///       del panel de botones).
+function pause_remote_pose(_l, _anim) {
+    var _a = _l.area;
+    return { px: (_a[0] + _a[2]) / 2, py: (_a[1] + _a[3]) / 2,
+             angle: PAUSE_TILT_DEG + _anim.wobble, ty: _anim.press * PAUSE_PRESS_PX * _l.scale };
+}
+
+/// @desc Dibuja el control remoto y la mano del mapache (del color de quien pausó; -1 = gris) con la matriz que ya
+///       esté puesta. El antebrazo sigue hasta abajo de la pantalla (antes quedaba cortado).
 function pause_remote_draw(_l, _color_index) {
     draw_sprite_ext(spr_pause_remote, 0, _l.x, _l.y, _l.scale, _l.scale, 0, c_white, 1);
     if (_color_index >= 0) palette_apply(_color_index);
-    draw_sprite_ext(spr_pause_hand, 0, _l.x - PAUSE_HAND_DX * _l.scale, _l.y + PAUSE_HAND_DY * _l.scale,
-                    _l.scale, _l.scale, 0, c_white, 1);
+    var _hx = _l.x - PAUSE_HAND_DX * _l.scale, _hy = _l.y + PAUSE_HAND_DY * _l.scale;
+    draw_sprite_ext(spr_pause_hand, 0, _hx, _hy, _l.scale, _l.scale, 0, c_white, 1);
+    // Antebrazo: las últimas filas de la mano, estiradas hasta bien abajo (también cubre la inclinación).
+    var _sh = sprite_get_height(spr_pause_hand);
+    var _ext = display_get_gui_height();
+    draw_sprite_part_ext(spr_pause_hand, 0, 0, _sh - PAUSE_ARM_ROWS, sprite_get_width(spr_pause_hand), PAUSE_ARM_ROWS,
+                         _hx, _hy + _sh * _l.scale, _l.scale, _ext / PAUSE_ARM_ROWS, c_white, 1);
     if (_color_index >= 0) shader_reset();
 }

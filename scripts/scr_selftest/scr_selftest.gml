@@ -113,6 +113,10 @@ function selftest_list() {
         // Arreglos de la revisión de M4
         test_theme_remote_label_fits,
         test_theme_remote_tall_rows,
+        // Pausa inclinada y animada
+        test_rotate_point,
+        test_pause_anim,
+        test_menu_feedback_hook,
     ];
 }
 
@@ -494,6 +498,34 @@ function test_theme_remote_tall_rows() {
     var _l = pause_remote_layout(2400, 1080, 1490, 0, [40, 40, 2360, 1040]);
     selftest_eq("control remoto: el primer botón queda en pantalla", _l.area[1] >= 40, true);
     selftest_eq("control remoto: no se sale a lo ancho", _l.x + 64 * _l.scale <= 2360, true);
+}
+
+function test_rotate_point() {
+    var _p = ui_rotate_point(10, 0, 0, 0, 90);   // antihorario con y hacia abajo: (10, 0) -> (0, -10)
+    selftest_eq("rotar 90°", [round(_p[0]), round(_p[1])], [0, -10]);
+    var _q = ui_rotate_point(37, 12, 5, 7, 8);
+    var _r = ui_rotate_point(_q[0], _q[1], 5, 7, -8);
+    selftest_eq("rotar y volver", [round(_r[0] * 1000) / 1000, round(_r[1] * 1000) / 1000], [37, 12]);
+}
+function test_pause_anim() {
+    var _a = pause_anim_create();
+    pause_anim_feedback(_a, "move");
+    selftest_eq("mover: el control se balancea", _a.wobble != 0, true);
+    repeat (180) pause_anim_step(_a);
+    selftest_eq("el balanceo se calma", abs(_a.wobble) < 0.05, true);
+    pause_anim_feedback(_a, "confirm");
+    selftest_eq("apretar: el control se hunde", _a.press, 1);
+    repeat (60) pause_anim_step(_a);
+    selftest_eq("y vuelve", _a.press, 0);
+}
+function test_menu_feedback_hook() {
+    var _c = { kinds: [] };
+    var _m = ui_menu_create();
+    ui_menu_push(_m, { title: "t", items: [selftest_btn(), selftest_btn()], layout: "column",
+                       on_feedback: method(_c, function(_k) { array_push(kinds, _k); }) });
+    ui_menu_step(_m, selftest_nav({ dy: 1 }));
+    ui_menu_step(_m, selftest_nav({ confirm: true }));
+    selftest_eq("la pantalla se entera de mover y confirmar", _c.kinds, ["move", "confirm"]);
 }
 
 // =============================================================================
