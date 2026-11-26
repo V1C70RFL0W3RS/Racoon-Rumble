@@ -155,6 +155,20 @@ function ui_layout_grid(_items, _area, _cols, _row_h, _gap) {
     return _out;
 }
 
+/// @desc La grilla, achicando las filas (hasta _min_h, lo mínimo tocable) si no entra antes de _bottom: un celular
+///       bajo con filas de 10 mm. Separación = alto de fila × _gap_mult.
+function ui_layout_grid_fit(_items, _area, _cols, _row_h, _gap_mult, _bottom, _min_h) {
+    var _r = ui_layout_grid(_items, _area, _cols, _row_h, round(_row_h * _gap_mult));
+    var _n = array_length(_r);
+    var _used = (_n > 0) ? _r[_n - 1][3] - _area[1] : 0;
+    var _avail = _bottom - _area[1];
+    if (_used > _avail && _used > 0) {
+        var _rh = max(_min_h, floor(_row_h * _avail / _used));
+        _r = ui_layout_grid(_items, _area, _cols, _rh, round(_rh * _gap_mult));
+    }
+    return _r;
+}
+
 /// @desc Placas (celular): una debajo de la otra a todo el ancho; la principal (primary) más alta; dos seguidas con
 ///       half comparten la fila (p. ej. Opciones y Créditos). _items = los ítems VISIBLES.
 function ui_layout_plates(_items, _area, _row_h, _gap) {
@@ -205,7 +219,10 @@ function ui_menu_rects(_m, _s) {
     var _vis = ui_menu_visible(_s);
     var _items = [];
     for (var i = 0; i < array_length(_vis); i++) array_push(_items, _s.items[_vis[i]]);
-    if (ui_menu_layout(_s) == "grid") return ui_layout_grid(_items, _area, _s.cols, _rh, round(_rh * UI_ROW_GAP_MULT));
+    if (ui_menu_layout(_s) == "grid") {
+        return ui_layout_grid_fit(_items, _area, _s[$ "cols"] ?? 2, _rh, UI_ROW_GAP_MULT,
+                                  _safe[1] + (_safe[3] - _safe[1]) * UI_PLATES_BOTTOM, ui_touch_min_px());
+    }
     if (ui_menu_layout(_s) == "lobby") {
         return ui_layout_lobby(_items, [_safe[0], _safe[1] + (_safe[3] - _safe[1]) * UI_LOBBY_TOP,
                                         _safe[2], _safe[1] + (_safe[3] - _safe[1]) * UI_PLATES_BOTTOM], _rh);

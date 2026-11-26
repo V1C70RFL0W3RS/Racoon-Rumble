@@ -681,6 +681,7 @@ enum DISPLAY_MODE { WINDOW, BORDERLESS, FULLSCREEN }
 #macro UI_MENU_W_PC         0.40   // ancho de la columna de botones en PC (fracción del ancho seguro)
 #macro UI_KEYBOARD_W        0.70   // teclado en pantalla: ancho (fracción del ancho seguro)
 #macro UI_KEYBOARD_TOP      0.40   // teclado en pantalla: donde empiezan las teclas (fracción del alto seguro)
+#macro KEYBOARD_STALE_MS    200    // teclado en pantalla: lo tecleado mientras no estaba arriba más de esto se descarta
 #macro UI_KEYBOARD_NAME_Y   0.28   // teclado en pantalla: el nombre que se escribe (fracción del alto de la GUI)
 #macro UI_MENU_W_PLATES     0.42   // ancho de la columna de placas (celular / táctil)
 #macro UI_PLATES_TOP        0.26   // primera placa (fracción del alto seguro)

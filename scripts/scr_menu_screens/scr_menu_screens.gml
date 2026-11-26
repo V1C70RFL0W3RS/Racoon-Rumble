@@ -507,9 +507,17 @@ function menu_screen_keyboard(_opts) {
     }
     array_push(_items, ui_button("keyboard.space",  function(_m) { menu_keyboard_type(_m, " "); }, { span: 3 }));
     array_push(_items, ui_button("keyboard.delete", function(_m) { var _k = ui_menu_top(_m); _k.value = keyboard_backspace(_k.value); _k.error = ""; }, { span: 2 }));
-    array_push(_items, ui_button("keyboard.random", function(_m) { var _k = ui_menu_top(_m); _k.value = profile_random_name(_k.except_id); _k.error = ""; }, { span: 3 }));
+    array_push(_items, ui_button("keyboard.random", function(_m) {
+        var _k = ui_menu_top(_m);
+        var _n = profile_random_name(_k.except_id, profile_name_clean(_k.value));   // otro distinto del que se ve
+        if (_n != "") { _k.value = _n; _k.error = ""; }                              // sin nombres: queda lo escrito
+    }, { span: 3 }));
     array_push(_items, ui_button("keyboard.cancel", function(_m) { ui_menu_top(_m).on_cancel(_m); }, { span: 2 }));
-    array_push(_items, ui_button("keyboard.ok",     function(_m) { var _k = ui_menu_top(_m); _k.error = _k.on_ok(_m, profile_name_clean(_k.value)); }, { span: 3 }));
+    array_push(_items, ui_button("keyboard.ok",     function(_m) {
+        var _k = ui_menu_top(_m);
+        var _err = _k.on_ok(_m, profile_name_clean(_k.value));
+        _k.error = is_string(_err) ? _err : "";   // on_ok sin respuesta = todo bien
+    }, { span: 3 }));
     _s.items = _items;
     _s.on_back = function(_m) { ui_menu_top(_m).on_cancel(_m); };
     _s.area = function() {
@@ -518,9 +526,18 @@ function menu_screen_keyboard(_opts) {
         var _x1 = _safe[0] + (_sw - _w) / 2, _y = _safe[1] + (_safe[3] - _safe[1]) * UI_KEYBOARD_TOP;
         return [_x1, _y, _x1 + _w, _y];
     };
-    _s.custom_step = function(_m, _nav) {   // teclado físico: escribe y no navega en ese frame
+    _s.custom_step = function(_m, _nav) {   // teclado físico: escribe y las letras no navegan
         var _k = ui_menu_top(_m);
-        if (_m.owner != undefined && _m.owner[0] == "gamepad") return false;
+        if (!keyboard_physical_ok(_m.owner, touch_is_mobile())) return false;   // mando, dedo, Teclado 2, celular
+        // Lo tecleado mientras esta pantalla no estaba arriba (otra encima, otra room) no cuenta.
+        if (current_time - (_k[$ "kb_time"] ?? -infinity) > KEYBOARD_STALE_MS) keyboard_string = "";
+        _k.kb_time = current_time;
+        // Con una letra o el espacio apretados (W/A/S/D, Q/E, Espacio) no se navega: se está escribiendo.
+        var _letters = keyboard_check(ord("W")) || keyboard_check(ord("A")) || keyboard_check(ord("S")) || keyboard_check(ord("D"))
+                    || keyboard_check(ord("Q")) || keyboard_check(ord("E")) || keyboard_check(vk_space);
+        var _arrows = keyboard_check(vk_up) || keyboard_check(vk_down) || keyboard_check(vk_left) || keyboard_check(vk_right);
+        keyboard_nav_filter(_nav, _letters, _arrows);
+        if (_letters && !_arrows) { _m.rep_x.dir = 0; _m.rep_y.dir = 0; }
         if (keyboard_check_pressed(vk_backspace)) { _k.value = keyboard_backspace(_k.value); _k.error = ""; keyboard_string = ""; return true; }
         if (keyboard_string == "") return false;
         var _typed = keyboard_string;
@@ -536,6 +553,22 @@ function menu_screen_keyboard(_opts) {
         if (_k.error != "") ui_draw_body(text(_k.error), UI_KEYBOARD_NAME_Y + 0.08, c_red);
     };
     return _s;
+}
+
+/// @desc ¿Se escribe con el teclado físico en el teclado en pantalla? No con dueño de mando, de dedo o de Teclado 2
+///       (flechas y numérico: no escribe letras), ni en el celular (Retroceso es el "atrás" de Android: cancela).
+function keyboard_physical_ok(_owner, _mobile) {
+    if (_mobile) return false;
+    return _owner == undefined || _owner[0] == "keyboard";
+}
+
+/// @desc Mientras se escribe con letras (W/A/S/D/Q/E o Espacio apretados, sin flechas) el menú no navega, no
+///       cambia de pestaña ni confirma. _nav se modifica y se devuelve.
+function keyboard_nav_filter(_nav, _letters_held, _arrows_held) {
+    if (_letters_held && !_arrows_held) {
+        _nav.dx = 0; _nav.dy = 0; _nav.tab = 0; _nav.confirm = false; _nav.confirm_held = false;
+    }
+    return _nav;
 }
 
 /// @desc Tecla de letra o espacio del teclado en pantalla.

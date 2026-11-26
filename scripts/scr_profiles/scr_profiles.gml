@@ -110,20 +110,21 @@ function profile_name_error(_name, _except_id = -1, _creating = false) {
 
 /// @desc Nombre gracioso al azar que esté libre y entre en PROFILE_NAME_MAX ("TACHO VELOZ"): una palabra de
 ///       names.a + una de names.b (ui_es.json); si ninguna pareja sirve, una sola palabra. "" si no queda ninguno.
-function profile_random_name(_except_id = -1) {
+///       _avoid = un nombre que no tiene que salir (el que ya se ve en el teclado).
+function profile_random_name(_except_id = -1, _avoid = "") {
     var _names = global.ui_text[$ "names"] ?? {};
     var _a = _names[$ "a"] ?? [], _b = _names[$ "b"] ?? [];
     var _ok = [];
     for (var i = 0; i < array_length(_a); i++) {
         for (var j = 0; j < array_length(_b); j++) {
             var _n = profile_name_clean(_a[i] + " " + _b[j]);
-            if (_n == _a[i] + " " + _b[j] && profile_name_error(_n, _except_id) == "") array_push(_ok, _n);   // entra entero
+            if (_n == _a[i] + " " + _b[j] && _n != _avoid && profile_name_error(_n, _except_id) == "") array_push(_ok, _n);   // entra entero
         }
     }
     if (array_length(_ok) == 0) {
         for (var i = 0; i < array_length(_a); i++) {
             var _n = profile_name_clean(_a[i]);
-            if (profile_name_error(_n, _except_id) == "") array_push(_ok, _n);
+            if (_n != _avoid && profile_name_error(_n, _except_id) == "") array_push(_ok, _n);
         }
     }
     return (array_length(_ok) > 0) ? _ok[irandom(array_length(_ok) - 1)] : "";

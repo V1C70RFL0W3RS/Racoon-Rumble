@@ -227,6 +227,11 @@ function selftest_list() {
         test_profile_random_name,
         test_keyboard_screen,
         test_keyboard_grid_nav,
+        test_keyboard_nav_filter,
+        test_keyboard_physical_ok,
+        test_layout_grid_fit,
+        test_profile_random_avoid,
+        test_keyboard_ok_undefined,
     ];
 }
 
@@ -1383,4 +1388,39 @@ function test_keyboard_grid_nav() {
     _s.focus = 9;   // J
     ui_menu_step(_m, selftest_nav({ dx: 1 }));
     selftest_eq("teclado: derecha desde J no se sale", _s.items[_s.focus].label, "J");
+}
+function test_keyboard_nav_filter() {
+    var _n = keyboard_nav_filter(selftest_nav({ dy: 1, dx: -1, tab: 1, confirm: true }), true, false);
+    selftest_eq("teclado: letras apretadas no navegan", [_n.dx, _n.dy, _n.tab, _n.confirm], [0, 0, 0, false]);
+    _n = keyboard_nav_filter(selftest_nav({ dy: 1 }), true, true);
+    selftest_eq("teclado: con flechas sí navega", _n.dy, 1);
+    _n = keyboard_nav_filter(selftest_nav({ dy: 1, confirm: true }), false, false);
+    selftest_eq("teclado: sin letras, nada cambia", [_n.dy, _n.confirm], [1, true]);
+}
+function test_keyboard_physical_ok() {
+    selftest_eq("teclado físico: sin dueño en PC", keyboard_physical_ok(undefined, false), true);
+    selftest_eq("teclado físico: dueño teclado", keyboard_physical_ok(["keyboard", 0], false), true);
+    selftest_eq("teclado físico: dueño mando", keyboard_physical_ok(["gamepad", 0], false), false);
+    selftest_eq("teclado físico: dueño teclado 2", keyboard_physical_ok(["keyboard2", 0], false), false);
+    selftest_eq("teclado físico: dueño dedo", keyboard_physical_ok(["touch", 0], false), false);
+    selftest_eq("teclado físico: en el celular no", keyboard_physical_ok(undefined, true), false);
+}
+function test_layout_grid_fit() {
+    var _items = [{}, {}, {}, {}];   // 2 filas de 2
+    var _r = ui_layout_grid_fit(_items, [0, 0, 210, 0], 2, 100, 0.5, 130, 20);
+    selftest_check("grilla: se achica para entrar", _r[3][3] <= 130);
+    _r = ui_layout_grid_fit(_items, [0, 0, 210, 0], 2, 100, 0.5, 130, 80);
+    selftest_eq("grilla: no baja del mínimo tocable", _r[0][3] - _r[0][1], 80);
+}
+function test_profile_random_avoid() {
+    var _ok = true;
+    for (var i = 0; i < 20; i++) if (profile_random_name(-1, "TACHO VELOZ") == "TACHO VELOZ") _ok = false;
+    selftest_check("nombre al azar: distinto del que se ve", _ok);
+}
+function test_keyboard_ok_undefined() {
+    var _m = ui_menu_create();
+    ui_menu_push(_m, menu_screen_keyboard({ title: "profile.new", value: "AB",
+        on_ok: function(_menu, _name) { }, on_cancel: function(_menu) { } }));
+    selftest_press_label(_m, "keyboard.ok");
+    selftest_eq("teclado: on_ok sin respuesta = sin error", ui_menu_top(_m).error, "");
 }
