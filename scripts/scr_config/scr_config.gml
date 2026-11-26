@@ -662,3 +662,7 @@ enum DISPLAY_MODE { WINDOW, BORDERLESS, FULLSCREEN }
 #macro SETTINGS_FILE        "settings.json"   // en el área de guardado del juego (no en datafiles)
 #macro SETTINGS_VERSION     1                 // subir si cambia el formato de forma incompatible
 #macro SETTINGS_SAFE_MOBILE 0.04              // margen seguro por defecto en celular (fracción del lado corto)
+// --- Escala de la interfaz por milímetros (scr_ui_draw, ui_scale) ---
+#macro UI_BODY_TARGET_MM    4.6    // celular: alto del texto de cuerpo en la pantalla, en mm (Xbox Accessibility Guidelines 101)
+#macro UI_DPI_MIN           80     // DPI fuera de este rango = dato raro del sistema: se usa el respaldo por alto
+#macro UI_DPI_MAX           800

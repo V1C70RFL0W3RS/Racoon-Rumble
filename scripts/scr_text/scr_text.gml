@@ -7,6 +7,9 @@
 /// @desc Carga los textos del idioma elegido. Una vez, después de settings_init (obj_game_manager, Create).
 function text_init() {
     global.ui_text = tv_data_load("ui_" + global.settings.language + ".json") ?? tv_data_load("ui_es.json") ?? {};
+    // Alto del texto de cuerpo en px, para la escala por milímetros (ui_scale).
+    draw_set_font(fnt_body);
+    global.ui_font_h = string_height("M");
 }
 
 /// @desc Frase de la clave _key ("seccion.nombre"), con las marcas de _info reemplazadas. Si falta: la clave.

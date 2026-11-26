@@ -3,12 +3,34 @@
 /// Todo texto de este juego pasa por acá — evita repetir
 /// draw_set_font/draw_set_halign sueltos en cada objeto de UI.
 
-/// @desc Escala de la interfaz. En PC 1 (como siempre). En el celular la pantalla tiene muchos píxeles
-///       en poco espacio: el texto se agranda en escala ENTERA (las fuentes pixel siguen nítidas) según el
-///       alto real de la pantalla, para que se lea y las opciones se puedan tocar con el dedo.
+/// @desc Escala de la interfaz (entera: las fuentes pixel siguen nítidas). En PC 1 × el "Tamaño de interfaz"
+///       de Opciones. En el celular se mide en MILÍMETROS: el texto de cuerpo debe medir UI_BODY_TARGET_MM en la
+///       pantalla, sea cual sea su densidad de píxeles (ver ui_scale_compute).
 function ui_scale() {
-    if (!touch_is_mobile()) return 1;
-    return max(1, floor(display_get_gui_height() / UI_MOBILE_REF_H));
+    return ui_scale_compute(display_get_dpi_y(), display_get_gui_height(), global.ui_font_h,
+                            touch_is_mobile(), global.settings.ui_size);
+}
+
+/// @desc Cálculo de ui_scale, sin leer la pantalla (así se puede probar). _font_h = alto de "M" en fnt_body.
+///       DPI raro (algunos emuladores devuelven 0) → respaldo: x1 cada UI_MOBILE_REF_H px de alto.
+function ui_scale_compute(_dpi, _gui_h, _font_h, _mobile, _ui_size) {
+    var _s = 1;
+    if (_mobile) {
+        _s = (_dpi >= UI_DPI_MIN && _dpi <= UI_DPI_MAX)
+            ? floor(UI_BODY_TARGET_MM * _dpi / 25.4 / _font_h)
+            : floor(_gui_h / UI_MOBILE_REF_H);
+        _s = max(1, _s);
+    }
+    return max(1, floor(_s * _ui_size));
+}
+
+/// @desc Rectángulo seguro de la GUI [x1, y1, x2, y2]: la pantalla menos el margen de Opciones › Pantalla
+///       (lejos del notch y de la barra de gestos). Menús, HUD y botones táctiles se anclan aquí.
+function ui_safe_rect() {
+    var _w = display_get_gui_width();
+    var _h = display_get_gui_height();
+    var _m = round(global.settings.safe_margin * min(_w, _h));
+    return [_m, _m, _w - _m, _h - _m];
 }
 
 /// @desc Dibuja una línea centrada horizontalmente, a una fracción de la

@@ -62,6 +62,11 @@ function selftest_list() {
         test_text_existing,
         test_text_missing,
         test_text_marks,
+        // Escala y margen (scr_ui_draw)
+        test_ui_scale_pc,
+        test_ui_scale_phone,
+        test_ui_scale_bad_dpi,
+        test_ui_safe_rect,
     ];
 }
 
@@ -128,4 +133,29 @@ function test_text_missing() {
 function test_text_marks() {
     selftest_eq("texto con marcas", text("browse.game", { name: "PC", players: 1, max: 8, ip: "1.2.3.4" }),
                 "Partida en PC  (1/8)  1.2.3.4");
+}
+
+// =============================================================================
+// ESCALA Y MARGEN SEGURO (scr_ui_draw)
+// =============================================================================
+
+function test_ui_scale_pc() {
+    selftest_eq("escala PC", ui_scale_compute(96, 1080, 20, false, 1), 1);
+    selftest_eq("escala PC al 200 %", ui_scale_compute(96, 1080, 20, false, 2), 2);
+}
+function test_ui_scale_phone() {
+    selftest_eq("escala celular 400 dpi", ui_scale_compute(400, 1080, 20, true, 1), 3);
+    selftest_eq("escala celular al 150 %", ui_scale_compute(400, 1080, 20, true, 1.5), 4);
+}
+function test_ui_scale_bad_dpi() {
+    selftest_eq("dpi 0 = respaldo por alto", ui_scale_compute(0, 1080, 20, true, 1), 3);
+    selftest_eq("dpi absurdo = respaldo por alto", ui_scale_compute(5000, 720, 20, true, 1), 2);
+}
+function test_ui_safe_rect() {
+    var _old = global.settings.safe_margin;
+    global.settings.safe_margin = 0.1;
+    var _w = display_get_gui_width(), _h = display_get_gui_height();
+    var _m = round(0.1 * min(_w, _h));
+    selftest_eq("margen seguro", ui_safe_rect(), [_m, _m, _w - _m, _h - _m]);
+    global.settings.safe_margin = _old;
 }
