@@ -1,5 +1,5 @@
 if (phase == LOBBY_PHASE.SHOW) exit;   // el show ocupa la pantalla
-house_pick_draw();   // nombres sobre los mapaches, selectores de perfil y el teclado de "+ Nuevo"
+house_pick_draw();   // nombres sobre los mapaches y selectores de perfil
 
 // La sala se oscurece durante la cuenta (como cuando se apagan las luces para ver la tele) y se
 // vuelve a aclarar mientras la cámara se acerca a la TV (que brilla).
@@ -27,3 +27,4 @@ ui_draw_body("Unirse: ESPACIO (teclado) o A (mando)   ·   Irse: mantener RETROC
 ui_draw_body((_n < LOBBY_MIN_PLAYERS)
     ? "Hacen falta al menos " + string(LOBBY_MIN_PLAYERS) + " jugadores"
     : "Siéntense todos en el sofá para empezar", 0.9);
+house_pick_draw_menu();   // el teclado de "+ Nuevo", encima de todo (scr_lobby_profiles)

@@ -268,6 +268,11 @@ function selftest_list() {
         test_house_pick_blocks_input,
         test_net_profile_apply,
         test_client_sync_profiles,
+        test_net_profile_info_fresh,
+        test_lobby_set_profile_no_look,
+        test_house_pick_skips_first_frame,
+        test_house_menu_closes_when_owner_leaves,
+        test_house_hold_after_choose,
     ];
 }
 
@@ -1895,9 +1900,67 @@ function test_client_sync_profiles() {
     global.net.local_players = [{ device_type: "keyboard", device_index: 0, key: 7, profile_id: _p.id }];
     global.net.remote = { list: [{ key: 7 }], where: "" };
     global.match.players_joined = [{ device_type: "net", device_index: 7, color_index: 4, hat_index: hat_index_of("lana") }];
-    net_client_sync_profiles();
+    net_client_apply_look(0, 4, "lana");
     var _q = profiles_load().list[0];
     selftest_eq("cliente: guarda el look que cambió", [_q.color, _q.hat], [4, "lana"]);
     global.net.local_players = _lp; global.net.remote = _rl;
+    global.match.players_joined = _old;
+}
+function test_net_profile_info_fresh() {
+    var _lp = global.net.local_players;
+    var _p = profile_get(profile_create("BRYAN"));
+    global.net.local_players = [{ device_type: "keyboard", device_index: 0, key: 7, profile_id: _p.id }];
+    _p.color = 5;
+    selftest_eq("cliente: el perfil que manda es el de ahora", net_client_profile_info(0).color, 5);
+    global.net.local_players[0].profile_id = -1;
+    selftest_eq("cliente: invitado", net_client_profile_info(0).profile_id, -1);
+    global.net.local_players = _lp;
+}
+function test_lobby_set_profile_no_look() {
+    var _old = global.match.players_joined;
+    global.match.players_joined = [selftest_player("net", 7, 1)];
+    lobby_set_profile(0, { profile_id: -1, name: "VICTOR", title: "", color: 4, hat: "gorra", hats: ["gorra"] }, false);
+    var _e = global.match.players_joined[0];
+    selftest_eq("volver a unirse en partida: nombre sí, look no", [_e.name, _e.color_index, _e.hat_index], ["VICTOR", 1, 0]);
+    global.match.players_joined = _old;
+}
+function test_house_pick_skips_first_frame() {
+    var _old = global.match.players_joined;
+    house_pick_reset();
+    profile_create("A");
+    global.match.players_joined = [selftest_player("keyboard", 0, 0), selftest_player("gamepad", 0, 1)];
+    house_pick_on_join(["keyboard", 0]);
+    house_pick_on_join(["gamepad", 0]);
+    selftest_eq("selector: el botón de unirse no lo confirma", global.house_pick.list[0].fresh, true);
+    house_pick_reset();
+    global.match.players_joined = _old;
+}
+function test_house_menu_closes_when_owner_leaves() {
+    var _old = global.match.players_joined;
+    house_pick_reset();
+    profile_create("A");
+    global.match.players_joined = [selftest_player("keyboard", 0, 0), selftest_player("gamepad", 0, 1)];
+    house_pick_on_join(["keyboard", 0]);
+    house_pick_on_join(["gamepad", 0]);
+    house_pick_choose(["gamepad", 0], HOUSE_PICK_NEW);
+    global.match.players_joined[1].left = true;
+    house_pick_step();
+    selftest_eq("teclado de la casa: se cierra si su dueño se va", ui_menu_top(global.house_pick.menu), undefined);
+    house_pick_reset();
+    global.match.players_joined = _old;
+}
+function test_house_hold_after_choose() {
+    var _old = global.match.players_joined;
+    house_pick_reset();
+    profile_create("A");
+    var _b = profile_create("B");
+    global.match.players_joined = [selftest_player("keyboard", 0, 0), selftest_player("gamepad", 0, 1)];
+    house_pick_on_join(["keyboard", 0]);
+    house_pick_on_join(["gamepad", 0]);
+    house_pick_choose(["gamepad", 0], _b);
+    selftest_eq("selector: Saltar confirma y no hace saltar", player_input_blocked(1), true);
+    house_pick_step(); house_pick_step();
+    selftest_eq("selector: después ya se mueve", player_input_blocked(1), false);
+    house_pick_reset();
     global.match.players_joined = _old;
 }

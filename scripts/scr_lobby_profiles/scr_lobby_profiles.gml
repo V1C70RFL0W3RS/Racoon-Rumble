@@ -25,7 +25,9 @@ function profile_guest_info() {
 
 /// @desc ÚNICO lugar donde un jugador unido toma un perfil (o pasa a invitado). Host o local.
 ///       El color del perfil si está libre (si no, se queda con el suyo); su gorro si lo tiene (si no, sin gorro).
-function lobby_set_profile(_i, _info) {
+///       _look = false: solo nombre, título y gorros (un cliente que vuelve a unirse en plena ronda no cambia de
+///       color ni pierde lo que tiene en la cabeza).
+function lobby_set_profile(_i, _info, _look = true) {
     var _e = global.match.players_joined[_i];
     var _remote = (_e.device_type == "net");
     _e.profile_id = _remote ? -1 : _info.profile_id;   // un perfil de otro equipo no existe en este dispositivo
@@ -33,6 +35,8 @@ function lobby_set_profile(_i, _info) {
     _e.title = _info.title;
     if (_remote) _e.owned_hats = variable_clone(_info.hats);
     else struct_remove(_e, "owned_hats");
+    net_players_changed();
+    if (!_look) return;
     if (_info.color >= 0 && _info.color < array_length(global.player_palette) && !palette_is_taken(_info.color, _i)) {
         _e.color_index = _info.color;
     }
@@ -53,9 +57,10 @@ function player_local_profile(_i) {
 
 /// @desc El ropero cambió el color o el gorro del jugador _i: si tiene perfil de este dispositivo, se guarda.
 function lobby_profile_remember(_i) {
+    var _e = global.match.players_joined[_i];
+    if (_e.device_type == "net") { net_host_send_look(_i); return; }   // lo guarda su equipo (scr_net)
     var _p = player_local_profile(_i);
     if (_p == undefined) return;
-    var _e = global.match.players_joined[_i];
     _p.color = _e.color_index;
     _p.hat = hat_id(_e.hat_index);
     profile_changed();
@@ -80,7 +85,20 @@ function player_display_name(_i) {
 #macro HOUSE_PICK_NEW   -2   // opción "+ Nuevo"
 
 function house_pick_reset() {
-    global.house_pick = { list: [], menu: ui_menu_create() };
+    global.house_pick = { list: [], menu: ui_menu_create(), hold: [] };   // hold: [{ dev, frames }] recién eligieron
+}
+
+/// @desc Unos frames sin input después de elegir: el Saltar que confirmó no hace saltar al mapache.
+function house_pick_hold(_dev) {
+    array_push(global.house_pick.hold, { dev: _dev, frames: HOUSE_PICK_HOLD_FRAMES });
+}
+
+/// @desc ¿Ese dispositivo no tiene que mover su mapache? (eligiendo, escribiendo o recién eligió)
+function house_input_blocked(_dev) {
+    if (house_pick_active(_dev)) return true;
+    var _h = global.house_pick.hold;
+    for (var i = 0; i < array_length(_h); i++) if (_h[i].dev[0] == _dev[0] && _h[i].dev[1] == _dev[1]) return true;
+    return false;
 }
 
 /// @desc Posición del selector de ese dispositivo en la lista, o -1.
@@ -98,7 +116,7 @@ function house_pick_active(_dev) {
 /// @desc ¿El jugador _i no tiene que moverse porque está eligiendo? (Step de obj_player; a los remotos los frena su equipo.)
 function player_input_blocked(_i) {
     var _e = global.match.players_joined[_i];
-    return _e.device_type != "net" && house_pick_active([_e.device_type, _e.device_index]);
+    return _e.device_type != "net" && house_input_blocked([_e.device_type, _e.device_index]);
 }
 
 /// @desc Perfil que usa el jugador de ese dispositivo de ESTE equipo (-1 = ninguno).
@@ -154,7 +172,7 @@ function house_pick_on_join(_dev) {
         house_set_device_profile(_dev, profile_player_info(_active));
         return;
     }
-    if (!house_pick_active(_dev)) array_push(global.house_pick.list, { dev: _dev, cursor: 0, rep: { dir: 0, timer: 0 } });
+    if (!house_pick_active(_dev)) array_push(global.house_pick.list, { dev: _dev, cursor: 0, rep: { dir: 0, timer: 0 }, fresh: true });
 }
 
 /// @desc Aplica un perfil (o invitado) al jugador de ese dispositivo. En un cliente: lo recuerda y se lo manda al host.
@@ -163,7 +181,7 @@ function house_set_device_profile(_dev, _info) {
         var _l = net_client_local_index(_dev[0], _dev[1]);
         if (_l < 0) return;
         global.net.local_players[_l].profile_id = _info.profile_id;
-        global.net.local_players[_l].profile_info = _info;
+        global.net.local_players[_l].chosen = true;
         net_client_send_profile(_l);
         return;
     }
@@ -187,6 +205,7 @@ function house_pick_choose(_dev, _opt) {
                 house_set_device_profile(dev, profile_player_info(_p));
                 var _k2 = house_pick_find(dev);
                 if (_k2 >= 0) array_delete(global.house_pick.list, _k2, 1);
+                house_pick_hold(dev);
                 ui_menu_pop(_menu);
                 return "";
             }),
@@ -195,6 +214,7 @@ function house_pick_choose(_dev, _opt) {
     }
     house_set_device_profile(_dev, (_opt == HOUSE_PICK_GUEST) ? profile_guest_info() : profile_player_info(profile_get(_opt)));
     array_delete(global.house_pick.list, _k, 1);
+    house_pick_hold(_dev);
 }
 
 /// @desc ¿El teclado de "+ Nuevo" está abierto para ese dispositivo?
@@ -206,13 +226,27 @@ function house_pick_typing(_dev) {
 /// @desc Un frame de los selectores y del teclado de la casa. Lo llama obj_lobby_controller (también en el cliente).
 function house_pick_step() {
     var _hp = global.house_pick;
-    if (ui_menu_top(_hp.menu) != undefined) ui_menu_step(_hp.menu);
+    for (var i = array_length(_hp.hold) - 1; i >= 0; i--) if (--_hp.hold[i].frames <= 0) array_delete(_hp.hold, i, 1);
+    if (pause_input_blocked()) return;   // con la pausa abierta, ni el selector ni el teclado leen nada
     var _devs = house_local_devices();
+    // El teclado de "+ Nuevo" se cierra si su dueño ya no elige (se fue, se cortó, cambió de mando).
+    if (ui_menu_top(_hp.menu) != undefined) {
+        if (_hp.menu.owner == undefined || house_pick_find(_hp.menu.owner) < 0) {
+            while (ui_menu_top(_hp.menu) != undefined) ui_menu_pop(_hp.menu);
+        } else {
+            ui_menu_step(_hp.menu);
+        }
+    }
     for (var i = array_length(_hp.list) - 1; i >= 0; i--) {
         var _p = _hp.list[i];
         var _here = false;   // se fue (o se cortó): fuera su selector
         for (var k = 0; k < array_length(_devs); k++) if (_devs[k][0] == _p.dev[0] && _devs[k][1] == _p.dev[1]) _here = true;
-        if (!_here) { array_delete(_hp.list, i, 1); continue; }
+        if (!_here) {
+            array_delete(_hp.list, i, 1);
+            if (ui_menu_top(_hp.menu) != undefined && house_pick_typing(_p.dev)) while (ui_menu_top(_hp.menu) != undefined) ui_menu_pop(_hp.menu);
+            continue;
+        }
+        if (_p[$ "fresh"] ?? false) { _p.fresh = false; continue; }   // el botón de unirse (= Saltar) no confirma
         if (house_pick_typing(_p.dev)) continue;
         var _opts = house_pick_options(_p.dev);
         _p.cursor = clamp(_p.cursor, 0, array_length(_opts) - 1);
@@ -243,7 +277,6 @@ function house_device_player(_dev) {
 }
 
 /// @desc Draw GUI de la casa: el nombre sobre cada mapache y, en los que eligen, "< NOMBRE >" con la ayuda.
-///       Encima de todo, el teclado de "+ Nuevo" si está abierto.
 function house_pick_draw() {
     var _picking = [];
     var _hp = global.house_pick;
@@ -275,6 +308,11 @@ function house_pick_draw() {
     }
     draw_set_valign(fa_top);
     draw_set_halign(fa_left);
+}
+
+/// @desc El teclado de "+ Nuevo" encima de todo lo de la casa (al final del Draw GUI de obj_lobby_controller).
+function house_pick_draw_menu() {
+    var _hp = global.house_pick;
     if (ui_menu_top(_hp.menu) != undefined) {
         draw_set_alpha(0.7);
         draw_rectangle_colour(0, 0, display_get_gui_width(), display_get_gui_height(), c_black, c_black, c_black, c_black, false);

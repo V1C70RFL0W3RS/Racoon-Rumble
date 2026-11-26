@@ -226,7 +226,7 @@ function lobby_scan_leave() {
     for (var i = 0; i < array_length(_list); i++) {
         if (array_length(leave_hold) <= i) leave_hold[i] = 0;
         var _p = _list[i];
-        var _ok = _p.device_type != "net" && !lobby_is_dummy(i) && get_player_input(i).leave_held;
+        var _ok = _p.device_type != "net" && !lobby_is_dummy(i) && !player_input_blocked(i) && get_player_input(i).leave_held;
         // En ragdoll no: el cuerpo es de las piezas del cadáver y hay que esperar a que se levante.
         with (obj_player) if (player_index == i && state == PLAYER_STATE.RAGDOLL) _ok = false;
         leave_hold[i] = _ok ? leave_hold[i] + 1 : 0;

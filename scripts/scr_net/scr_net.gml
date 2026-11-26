@@ -517,7 +517,7 @@ function net_host_receive_profile(_socket, _m) {
     if (!is_real(_local) || _local < 0 || _local >= NET_KEY_LOCALS) return;
     var _i = lobby_find_device("net", net_key_make(_socket, _local));
     if (_i < 0) return;
-    lobby_set_profile(_i, net_profile_info_from(_m));
+    lobby_set_profile(_i, net_profile_info_from(_m), room == rm_lobby);
 }
 
 /// @desc Lo que mandó un cliente, limpio: nombre (como los de los perfiles), título y gorros solo texto.
@@ -624,10 +624,24 @@ function net_client_rejoin() {
 ///       tiene lugar (key). Si todavía no, se manda al llegar "joined".
 function net_client_send_profile(_local) {
     var _lp = global.net.local_players[_local];
-    var _info = _lp[$ "profile_info"];
-    if (_info == undefined || _lp.key < 0) return;
+    if (!(_lp[$ "chosen"] ?? false) || _lp.key < 0) return;   // todavía elige: se manda al confirmar
+    var _info = net_client_profile_info(_local);
     net_send(global.net.tcp, { t: "profile", local: _local, name: _info.name, title: _info.title, color: _info.color,
                                hat: _info.hat, hats: _info.hats });
+}
+
+/// @desc Cliente: lo que se manda del jugador local _local, armado del perfil TAL COMO ESTÁ (o invitado).
+function net_client_profile_info(_local) {
+    var _p = profile_get(global.net.local_players[_local][$ "profile_id"] ?? -1);
+    return (_p != undefined) ? profile_player_info(_p) : profile_guest_info();
+}
+
+/// @desc Host: el ropero cambió el look de un jugador remoto; se lo cuenta a su equipo para que lo guarde.
+function net_host_send_look(_i) {
+    var _e = global.match.players_joined[_i];
+    if (!net_is_host() || _e.device_type != "net") return;
+    net_send(net_key_socket(_e.device_index), { t: "look", local: _e.device_index mod NET_KEY_LOCALS,
+                                                color: _e.color_index, hat: hat_id(_e.hat_index) });
 }
 
 /// @desc Pide lugar para el jugador local _local (con el pase: si ya tenía uno, el host se lo devuelve).
@@ -679,6 +693,7 @@ function net_client_lost(_why) {
     _n.ping = -1;
     _n.status = _why;
     global.match.players_joined = [];
+    house_pick_reset();   // selectores y teclado de la casa de esta sesión
     if (room != rm_menu) room_goto(rm_menu);   // el menú muestra el motivo en la búsqueda
 }
 
@@ -733,21 +748,15 @@ function net_client_player_index(_local) {
     return -1;
 }
 
-/// @desc Cliente: si el color o el gorro de uno de sus jugadores con perfil cambió (el ropero lo cambia el host),
-///       lo guarda en el perfil, como en local.
-function net_client_sync_profiles() {
-    var _lp = global.net.local_players;
-    for (var l = 0; l < array_length(_lp); l++) {
-        var _p = profile_get(_lp[l][$ "profile_id"] ?? -1);
-        var _i = net_client_player_index(l);
-        if (_p == undefined || _i < 0) continue;
-        var _e = global.match.players_joined[_i];
-        var _hat = hat_id(_e.hat_index);
-        if (_p.color == _e.color_index && _p.hat == _hat) continue;
-        _p.color = _e.color_index;
-        _p.hat = _hat;
-        profile_changed();
-    }
+/// @desc Cliente: el host avisó que el ropero cambió el look de su jugador local _local: se guarda en su perfil
+///       (como en local). Solo un color de la paleta y un gorro que el perfil tiene.
+function net_client_apply_look(_local, _color, _hat) {
+    if (!is_real(_local) || _local < 0 || _local >= array_length(global.net.local_players)) return;
+    var _p = profile_get(global.net.local_players[_local][$ "profile_id"] ?? -1);
+    if (_p == undefined || !is_real(_color) || _color < 0 || _color >= array_length(global.player_palette)) return;
+    _p.color = floor(_color);
+    if (is_string(_hat) && (_hat == "" || array_contains(_p.hats, _hat))) _p.hat = _hat;
+    profile_changed();
 }
 
 /// @desc Mensaje del host (TCP).
@@ -785,8 +794,10 @@ function net_client_receive(_m) {
                                       conn_lost: _e[$ "cut"] ?? false });   // (no "left": el cliente no compacta su copia)
             }
             global.match.players_joined = _mirror;
-            net_client_sync_profiles();   // el ropero del host cambió el look de uno de los míos: se guarda en su perfil
             global.match.lobby_settings = _m.settings;   // la PC del host, el sofá y la TV del cliente lo usan
+            break;
+        case "look":   // el ropero del host cambió el look de uno de mis jugadores
+            net_client_apply_look(_m[$ "local"], _m[$ "color"], _m[$ "hat"]);
             break;
         case "beat":
             _n.show_beats[$ _m.tag] = { i: _m.i, extra: _m.extra, ff: _m[$ "ff"] ?? false };
@@ -807,6 +818,7 @@ function net_client_receive(_m) {
         case "room":
             var _target = asset_get_index(_m.name);
             if (room_exists(_target) && room != _target) {
+                if (_target != rm_lobby) house_pick_reset();   // la partida empezó: nadie queda eligiendo
                 room_goto(_target);
                 _n.show_beats = {};
                 _n.show_runners = {};

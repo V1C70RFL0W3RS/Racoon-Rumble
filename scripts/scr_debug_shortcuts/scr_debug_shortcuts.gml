@@ -76,6 +76,7 @@ function debug_shortcuts_room_start() {
 function debug_sc_fill_players(_fill) {
     if (array_length(global.match.players_joined) == 0) {
         lobby_add_player(touch_enabled() ? "touch" : "keyboard", 0);
+        house_pick_on_join([touch_enabled() ? "touch" : "keyboard", 0]);   // con el perfil activo (scr_lobby_profiles)
     }
     if (!_fill) return;
     var _target = min(DEBUG_SC_PLAYERS, lobby_get_max_players());

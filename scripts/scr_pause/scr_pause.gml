@@ -120,6 +120,8 @@ function pause_tap_close_allowed(_p) {
 
 /// @desc ¿Alguien pidió pausa este frame? Devuelve su [device_type, device_index] o undefined.
 function pause_open_pressed() {
+    // Alguien escribe el nombre de un perfil nuevo en la casa: Esc / atrás son "Cancelar" del teclado.
+    if (variable_global_exists("house_pick") && ui_menu_top(global.house_pick.menu) != undefined) return undefined;
     if (keyboard_check_pressed(vk_escape)) return ["keyboard", 0];
     if (touch_is_mobile() && keyboard_check_pressed(vk_backspace)) return ["touch", 0];   // atrás de Android
     var _g = gamepad_any_pressed(INPUT_PAD_START);

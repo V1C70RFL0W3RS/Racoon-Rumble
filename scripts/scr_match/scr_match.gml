@@ -20,6 +20,7 @@ enum MATCH_STATE {
 function match_start_from_lobby() {
     screen_fade_from_black();   // la tele se apagó: la partida aparece desde negro
     lobby_remove_left();        // los que se fueron de la casa no juegan (y los puntajes se arman sin ellos)
+    house_pick_reset();         // nadie queda eligiendo perfil (scr_lobby_profiles): si no, no se movería
     var _s = global.match.lobby_settings;
     match_settings_init(_s.score_to_win, _s.rounds_per_block, match_scan_maps());
     match_start();
