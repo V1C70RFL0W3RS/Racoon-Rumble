@@ -306,6 +306,11 @@ function ui_menu_step(_m, _nav = ui_menu_read_nav(_m)) {
             if (point_in_rectangle(_nav.ptr_x, _nav.ptr_y, _r[0], _r[1], _r[2], _r[3])) { _hit = _vis[i]; break; }
         }
         if (_hit >= 0 && (_nav.ptr_moved || _nav.ptr_pressed) && _hit != _s.focus) { _s.focus = _hit; ui_menu_feedback(_s, "move"); }
+        if (DEBUG_SHORTCUTS && (_nav.ptr_pressed || _nav.ptr_released)) {   // depuración: dónde cae cada clic (ventana Output)
+            show_debug_message("MENU CLIC " + (_nav.ptr_pressed ? "apretar" : "soltar") + " en " + string(round(_nav.ptr_x)) + ","
+                + string(round(_nav.ptr_y)) + " gui " + string(display_get_gui_width()) + "x" + string(display_get_gui_height())
+                + " -> " + ((_hit >= 0) ? _s.items[_hit].label : "nada") + " (apretado: " + string(_m.press_item) + ")");
+        }
         if (_nav.ptr_pressed) _m.press_item = _hit;
         var _clicked = _nav.ptr_released && _hit >= 0 && _hit == _m.press_item;
         if (_nav.ptr_released) _m.press_item = -1;

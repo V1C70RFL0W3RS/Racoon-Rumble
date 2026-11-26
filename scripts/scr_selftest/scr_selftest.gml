@@ -183,6 +183,8 @@ function selftest_list() {
         test_touch_clamp_inside,
         test_touch_min_size_default,
         test_touch_overlap_reserved,
+        // Errores que encontró el usuario
+        test_lobby_corner_click_opens,
     ];
 }
 
@@ -951,6 +953,23 @@ function test_touch_overlap_reserved() {
     selftest_eq("encimado con START / ⏸ se marca", array_contains(touch_overlaps(touch_layout_compute(_n)), "jump"), true);
 }
 
+function test_lobby_corner_click_opens() {
+    var _old = global.settings.touch_controls;
+    global.settings.touch_controls = true;   // menú del celular (lobby)
+    var _m = ui_menu_create();
+    ui_menu_push(_m, menu_screen_main());
+    var _s = ui_menu_top(_m);
+    var _vis = ui_menu_visible(_s);
+    var _r = ui_menu_rects(_m, _s);
+    var _k = -1;
+    for (var i = 0; i < array_length(_vis); i++) if (_s.items[_vis[i]].label == "menu.options") _k = i;
+    var _x = (_r[_k][0] + _r[_k][2]) / 2, _y = (_r[_k][1] + _r[_k][3]) / 2;
+    ui_menu_step(_m, selftest_nav({ ptr_x: _x, ptr_y: _y, ptr_pressed: true, ptr_held: true, ptr_moved: true }));
+    ui_menu_step(_m, selftest_nav({ ptr_x: _x, ptr_y: _y, ptr_released: true }));
+    selftest_eq("lobby: tocar ⚙ abre Opciones", ui_menu_top(_m)[$ "id"], "options");
+    global.settings.touch_controls = _old;
+}
+
 // =============================================================================
 // HUMO CON PANTALLA (solo para el script de Claude): RR_SMOKE_SCREEN abre una pantalla sin tocar el teclado,
 // para sacarle una captura a la ventana del juego. "credits" = créditos; "touch" = con botones táctiles;
@@ -962,6 +981,12 @@ function selftest_smoke_screen(_m) {
         case "credits": ui_menu_push(_m, menu_screen_credits()); break;
         case "options": ui_menu_push(_m, menu_screen_options()); break;
         case "controls": ui_menu_push(_m, menu_screen_controls()); break;
+        case "click_options": case "click_credits":   // el menú real "toca" ⚙ / ★ (sin mouse): ¿abre?
+            global.settings.touch_controls = (environment_get_variable("RR_SMOKE_PC") != "1");
+            global.smoke_click = (environment_get_variable("RR_SMOKE_SCREEN") == "click_options") ? "menu.options" : "menu.credits";
+            call_later(30, time_source_units_frames, function() { with (obj_menu_controller) selftest_smoke_click(menu, global.smoke_click, true); });
+            call_later(31, time_source_units_frames, function() { with (obj_menu_controller) selftest_smoke_click(menu, global.smoke_click, false); });
+            break;
         case "touch_editor": global.settings.touch_controls = true; ui_menu_push(_m, menu_screen_touch_editor()); break;
         case "controls_capture":   // esperando una tecla (sin teclas simuladas: la captura se cancela sola a los 5 s)
             ui_menu_push(_m, menu_screen_controls());
@@ -991,5 +1016,19 @@ function selftest_smoke_screen(_m) {
                 pause_push_osd(global.pause.menu, menu_screen_options());
             });
             break;
+    }
+}
+
+/// @desc Humo: aprieta (_down) o suelta el ítem _label del menú _m en su posición real, por el motor de siempre.
+function selftest_smoke_click(_m, _label, _down) {
+    var _s = ui_menu_top(_m);
+    var _vis = ui_menu_visible(_s), _r = ui_menu_rects(_m, _s);
+    for (var i = 0; i < array_length(_vis); i++) {
+        if (_s.items[_vis[i]].label != _label) continue;
+        var _x = (_r[i][0] + _r[i][2]) / 2, _y = (_r[i][1] + _r[i][3]) / 2;
+        show_debug_message("SMOKE CLICK " + _label + (_down ? " apretar " : " soltar ") + string(_x) + "," + string(_y));
+        ui_menu_step(_m, selftest_nav(_down ? { ptr_x: _x, ptr_y: _y, ptr_pressed: true, ptr_held: true, ptr_moved: true }
+                                            : { ptr_x: _x, ptr_y: _y, ptr_released: true }));
+        show_debug_message("SMOKE TOP " + string(ui_menu_top(_m)[$ "id"]));
     }
 }
