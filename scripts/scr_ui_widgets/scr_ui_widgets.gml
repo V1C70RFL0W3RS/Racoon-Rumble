@@ -9,10 +9,10 @@ function ui_widget(_kind, _label, _step, _draw) {
     return { kind: _kind, label: _label, step: _step, draw: _draw };
 }
 
-/// @desc Botón: confirmar corre _act.
+/// @desc Botón: confirmar corre _act(menu) (recibe el menú dueño: ver ui_menu_step).
 function ui_button(_label, _act) {
     var _w = ui_widget("button", _label,
-        function(_it, _nav, _rect) { if (_nav.confirm) _it.act(); },
+        function(_it, _nav, _rect) { if (_nav.confirm) _it.act(_nav.menu); },
         function(_it, _rect, _focused, _sc) { ui_draw_button_box(_rect, _focused, text(_it.label), _sc); });
     _w.act = _act;
     return _w;

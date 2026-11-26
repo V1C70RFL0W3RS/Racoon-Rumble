@@ -17,6 +17,7 @@ function ui_menu_create() {
         rep_x: { dir: 0, timer: 0 },
         press_item: -1,                // ítem donde se apretó el mouse / dedo (se activa solo si se suelta ahí)
         ptr_x: -1, ptr_y: -1,          // última posición del puntero (para saber si se movió)
+        dialog_id: -1,                 // pedido de get_string_async en curso (p. ej. la IP a mano)
     };
 }
 
@@ -120,7 +121,7 @@ function ui_menu_rects(_m, _s) {
 
 /// @desc Input de menú sin nada apretado (base de ui_menu_read_nav y de las autopruebas).
 function ui_nav_empty() {
-    return { dy: 0, dx: 0, confirm: false, back: false, tab: 0,
+    return { menu: undefined, dy: 0, dx: 0, confirm: false, back: false, tab: 0,
              ptr_x: -1, ptr_y: -1, ptr_pressed: false, ptr_released: false, ptr_held: false, ptr_moved: false };
 }
 
@@ -169,6 +170,10 @@ function ui_menu_note_device(_m, _dev) {
 function ui_menu_step(_m, _nav = ui_menu_read_nav(_m)) {
     var _s = ui_menu_top(_m);
     if (_s == undefined) return;
+    // DECISIÓN: el menú viaja en el input y las funciones de las pantallas lo reciben como argumento. Así no
+    // dependen de a quién quedaron ligadas (una función miembro de un struct literal queda ligada al struct).
+    _nav = variable_clone(_nav);
+    _nav.menu = _m;
     if (variable_struct_exists(_s, "refresh")) _s.refresh(_s);
     if (variable_struct_exists(_s, "custom_step") && _s.custom_step(_m, _nav)) return;
 
@@ -204,7 +209,7 @@ function ui_menu_step(_m, _nav = ui_menu_read_nav(_m)) {
         } else {
             // El ítem con foco recibe el resto: confirmar, izquierda/derecha, arrastre.
             var _in = _nav;
-            if (_clicked) { _in = ui_nav_empty(); _in.confirm = true; }
+            if (_clicked) { _in = ui_nav_empty(); _in.confirm = true; _in.menu = _m; }
             else if (_dx_moves) { _in = variable_clone(_nav); _in.dx = 0; }
             var _ri = array_get_index(_vis, _s.focus);
             _item.step(_item, _in, _rects[_ri]);

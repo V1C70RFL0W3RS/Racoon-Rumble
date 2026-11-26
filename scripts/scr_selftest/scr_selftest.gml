@@ -88,6 +88,12 @@ function selftest_list() {
         test_widget_toggle,
         // Pantallas del menú principal (scr_menu_screens)
         test_menu_screen_main,
+        // Arreglos de la revisión final
+        test_settings_other_version,
+        test_settings_ranges,
+        test_menu_browse_back,
+        test_menu_players_back,
+        test_menu_manual_ip_dialog_id,
     ];
 }
 
@@ -306,4 +312,45 @@ function test_menu_screen_main() {
     var _s = menu_screen_main();
     selftest_eq("menú principal: 6 opciones", array_length(_s.items), 6);
     selftest_eq("menú principal: Salir solo en PC", array_length(ui_menu_visible(_s)), window_is_desktop() ? 6 : 5);
+}
+
+// =============================================================================
+// ARREGLOS DE LA REVISIÓN FINAL
+// =============================================================================
+
+function test_settings_other_version() {
+    selftest_write_text("selftest_v2.json", "{ \"version\": 2, \"settings\": { \"master_volume\": 0.2 } }");
+    selftest_eq("otra versión = valores por defecto", settings_load("selftest_v2.json").master_volume, 1);
+    file_delete("selftest_v2.json");
+}
+function test_settings_ranges() {
+    selftest_write_text("selftest_rng.json", "{ \"version\": 1, \"settings\": { \"ui_size\": 50, \"safe_margin\": 0.8, \"master_volume\": 30, \"display_mode\": 99 } }");
+    var _s = settings_load("selftest_rng.json");
+    selftest_eq("rango: tamaño de interfaz", _s.ui_size, 2);
+    selftest_eq("rango: margen", _s.safe_margin, 0.08);
+    selftest_eq("rango: volumen", _s.master_volume, 1);
+    selftest_eq("rango: modo de pantalla", _s.display_mode, DISPLAY_MODE.FULLSCREEN);
+    file_delete("selftest_rng.json");
+}
+/// @desc Menú de prueba: principal + otra pantalla, sin obj_menu_controller (las pantallas no deben necesitarlo).
+function selftest_menu_with(_screen) {
+    var _m = ui_menu_create();
+    ui_menu_push(_m, menu_screen_main());
+    ui_menu_push(_m, _screen);
+    return _m;
+}
+function test_menu_browse_back() {
+    var _m = selftest_menu_with(menu_screen_browse());
+    ui_menu_step(_m, selftest_nav({ back: true }));
+    selftest_eq("buscar partida: volver va al principal", array_length(_m.stack), 1);
+}
+function test_menu_players_back() {
+    var _m = selftest_menu_with(menu_screen_players());
+    ui_menu_step(_m, selftest_nav({ back: true }));
+    selftest_eq("unirse: volver va al principal", array_length(_m.stack), 1);
+}
+function test_menu_manual_ip_dialog_id() {
+    var _m = ui_menu_create();
+    menu_ask_ip(_m, function(_prompt, _def) { return 77; });   // sin abrir el diálogo de verdad
+    selftest_eq("IP a mano: el pedido queda en el menú", _m.dialog_id, 77);
 }

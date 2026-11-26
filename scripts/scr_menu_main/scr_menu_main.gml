@@ -5,7 +5,6 @@
 
 /// @desc Create del menú: arma la pila. Si se vuelve al menú con una partida armada, se sigue donde estaba.
 function menu_main_init() {
-    dialog_id = -1;   // pedido de get_string_async (IP a mano)
     menu = ui_menu_create();
     ui_menu_push(menu, menu_screen_main());
     if (net_is_client()) {
@@ -22,11 +21,16 @@ function menu_main_on_first() {
     return _s != undefined && _s[$ "id"] == "main";
 }
 
-/// @desc Vuelve a la primera pantalla, sin red.
-function menu_goto_main() {
+/// @desc Vuelve a la primera pantalla del menú _m, sin red.
+function menu_goto_main(_m) {
     net_close();
     global.net.status = "";
-    while (array_length(menu.stack) > 1) ui_menu_pop(menu);
+    while (array_length(_m.stack) > 1) ui_menu_pop(_m);
+}
+
+/// @desc Pide la IP a mano. _asker = get_string_async (las pruebas pasan otra función): el pedido queda en el menú.
+function menu_ask_ip(_m, _asker) {
+    _m.dialog_id = _asker(text("browse.ip_prompt"), global.net.host_ip);
 }
 
 /// @desc Pantalla de unirse: B de un mando que YA está unido saca solo a ese jugador (sin instancias en el
@@ -42,8 +46,8 @@ function menu_main_leave() {
 
 /// @desc Async - Dialog: llegó la IP escrita a mano.
 function menu_main_dialog() {
-    if (async_load[? "id"] != dialog_id) return;
-    dialog_id = -1;
+    if (async_load[? "id"] != menu.dialog_id) return;
+    menu.dialog_id = -1;
     if (!async_load[? "status"]) return;   // canceló
     var _ip = string_trim(async_load[? "result"]);
     if (_ip == "") return;

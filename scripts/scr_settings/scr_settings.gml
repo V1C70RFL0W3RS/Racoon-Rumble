@@ -22,6 +22,26 @@ function settings_defaults() {
     };
 }
 
+/// @desc Rangos válidos de los ajustes numéricos: lo guardado fuera de rango se recorta (archivo editado a mano).
+function settings_ranges() {
+    return {
+        master_volume: [0, 1], sfx_volume: [0, 1], music_volume: [0, 1],
+        ui_size: [1, 2], safe_margin: [0, 0.08], shake: [0, 1],
+        display_mode: [DISPLAY_MODE.WINDOW, DISPLAY_MODE.FULLSCREEN],
+    };
+}
+
+/// @desc Recorta a su rango los ajustes de settings_ranges. _s se modifica y se devuelve.
+function settings_clamp(_s) {
+    var _r = settings_ranges();
+    var _keys = variable_struct_get_names(_r);
+    for (var i = 0; i < array_length(_keys); i++) {
+        var _k = _keys[i];
+        _s[$ _k] = clamp(_s[$ _k], _r[$ _k][0], _r[$ _k][1]);
+    }
+    return _s;
+}
+
 /// @desc Crea global.settings (valores por defecto + lo guardado) y los aplica. Se llama UNA vez, primero que
 ///       nada, en el Create de obj_game_manager.
 function settings_init() {
@@ -54,11 +74,12 @@ function settings_merge(_base, _loaded) {
     return _base;
 }
 
-/// @desc Ajustes guardados en _file fusionados con los valores por defecto. Sin archivo o roto → por defecto.
+/// @desc Ajustes guardados en _file fusionados con los valores por defecto y recortados a su rango.
+///       Sin archivo, roto o de OTRA versión (SETTINGS_VERSION) → valores por defecto.
 function settings_load(_file = SETTINGS_FILE) {
     var _data = tv_data_load(_file);
-    var _saved = is_struct(_data) ? _data[$ "settings"] : undefined;
-    return settings_merge(settings_defaults(), _saved);
+    var _ok = is_struct(_data) && (_data[$ "version"] ?? -1) == SETTINGS_VERSION;
+    return settings_clamp(settings_merge(settings_defaults(), _ok ? _data[$ "settings"] : undefined));
 }
 
 /// @desc Guarda global.settings (y, cuando existan, los controles y el layout táctil) en _file.
