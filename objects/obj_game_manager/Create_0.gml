@@ -21,8 +21,6 @@ debug_shortcuts_init();   // atajos de prueba del menú (solo DEBUG_SHORTCUTS)
 if (DEBUG_SELFTEST) selftest_run();   // autopruebas (scr_selftest): resultado en la ventana Output
 room_goto(rm_menu);
 
-// Ventana (solo PC): arranca en ventana grande (el mayor múltiplo de 320x180 que entra). F11 /
-// Alt+Enter = pantalla completa; "sin bordes" desde los ajustes (scr_window).
-window_apply();
+// Ventana (solo PC): settings_init ya la aplicó (scr_window) con el modo guardado. F11 / Alt+Enter = pantalla completa.
 
 corpse_joint_init();

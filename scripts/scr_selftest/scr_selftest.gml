@@ -50,7 +50,56 @@ function selftest_run() {
 function selftest_list() {
     return [
         test_selftest_sanity,
+        // Ajustes (scr_settings)
+        test_settings_merge_unknown_key,
+        test_settings_merge_wrong_type,
+        test_settings_merge_bool,
+        test_settings_merge_nested,
+        test_settings_roundtrip,
+        test_settings_corrupt_file,
+        test_settings_missing_file,
     ];
+}
+
+/// @desc Escribe un archivo de texto (para pruebas con archivos rotos).
+function selftest_write_text(_file, _txt) {
+    var _buf = buffer_create(string_byte_length(_txt), buffer_fixed, 1);
+    buffer_write(_buf, buffer_text, _txt);
+    buffer_save(_buf, _file);
+    buffer_delete(_buf);
+}
+
+// =============================================================================
+// AJUSTES (scr_settings)
+// =============================================================================
+
+function test_settings_merge_unknown_key() {
+    selftest_eq("merge ignora claves que no existen", settings_merge({ a: 1 }, { a: 2, b: 3 }), { a: 2 });
+}
+function test_settings_merge_wrong_type() {
+    selftest_eq("merge ignora tipo equivocado", settings_merge({ a: 1 }, { a: "x" }), { a: 1 });
+}
+function test_settings_merge_bool() {
+    selftest_eq("merge acepta bool", settings_merge({ f: false }, { f: true }).f == true, true);
+}
+function test_settings_merge_nested() {
+    selftest_eq("merge recursivo", settings_merge({ s: { x: 1, y: 2 } }, { s: { x: 5 } }), { s: { x: 5, y: 2 } });
+}
+function test_settings_roundtrip() {
+    var _old = global.settings.music_volume;
+    global.settings.music_volume = 0.3;
+    settings_save("selftest_settings.json");
+    selftest_eq("guardar y cargar", settings_load("selftest_settings.json").music_volume, 0.3);
+    global.settings.music_volume = _old;
+    file_delete("selftest_settings.json");
+}
+function test_settings_corrupt_file() {
+    selftest_write_text("selftest_bad.json", "{ no es json");
+    selftest_eq("archivo roto = valores por defecto", settings_load("selftest_bad.json").master_volume, 1);
+    file_delete("selftest_bad.json");
+}
+function test_settings_missing_file() {
+    selftest_eq("sin archivo = valores por defecto", settings_load("no_existe.json").language, "es");
 }
 
 // =============================================================================

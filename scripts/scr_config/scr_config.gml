@@ -655,3 +655,10 @@ enum DISPLAY_MODE { WINDOW, BORDERLESS, FULLSCREEN }
 #macro UI_MOBILE_REF_H      360    // celular: la interfaz se agranda x1 cada tantos px de alto (1080 → x3)
 #macro UI_STATUS_Y          0.26   // avisos "mando desconectado" / "se cortó la conexión": borde de abajo del primero (fracción del alto)
 #macro UI_STATUS_STEP       0.05   // y separación entre avisos
+
+// =============================================================================
+// AJUSTES Y MENÚS (scr_settings, scr_text, scr_ui_menu; plan_menus.md, ADR-008)
+// =============================================================================
+#macro SETTINGS_FILE        "settings.json"   // en el área de guardado del juego (no en datafiles)
+#macro SETTINGS_VERSION     1                 // subir si cambia el formato de forma incompatible
+#macro SETTINGS_SAFE_MOBILE 0.04              // margen seguro por defecto en celular (fracción del lado corto)
