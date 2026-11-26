@@ -718,7 +718,7 @@ enum DISPLAY_MODE { WINDOW, BORDERLESS, FULLSCREEN }
 // --- Menú de la tele (OSD) de los submenús de la pausa (scr_ui_theme) ---
 #macro UI_OSD_X1               0.08   // ancho del panel (fracción del ancho seguro)...
 #macro UI_OSD_X2               0.50   // ...a la izquierda: el control remoto queda a la derecha
-#macro UI_OSD_TOP              0.34   // primera fila (fracción del alto seguro)
+#macro UI_OSD_TOP              0.28   // primera fila (fracción del alto seguro)
 #macro UI_OSD_OPEN_MS          140    // apertura tipo CRT
 #macro UI_OSD_ALPHA            0.88
 #macro UI_OSD_BG               make_colour_rgb(14, 22, 70)
@@ -744,3 +744,4 @@ enum UI_ICON { PLAY, HOST, JOIN, OPTIONS, CREDITS, QUIT, BACK }   // cuadros de 
 // --- Opciones (M5) ---
 #macro UI_HOLD_FRAMES          60     // "Restaurar valores": mantener 1 s
 #macro FX_FLASH_REDUCED        0.2    // con "Reducir destellos", los destellos de pantalla completa a esta opacidad
+#macro UI_CAPTURE_MS           5000   // Controles: espera de "presioná una tecla" antes de cancelarse sola

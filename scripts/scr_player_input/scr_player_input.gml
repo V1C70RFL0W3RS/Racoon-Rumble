@@ -37,33 +37,21 @@ function input_read_device(_type, _index) {
     var _input = input_empty();
     if (pause_blocks_input(_type)) return _input;   // pausa abierta (scr_pause): este equipo no aprieta nada
 
-    if (_type == "keyboard") {
-        // Teclado (sin mouse): A/D mover, W/S arriba/abajo, Espacio saltar, C agarrar/tirar, V disparar,
-        // X ragdoll.
-        _input.move_x       = keyboard_check(ord("D")) - keyboard_check(ord("A"));
-        _input.jump_pressed = keyboard_check_pressed(vk_space);
-        _input.jump_held    = keyboard_check(vk_space);
-        _input.fire_pressed = keyboard_check_pressed(ord("V"));
-        _input.fire_held    = keyboard_check(ord("V"));
-        _input.grab_pressed = keyboard_check_pressed(ord("C"));
-        _input.ragdoll_pressed = keyboard_check_pressed(ord("X"));
-        _input.up_held      = keyboard_check(ord("W"));
-        _input.down_held    = keyboard_check(ord("S"));
-        _input.start_pressed = keyboard_check_pressed(vk_enter) && !keyboard_check(vk_alt);   // Alt+Enter = pantalla completa
-        _input.leave_held    = keyboard_check(vk_backspace);
-
-    } else if (_type == "keyboard2") {
-        // TEMPORAL: segundo jugador de testeo, mismo teclado (flechas + numpad).
-        _input.move_x       = keyboard_check(vk_right) - keyboard_check(vk_left);
-        _input.jump_pressed = keyboard_check_pressed(vk_numpad0);
-        _input.jump_held    = keyboard_check(vk_numpad0);
-        _input.fire_pressed = keyboard_check_pressed(vk_numpad2);
-        _input.fire_held    = keyboard_check(vk_numpad2);
-        _input.grab_pressed = keyboard_check_pressed(vk_numpad1);
-        _input.ragdoll_pressed = keyboard_check_pressed(vk_numpad3);
-        _input.up_held      = keyboard_check(vk_up);
-        _input.down_held    = keyboard_check(vk_down);
-        _input.start_pressed = keyboard_check_pressed(vk_enter) && !keyboard_check(vk_alt);
+    if (_type == "keyboard" || _type == "keyboard2") {
+        // Teclado: las teclas salen del perfil "Teclado 1" o "Teclado 2" (global.bindings, Opciones › Controles).
+        // Por defecto: A/D/W/S + Espacio / V / C / X (Teclado 1) y flechas + numpad (Teclado 2).
+        var _b = global.bindings[$ (_type == "keyboard") ? "keyboard1" : "keyboard2"];
+        _input.move_x       = bind_held(_b.right) - bind_held(_b.left);
+        _input.jump_pressed = bind_pressed(_b.jump);
+        _input.jump_held    = bind_held(_b.jump);
+        _input.fire_pressed = bind_pressed(_b.fire);
+        _input.fire_held    = bind_held(_b.fire);
+        _input.grab_pressed = bind_pressed(_b.grab);
+        _input.ragdoll_pressed = bind_pressed(_b.ragdoll);
+        _input.up_held      = bind_held(_b.up);
+        _input.down_held    = bind_held(_b.down);
+        _input.start_pressed = bind_pressed(_b.start) && !keyboard_check(vk_alt);   // Alt+Enter = pantalla completa
+        if (_type == "keyboard") _input.leave_held = keyboard_check(vk_backspace);   // fijo: irse de la casa
 
     } else if (_type == "touch") {
         // Celular: cruceta + botones en pantalla (scr_touch arma el estado en el Begin Step).
@@ -93,17 +81,18 @@ function input_read_device(_type, _index) {
 function gamepad_fill_input(_gp, _input) {
     if (!gamepad_is_connected(_gp)) { _input.pad_lost = true; return; }
     var _dy = gamepad_dir_y(_gp);
+    var _b = global.bindings.gamepad;   // botones del perfil "Mando" (Opciones › Controles); el stick y la cruz, fijos
     _input.move_x          = gamepad_dir_x(_gp);
     _input.up_held         = (_dy < 0);
     _input.down_held       = (_dy > 0);
-    _input.jump_pressed    = gamepad_button_check_pressed(_gp, INPUT_PAD_JUMP);
-    _input.jump_held       = gamepad_button_check(_gp, INPUT_PAD_JUMP);
-    _input.fire_pressed    = gamepad_button_check_pressed(_gp, INPUT_PAD_FIRE) || gamepad_button_check_pressed(_gp, INPUT_PAD_FIRE_ALT);
-    _input.fire_held       = gamepad_button_check(_gp, INPUT_PAD_FIRE)         || gamepad_button_check(_gp, INPUT_PAD_FIRE_ALT);
-    _input.grab_pressed    = gamepad_button_check_pressed(_gp, INPUT_PAD_GRAB);
-    _input.ragdoll_pressed = gamepad_button_check_pressed(_gp, INPUT_PAD_RAGDOLL);
-    _input.start_pressed   = gamepad_button_check_pressed(_gp, INPUT_PAD_START);
-    _input.leave_held      = gamepad_button_check(_gp, INPUT_PAD_LEAVE);
+    _input.jump_pressed    = bind_pad_pressed(_gp, _b.jump);
+    _input.jump_held       = bind_pad_held(_gp, _b.jump);
+    _input.fire_pressed    = bind_pad_pressed(_gp, _b.fire);
+    _input.fire_held       = bind_pad_held(_gp, _b.fire);
+    _input.grab_pressed    = bind_pad_pressed(_gp, _b.grab);
+    _input.ragdoll_pressed = bind_pad_pressed(_gp, _b.ragdoll);
+    _input.start_pressed   = bind_pad_pressed(_gp, _b.start);
+    _input.leave_held      = gamepad_button_check(_gp, INPUT_PAD_LEAVE);   // fijo: irse de la casa
 }
 
 /// @desc Reconexión: si algún jugador de _list ([{ device_type, device_index }], p. ej. players_joined o los
@@ -264,4 +253,147 @@ function input_join_presses() {
         if (gamepad_is_connected(g) && gamepad_button_check_pressed(g, INPUT_PAD_JOIN)) array_push(_out, ["gamepad", g]);
     }
     return _out;
+}
+
+// =============================================================================
+// CONTROLES REASIGNABLES (plan_implementacion_menus_M6.md). global.bindings = { keyboard1, keyboard2, gamepad }, cada uno
+// { acción: [códigos] }. Fijo y fuera de esto (red de seguridad): la navegación de los menús, irse y unirse.
+// =============================================================================
+
+/// @desc Controles por defecto (los de siempre).
+function bindings_defaults() {
+    return {
+        keyboard1: { left: [ord("A")], right: [ord("D")], up: [ord("W")], down: [ord("S")], jump: [vk_space],
+                     fire: [ord("V")], grab: [ord("C")], ragdoll: [ord("X")], start: [vk_enter] },
+        keyboard2: { left: [vk_left], right: [vk_right], up: [vk_up], down: [vk_down], jump: [vk_numpad0],
+                     fire: [vk_numpad2], grab: [vk_numpad1], ragdoll: [vk_numpad3], start: [vk_enter] },
+        gamepad:   { jump: [INPUT_PAD_JUMP], fire: [INPUT_PAD_FIRE, INPUT_PAD_FIRE_ALT], grab: [INPUT_PAD_GRAB],
+                     ragdoll: [INPUT_PAD_RAGDOLL], start: [INPUT_PAD_START] },
+    };
+}
+
+/// @desc Acciones que se pueden reasignar en cada perfil, en el orden de la pantalla.
+function bindings_actions(_profile) {
+    return (_profile == "gamepad") ? ["jump", "fire", "grab", "ragdoll", "start"]
+                                   : ["left", "right", "up", "down", "jump", "fire", "grab", "ragdoll", "start"];
+}
+
+/// @desc Controles guardados en _file (defaults + lo guardado; otra versión o roto = defaults). Una vez al arrancar.
+function bindings_load(_file = SETTINGS_FILE) {
+    var _data = tv_data_load(_file);
+    var _ok = is_struct(_data) && (_data[$ "version"] ?? -1) == SETTINGS_VERSION;
+    return settings_merge(bindings_defaults(), _ok ? _data[$ "bindings"] : undefined);
+}
+function bindings_init() {
+    global.bindings = bindings_load();
+}
+
+function bind_held(_codes)    { for (var i = 0; i < array_length(_codes); i++) if (keyboard_check(_codes[i])) return true; return false; }
+function bind_pressed(_codes) { for (var i = 0; i < array_length(_codes); i++) if (keyboard_check_pressed(_codes[i])) return true; return false; }
+function bind_pad_held(_gp, _codes)    { for (var i = 0; i < array_length(_codes); i++) if (gamepad_button_check(_gp, _codes[i])) return true; return false; }
+function bind_pad_pressed(_gp, _codes) { for (var i = 0; i < array_length(_codes); i++) if (gamepad_button_check_pressed(_gp, _codes[i])) return true; return false; }
+
+/// @desc ¿Qué otra acción ya usa _code? Los dos teclados son el mismo teclado físico: se revisan juntos. Start puede
+///       repetirse entre perfiles (Enter es Start de los dos). Devuelve { profile, action } o undefined.
+function bindings_conflict(_profile, _action, _code) {
+    var _profiles = (_profile == "gamepad") ? ["gamepad"] : ["keyboard1", "keyboard2"];
+    for (var p = 0; p < array_length(_profiles); p++) {
+        var _pr = _profiles[p], _acts = bindings_actions(_pr);
+        for (var a = 0; a < array_length(_acts); a++) {
+            var _ac = _acts[a];
+            if (_pr == _profile && _ac == _action) continue;
+            if (_ac == _action && _ac == "start") continue;
+            if (array_contains(global.bindings[$ _pr][$ _ac], _code)) return { profile: _pr, action: _ac };
+        }
+    }
+    return undefined;
+}
+
+/// @desc Asigna _code como tecla principal de _action. Si choca: "swap" le da a la otra acción la tecla vieja;
+///       "replace" se la saca. No se acepta dejar Start sin tecla (devuelve false y no cambia nada).
+function bindings_assign(_profile, _action, _code, _mode = "swap") {
+    var _list = global.bindings[$ _profile][$ _action];
+    var _old = (array_length(_list) > 0) ? _list[0] : undefined;
+    var _c = bindings_conflict(_profile, _action, _code);
+    while (_c != undefined) {
+        var _vl = global.bindings[$ _c.profile][$ _c.action];
+        var _i = array_get_index(_vl, _code);
+        if (_mode == "swap" && _old != undefined) {
+            _vl[_i] = _old;
+        } else {
+            if (array_length(_vl) <= 1 && _c.action == "start") return false;
+            array_delete(_vl, _i, 1);
+        }
+        _c = bindings_conflict(_profile, _action, _code);
+    }
+    if (array_length(_list) > 0) _list[0] = _code; else array_push(_list, _code);
+    return true;
+}
+
+/// @desc ¿Reemplazar dejaría Start sin tecla? (entonces el diálogo de conflicto no lo ofrece)
+function bindings_replace_allowed(_profile, _action, _code) {
+    var _c = bindings_conflict(_profile, _action, _code);
+    while (_c != undefined) {
+        if (_c.action == "start" && array_length(global.bindings[$ _c.profile][$ _c.action]) <= 1) return false;
+        var _tmp = variable_clone(global.bindings);   // probar sin tocar lo real
+        var _vl = _tmp[$ _c.profile][$ _c.action];
+        array_delete(_vl, array_get_index(_vl, _code), 1);
+        var _saved = global.bindings; global.bindings = _tmp;
+        _c = bindings_conflict(_profile, _action, _code);
+        global.bindings = _saved;
+    }
+    return true;
+}
+
+/// @desc Vuelve a los valores por defecto un perfil.
+function bindings_restore(_profile) {
+    global.bindings[$ _profile] = bindings_defaults()[$ _profile];
+}
+
+/// @desc Nombre para mostrar de una tecla o un botón del mando.
+function input_code_name(_profile, _code) {
+    if (_profile == "gamepad") {
+        switch (_code) {
+            case gp_face1: return "A"; case gp_face2: return "B"; case gp_face3: return "X"; case gp_face4: return "Y";
+            case gp_shoulderl: return "LB"; case gp_shoulderr: return "RB"; case gp_shoulderlb: return "LT"; case gp_shoulderrb: return "RT";
+            case gp_start: return "Start"; case gp_select: return "Select"; case gp_stickl: return "L3"; case gp_stickr: return "R3";
+            case gp_padu: return text("keys.pad_up"); case gp_padd: return text("keys.pad_down");
+            case gp_padl: return text("keys.pad_left"); case gp_padr: return text("keys.pad_right");
+        }
+        return text("keys.button", { n: _code });
+    }
+    if ((_code >= ord("A") && _code <= ord("Z")) || (_code >= ord("0") && _code <= ord("9"))) return chr(_code);
+    if (_code >= vk_numpad0 && _code <= vk_numpad9) return "Num " + string(_code - vk_numpad0);
+    if (_code >= vk_f1 && _code <= vk_f12) return "F" + string(_code - vk_f1 + 1);
+    switch (_code) {
+        case vk_space: return text("keys.space"); case vk_enter: return "Enter"; case vk_tab: return "Tab";
+        case vk_shift: case vk_lshift: case vk_rshift: return "Shift";
+        case vk_control: case vk_lcontrol: case vk_rcontrol: return "Ctrl";
+        case vk_alt: case vk_lalt: case vk_ralt: return "Alt";
+        case vk_left: return text("keys.left"); case vk_right: return text("keys.right");
+        case vk_up: return text("keys.up"); case vk_down: return text("keys.down");
+        case vk_backspace: return text("keys.backspace");
+    }
+    return text("keys.key", { n: _code });
+}
+
+/// @desc Nombres de todas las teclas de una acción, separados por " / " ("RT / RB"); sin tecla, "—".
+function bindings_names(_profile, _action) {
+    var _l = global.bindings[$ _profile][$ _action];
+    if (array_length(_l) == 0) return text("controls.none");
+    var _s = "";
+    for (var i = 0; i < array_length(_l); i++) _s += ((i > 0) ? " / " : "") + input_code_name(_profile, _l[i]);
+    return _s;
+}
+
+/// @desc Captura: qué tecla (perfil de teclado) o botón (perfil Mando) se apretó este frame, o undefined.
+function bindings_capture_code(_profile) {
+    if (_profile != "gamepad") return keyboard_check_pressed(vk_anykey) ? keyboard_lastkey : undefined;
+    static _buttons = [gp_face1, gp_face2, gp_face3, gp_face4, gp_shoulderl, gp_shoulderr, gp_shoulderlb, gp_shoulderrb,
+                       gp_start, gp_select, gp_stickl, gp_stickr];
+    for (var g = 0; g < INPUT_GAMEPAD_SLOTS; g++) {
+        if (!gamepad_is_connected(g)) continue;
+        for (var i = 0; i < array_length(_buttons); i++) if (gamepad_button_check_pressed(g, _buttons[i])) return _buttons[i];
+    }
+    return undefined;
 }

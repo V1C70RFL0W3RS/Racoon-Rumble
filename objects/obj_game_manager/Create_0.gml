@@ -1,6 +1,7 @@
 if (DEBUG_SELFTEST) selftest_install();   // autopruebas sin nadie mirando: los errores van a Output (scr_selftest)
 settings_init();      // PRIMERO: ajustes del jugador (otros sistemas pueden leerlos)
 text_init();          // textos de los menús (scr_text): después de los ajustes (idioma)
+bindings_init();      // controles reasignables (scr_player_input): de settings.json o los de siempre
 touch_init();         // controles táctiles (scr_touch): después de los ajustes
 audio_init();         // después de los ajustes: el audio lee el volumen
 player_palette_init(); // ANTES de fx_init: los efectos pueden leer los colores de jugador

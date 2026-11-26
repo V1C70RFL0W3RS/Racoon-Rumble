@@ -129,7 +129,7 @@ function menu_screen_client() {
 /// @desc Claves de ajuste de cada pestaña (para "Restaurar valores" de esa pestaña).
 function options_tab_keys(_tab) {
     static _keys = [["master_volume", "music_volume", "sfx_volume"], ["display_mode", "ui_size", "safe_margin"],
-                    ["reduce_flashes", "show_ammo_pips"], ["language"]];
+                    ["reduce_flashes", "show_ammo_pips"], ["language"], []];
     return _keys[_tab];
 }
 
@@ -175,8 +175,13 @@ function options_tab_items(_tab) {
             ui_toggle("options.flashes", "reduce_flashes"),
             ui_toggle("options.ammo", "show_ammo_pips"),
         ];
-        default: return [
+        case 3: return [
             ui_choice("options.language", "language", ["es"], ["options.lang_es"], text_init),
+        ];
+        default: return [   // Controles: en PC reasignar; en el celular, el editor de botones táctiles (M7)
+            ui_button("controls.open", function(_m) {
+                ui_menu_push_like(_m, touch_is_mobile() ? menu_screen_soon("controls.title") : menu_screen_controls());
+            }),
         ];
     }
 }
@@ -184,9 +189,9 @@ function options_tab_items(_tab) {
 /// @desc La pantalla de Opciones. tab = pestaña actual; las filas se rearman al cambiar de pestaña.
 function menu_screen_options() {
     var _s = { id: "options", title: "options.title", tab: 0, built: -1,
-               tabs: ["options.tab_audio", "options.tab_display", "options.tab_access", "options.tab_lang"] };
+               tabs: ["options.tab_audio", "options.tab_display", "options.tab_access", "options.tab_lang", "options.tab_controls"] };
     _s.on_close = settings_save;
-    _s.on_tab = method({ s: _s }, function(_m, _d) { s.tab = (s.tab + _d + 4) mod 4; s.refresh(s); });
+    _s.on_tab = method({ s: _s }, function(_m, _d) { s.tab = (s.tab + _d + 5) mod 5; s.refresh(s); });
     _s.refresh = function(_sc) {
         if (_sc.built == _sc.tab) return;
         _sc.built = _sc.tab;
@@ -197,6 +202,113 @@ function menu_screen_options() {
         array_push(_items, ui_button("common.back", function(_m) { ui_menu_pop(_m); }, { icon: UI_ICON.BACK }));
         _sc.items = _items;
         _sc.focus = clamp(_sc[$ "focus"] ?? 0, 0, array_length(_items) - 1);
+    };
+    _s.refresh(_s);
+    return _s;
+}
+
+// =============================================================================
+// CONTROLES (M6): reasignar teclas y botones por perfil (Teclado 1 / Teclado 2 / Mando).
+// =============================================================================
+
+/// @desc Abre _screen con el mismo estilo que la pantalla de arriba (placas, o el menú de la tele en la pausa).
+function ui_menu_push_like(_m, _screen) {
+    var _top = ui_menu_top(_m);
+    if (_top != undefined && (_top[$ "style"] ?? "") == "osd") pause_push_osd(_m, _screen);
+    else ui_menu_push(_m, _screen);
+}
+
+/// @desc Fila de una acción: "Saltar: Espacio". Confirmar = empezar la captura de una tecla nueva.
+function ui_bind(_profile, _action) {
+    var _w = ui_widget("bind", "controls." + _action,
+        function(_it, _nav, _rect) {
+            if (!_nav.confirm) return;
+            var _s = ui_menu_top(_nav.menu);
+            _s.capture = { profile: _it.profile, action: _it.action, age: 0, t: current_time };
+        },
+        function(_it, _rect, _focused, _sc, _st = "", _pr = false) {
+            ui_draw_button_box(_rect, _focused, text(_it.label) + ":  " + bindings_names(_it.profile, _it.action), _sc, _st, _pr, _it);
+        });
+    _w.profile = _profile;
+    _w.action = _action;
+    return _w;
+}
+
+/// @desc Llegó la tecla de la captura: se asigna, o si choca se pregunta qué hacer.
+function controls_capture_resolve(_m, _s, _code) {
+    var _cap = _s.capture;
+    _s.capture = undefined;
+    var _c = bindings_conflict(_cap.profile, _cap.action, _code);
+    if (_c == undefined) { bindings_assign(_cap.profile, _cap.action, _code); settings_save(); ui_sfx("confirm"); return; }
+    ui_menu_push_like(_m, controls_conflict_screen(_cap.profile, _cap.action, _code, _c));
+}
+
+/// @desc "V ya es Disparar (Teclado 1)": Intercambiar / Reemplazar / Cancelar.
+function controls_conflict_screen(_profile, _action, _code, _c) {
+    var _ctx = { p: _profile, a: _action, code: _code };
+    var _replace = ui_button("controls.replace", method(_ctx, function(_m) {
+        bindings_assign(p, a, code, "replace"); settings_save(); ui_menu_pop(_m);
+    }));
+    _replace.visible = method(_ctx, function() { return bindings_replace_allowed(p, a, code); });
+    return {
+        id: "bind_conflict",
+        title: "controls.conflict_title",
+        note_text: text("controls.conflict", { key: input_code_name(_profile, _code), action: text("controls." + _c.action),
+                                               profile: text("controls.profile_" + _c.profile) }),
+        draw_extra: function(_m) { ui_draw_body(ui_menu_top(_m).note_text, 0.24, TV_COL_TICKER); },
+        items: [
+            ui_button("controls.swap", method(_ctx, function(_m) { bindings_assign(p, a, code, "swap"); settings_save(); ui_menu_pop(_m); })),
+            _replace,
+            ui_button("controls.cancel", function(_m) { ui_menu_pop(_m); }, { icon: UI_ICON.BACK }),
+        ],
+    };
+}
+
+/// @desc La pantalla de Controles. tab = perfil; las filas se rearman al cambiar de perfil.
+function menu_screen_controls() {
+    var _s = { id: "controls", title: "controls.title", tab: 0, built: -1, capture: undefined,
+               profiles: ["keyboard1", "keyboard2", "gamepad"] };
+    _s.on_close = settings_save;
+    _s.on_tab = method({ s: _s }, function(_m, _d) { s.tab = (s.tab + _d + 3) mod 3; s.refresh(s); });
+    _s.refresh = function(_sc) {
+        if (_sc.built == _sc.tab) return;
+        _sc.built = _sc.tab;
+        var _p = _sc.profiles[_sc.tab];
+        var _items = [ui_tabs(["controls.profile_keyboard1", "controls.profile_keyboard2", "controls.profile_gamepad"],
+                              method({ s: _sc }, function() { return s.tab; }), method({ s: _sc }, function(_t) { s.tab = _t; s.refresh(s); }))];
+        var _acts = bindings_actions(_p);
+        for (var i = 0; i < array_length(_acts); i++) array_push(_items, ui_bind(_p, _acts[i]));
+        array_push(_items, ui_hold_button("options.restore", method({ s: _sc }, function(_m) {
+            bindings_restore(s.profiles[s.tab]); settings_save();
+        })));
+        array_push(_items, ui_button("common.back", function(_m) { ui_menu_pop(_m); }, { icon: UI_ICON.BACK }));
+        _sc.items = _items;
+        _sc.focus = clamp(_sc[$ "focus"] ?? 0, 0, array_length(_items) - 1);
+    };
+    // Mientras espera una tecla, la pantalla se queda con todo el input (Esc cancela; a los 5 s se cancela sola).
+    _s.custom_step = function(_m, _nav) {
+        var _s2 = ui_menu_top(_m);
+        var _cap = _s2.capture;
+        if (_cap == undefined) return false;
+        if (_cap.age++ < 1) return true;   // la tecla que la abrió no cuenta
+        if (keyboard_check_pressed(vk_escape) || current_time - _cap.t > UI_CAPTURE_MS) { _s2.capture = undefined; ui_sfx("back"); return true; }
+        var _code = bindings_capture_code(_cap.profile);
+        if (_code != undefined) controls_capture_resolve(_m, _s2, _code);
+        return true;
+    };
+    _s.draw_overlay = function(_m) {
+        var _s2 = ui_menu_top(_m);
+        if (_s2[$ "capture"] == undefined) return;
+        var _w = display_get_gui_width(), _h = display_get_gui_height();
+        draw_set_alpha(0.94);   // franja casi opaca: que no se mezcle con las filas de atrás
+        draw_rectangle_colour(0, _h * 0.4, _w, _h * 0.6, c_black, c_black, c_black, c_black, false);
+        draw_set_alpha(1);
+        draw_line_colour(0, _h * 0.4, _w, _h * 0.4, TV_COL_TICKER, TV_COL_TICKER);
+        draw_line_colour(0, _h * 0.6, _w, _h * 0.6, TV_COL_TICKER, TV_COL_TICKER);
+        var _cap = _s2.capture;
+        var _key = (_cap.profile == "gamepad") ? "controls.capture_pad" : "controls.capture_key";
+        ui_draw_body(text(_key, { action: text("controls." + _cap.action) }), 0.47, TV_COL_TICKER);
+        ui_draw_body(text("controls.capture_hint", { s: ceil((UI_CAPTURE_MS - (current_time - _cap.t)) / 1000) }), 0.53, c_ltgray);
     };
     _s.refresh(_s);
     return _s;

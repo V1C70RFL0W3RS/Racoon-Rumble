@@ -253,6 +253,8 @@ function ui_osd_draw(_m, _s) {
     var _last = _rects[array_length(_rects) - 1];
     var _x1 = _rects[0][0] - _pad, _x2 = _rects[0][2] + _pad;
     var _note = _s[$ "note"];   // una línea de texto arriba de las filas (p. ej. "Próximamente")
+    var _note_txt = (_note != undefined) ? text(_note) : _s[$ "note_text"];
+    if (_note_txt != undefined) _note = _note_txt;
     var _nh = (_note != undefined) ? ui_menu_row_h() : 0;
     var _y1 = _rects[0][1] - _pad - _th - _nh, _y2 = _last[3] + _pad;
     // Apertura: el panel crece desde su centro en UI_OSD_OPEN_MS (como el menú de un televisor viejo).
@@ -279,7 +281,7 @@ function ui_osd_draw(_m, _s) {
     draw_set_valign(fa_top);
     if (_note != undefined) {
         draw_set_valign(fa_middle);
-        draw_text_transformed_colour(_x1 + _pad, _y1 + _th + _nh / 2, text(_note), _sc, _sc, 0,
+        draw_text_transformed_colour(_x1 + _pad, _y1 + _th + _nh / 2, _note, _sc, _sc, 0,
                                      UI_OSD_TEXT, UI_OSD_TEXT, UI_OSD_TEXT, UI_OSD_TEXT, 0.8);
         draw_set_valign(fa_top);
     }

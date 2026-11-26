@@ -182,7 +182,18 @@ function ui_menu_rects(_m, _s) {
         return ui_layout_lobby(_items, [_safe[0], _safe[1] + (_safe[3] - _safe[1]) * UI_LOBBY_TOP,
                                         _safe[2], _safe[1] + (_safe[3] - _safe[1]) * UI_PLATES_BOTTOM], _rh);
     }
-    if (!_plates) return ui_layout_compute(array_length(_vis), _area, _rh, round(_rh * UI_ROW_GAP_MULT));
+    if (!_plates) {
+        // Columna (menú de la tele, texto): si la lista es larga, las filas se achican para que entre en pantalla.
+        // (El control remoto de la pausa calcula su propio lugar: no se toca.)
+        var _n = array_length(_vis);
+        if (_n > 0 && (!variable_struct_exists(_s, "area") || (_s[$ "style"] ?? "") == "osd")) {
+            var _gap = round(_rh * UI_ROW_GAP_MULT);
+            var _avail = _safe[1] + (_safe[3] - _safe[1]) * UI_PLATES_BOTTOM - _area[1];
+            var _total = _n * _rh + (_n - 1) * _gap;
+            if (_total > _avail) _rh = max(round(global.ui_font_h * ui_scale() * 1.15), floor(_rh * _avail / _total));
+        }
+        return ui_layout_compute(_n, _area, _rh, round(_rh * UI_ROW_GAP_MULT));
+    }
 
     var _r = ui_layout_plates(_items, _area, _rh, round(_rh * UI_ROW_GAP_MULT));
     // Si no entran (celular bajo, letra grande), se achican las filas hasta lo mínimo tocable.
@@ -407,10 +418,15 @@ function ui_menu_draw(_m) {
     var _s = ui_menu_top(_m);
     if (_s == undefined) return;
     if (variable_struct_exists(_s, "custom_draw")) { _s.custom_draw(_m); return; }
-    if ((_s[$ "style"] ?? "") == "osd") { ui_osd_draw(_m, _s); return; }
+    if ((_s[$ "style"] ?? "") == "osd") {
+        ui_osd_draw(_m, _s);
+        if (variable_struct_exists(_s, "draw_overlay")) _s.draw_overlay(_m);
+        return;
+    }
 
     ui_draw_logo(text(_s.title), 0.15);
     if ((_s[$ "items_draw"] ?? "") != "owner") ui_menu_draw_items(_m, _s);
     ui_draw_body(text("hint." + _m.device), UI_HINT_Y, c_ltgray);
     if (variable_struct_exists(_s, "draw_extra")) _s.draw_extra(_m);   // lo propio de la pantalla, encima
+    if (variable_struct_exists(_s, "draw_overlay")) _s.draw_overlay(_m);   // encima de todo (p. ej. "presioná una tecla")
 }

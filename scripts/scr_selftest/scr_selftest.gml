@@ -47,9 +47,14 @@ function selftest_run() {
     global.selftest_fail = 0;
     // Las pruebas cambian ajustes (y cada cambio se guarda): al terminar se deja todo como estaba, también el archivo.
     var _settings = variable_clone(global.settings);
+    var _bindings = variable_clone(global.bindings);
     var _list = selftest_list();
-    for (var i = 0; i < array_length(_list); i++) _list[i]();
+    for (var i = 0; i < array_length(_list); i++) {
+        global.bindings = bindings_defaults();   // cada prueba de controles parte de los valores por defecto
+        _list[i]();
+    }
     global.settings = _settings;
+    global.bindings = _bindings;
     settings_save();
     show_debug_message("SELFTEST: " + string(global.selftest_ok) + " OK, " + string(global.selftest_fail) + " FALLAS");
     if (selftest_unattended()) game_end();
@@ -143,6 +148,17 @@ function selftest_list() {
         test_settings_saved_on_change,
         test_ui_size_choices_pc,
         test_hold_needs_fresh_press,
+        // Controles (M6)
+        test_bindings_defaults,
+        test_bindings_conflict_same_profile,
+        test_bindings_conflict_other_keyboard,
+        test_bindings_start_shared,
+        test_bindings_swap,
+        test_bindings_replace_keeps_start,
+        test_key_names,
+        test_bindings_persist,
+        test_controls_capture_assigns,
+        test_controls_capture_conflict_dialog,
     ];
 }
 
@@ -731,6 +747,64 @@ function test_hold_needs_fresh_press() {
 }
 
 // =============================================================================
+// CONTROLES (M6)
+// =============================================================================
+
+function test_bindings_defaults() {
+    var _d = bindings_defaults();
+    selftest_eq("teclado 1: saltar = Espacio", _d.keyboard1.jump, [vk_space]);
+    selftest_eq("mando: disparar = RT y RB", _d.gamepad.fire, [gp_shoulderrb, gp_shoulderr]);
+}
+function test_bindings_conflict_same_profile() {
+    selftest_eq("conflicto en el mismo teclado", bindings_conflict("keyboard1", "jump", ord("V")), { profile: "keyboard1", action: "fire" });
+}
+function test_bindings_conflict_other_keyboard() {
+    selftest_eq("conflicto con el otro teclado", bindings_conflict("keyboard1", "jump", vk_numpad0), { profile: "keyboard2", action: "jump" });
+}
+function test_bindings_start_shared() {
+    selftest_eq("Start compartido entre teclados no es conflicto", bindings_conflict("keyboard1", "start", vk_enter), undefined);
+}
+function test_bindings_swap() {
+    bindings_assign("keyboard1", "jump", ord("V"), "swap");
+    selftest_eq("intercambiar: saltar toma V", global.bindings.keyboard1.jump, [ord("V")]);
+    selftest_eq("intercambiar: disparar toma Espacio", global.bindings.keyboard1.fire, [vk_space]);
+}
+function test_bindings_replace_keeps_start() {
+    selftest_eq("reemplazar que deja Start sin tecla: no", bindings_assign("keyboard1", "fire", vk_enter, "replace"), false);
+    selftest_eq("y Start sigue igual", global.bindings.keyboard1.start, [vk_enter]);
+}
+function test_key_names() {
+    selftest_eq("nombre: Espacio", input_code_name("keyboard1", vk_space), text("keys.space"));
+    selftest_eq("nombre: letra", input_code_name("keyboard1", ord("V")), "V");
+    selftest_eq("nombre: botón A", input_code_name("gamepad", gp_face1), "A");
+}
+function test_bindings_persist() {
+    global.bindings.keyboard1.jump = [ord("J")];
+    settings_save("selftest_bind.json");
+    selftest_eq("controles: se guardan y se cargan", bindings_load("selftest_bind.json").keyboard1.jump, [ord("J")]);
+    selftest_eq("controles: sin archivo = por defecto", bindings_load("no_existe.json").keyboard1.jump, [vk_space]);
+    file_delete("selftest_bind.json");
+}
+function test_controls_capture_assigns() {
+    var _m = ui_menu_create();
+    ui_menu_push(_m, menu_screen_controls());
+    var _s = ui_menu_top(_m);
+    _s.capture = { profile: "keyboard1", action: "jump", age: 2, t: current_time };
+    controls_capture_resolve(_m, _s, ord("J"));
+    selftest_eq("captura sin conflicto: asigna", global.bindings.keyboard1.jump, [ord("J")]);
+    selftest_eq("captura: termina", _s.capture, undefined);
+}
+function test_controls_capture_conflict_dialog() {
+    var _m = ui_menu_create();
+    ui_menu_push(_m, menu_screen_controls());
+    var _s = ui_menu_top(_m);
+    _s.capture = { profile: "keyboard1", action: "jump", age: 2, t: current_time };
+    controls_capture_resolve(_m, _s, ord("V"));
+    selftest_eq("captura con conflicto: pregunta", ui_menu_top(_m)[$ "id"], "bind_conflict");
+    selftest_eq("y todavía no cambia nada", global.bindings.keyboard1.jump, [vk_space]);
+}
+
+// =============================================================================
 // HUMO CON PANTALLA (solo para el script de Claude): RR_SMOKE_SCREEN abre una pantalla sin tocar el teclado,
 // para sacarle una captura a la ventana del juego. "credits" = créditos; "touch" = con botones táctiles;
 // "pause" = la casa con la pausa abierta.
@@ -740,6 +814,18 @@ function selftest_smoke_screen(_m) {
     switch (environment_get_variable("RR_SMOKE_SCREEN")) {
         case "credits": ui_menu_push(_m, menu_screen_credits()); break;
         case "options": ui_menu_push(_m, menu_screen_options()); break;
+        case "controls": ui_menu_push(_m, menu_screen_controls()); break;
+        case "controls_capture":   // esperando una tecla (sin teclas simuladas: la captura se cancela sola a los 5 s)
+            ui_menu_push(_m, menu_screen_controls());
+            ui_menu_top(_m).capture = { profile: "keyboard1", action: "jump", age: 2, t: current_time + 60000 };
+            break;
+        case "pause_controls":
+            room_goto(rm_lobby);
+            call_later(60, time_source_units_frames, function() {
+                with (obj_game_manager) pause_open(["keyboard", 0]);
+                pause_push_osd(global.pause.menu, menu_screen_controls());
+            });
+            break;
         case "options_touch": global.settings.touch_controls = true; ui_menu_push(_m, menu_screen_options()); break;
         case "touch": global.settings.touch_controls = true; break;   // el menú como en el celular (como F9)
         case "phone":   // como un celular acostado: táctil y ventana 20:9

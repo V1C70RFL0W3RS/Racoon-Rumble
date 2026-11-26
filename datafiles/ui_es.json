@@ -102,6 +102,46 @@
     "ammo": "Puntitos de munición",
     "language": "Idioma",
     "lang_es": "Español",
-    "restore": "Restaurar valores (mantener)"
+    "restore": "Restaurar valores (mantener)",
+    "tab_controls": "Controles"
+  },
+  "controls": {
+    "title": "Controles",
+    "open": "Reasignar controles",
+    "profile_keyboard1": "Teclado 1",
+    "profile_keyboard2": "Teclado 2",
+    "profile_gamepad": "Mando",
+    "left": "Izquierda",
+    "right": "Derecha",
+    "up": "Arriba",
+    "down": "Abajo",
+    "jump": "Saltar",
+    "fire": "Disparar",
+    "grab": "Agarrar / tirar",
+    "ragdoll": "Ragdoll",
+    "start": "Start",
+    "none": "—",
+    "capture_key": "Presioná una tecla para: {action}",
+    "capture_pad": "Apretá un botón del mando para: {action}",
+    "capture_hint": "(Esc cancela · {s} s)",
+    "conflict_title": "Tecla repetida",
+    "conflict": "{key} ya es {action} ({profile})",
+    "swap": "Intercambiar",
+    "replace": "Reemplazar",
+    "cancel": "Cancelar"
+  },
+  "keys": {
+    "space": "Espacio",
+    "left": "Izq.",
+    "right": "Der.",
+    "up": "Arriba",
+    "down": "Abajo",
+    "backspace": "Retroceso",
+    "key": "Tecla {n}",
+    "button": "Botón {n}",
+    "pad_up": "Cruz arriba",
+    "pad_down": "Cruz abajo",
+    "pad_left": "Cruz izq.",
+    "pad_right": "Cruz der."
   }
 }

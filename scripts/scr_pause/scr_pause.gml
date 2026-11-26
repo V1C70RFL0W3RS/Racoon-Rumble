@@ -100,6 +100,8 @@ function pause_step() {
         // debe contar también como "volver".
         pause_anim_step(_p.anim);
         if (_p.age++ == 0) return;
+        var _top = ui_menu_top(_p.menu);
+        if ((_top[$ "capture"] ?? undefined) != undefined) { ui_menu_step(_p.menu); return; }   // esperando una tecla: Start también se captura
         if ((_p.owner[0] == "gamepad" && input_menu_pad_pressed(_p.owner, INPUT_PAD_START))
             || (_p.owner[0] == "touch" && ui_button_tapped(pause_touch_button_rect()))) { pause_close(); return; }
         ui_menu_step(_p.menu);
@@ -131,7 +133,7 @@ function pause_screen(_mode) {
         ui_button("pause.options", function(_m) { pause_push_osd(_m, menu_screen_options()); }),
     ];
     if (_mode != "client") {
-        array_push(_items, ui_button("pause.controls", function(_m) { pause_push_osd(_m, menu_screen_soon("pause.controls")); }));
+        array_push(_items, ui_button("pause.controls", function(_m) { pause_push_osd(_m, touch_is_mobile() ? menu_screen_soon("pause.controls") : menu_screen_controls()); }));
     }
     switch (_mode) {
         case "local":
