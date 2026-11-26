@@ -77,17 +77,41 @@ function ui_slider(_label, _key, _min, _max, _step) {
     return _w;
 }
 
-/// @desc Caja de un botón con su texto centrado: spr_ui_button como nine-slice (cuadro 0 normal, 1 con foco), con el
-///       relieve a escala entera según el alto del botón.
+/// @desc Un botón, estilo "placa de noticiero" (elegido por el usuario: mezcla de texto limpio y placas del canal):
+///       - sin foco: solo el texto con sombra (se ve la ciudad detrás). Con táctil, además una placa oscura
+///         semitransparente que marca dónde tocar (el área de toque mide igual, como mínimo UI_TOUCH_MIN_MM);
+///       - con foco: placa amarilla del zócalo con el borde naranja del canal, corrida a un lado, y flechas ▶ ◀.
 function ui_draw_button_box(_rect, _focused, _label, _sc) {
     var _x1 = _rect[0], _y1 = _rect[1], _x2 = _rect[2], _y2 = _rect[3];
-    var _bs = max(1, floor((_y2 - _y1) / sprite_get_height(spr_ui_button)));
-    ui_draw_nine(spr_ui_button, _focused ? 1 : 0, _rect, UI_BTN_BORDER, _bs);
-    var _col = _focused ? UI_BTN_TEXT_FOCUS : UI_BTN_TEXT;
+    var _cy = (_y1 + _y2) / 2;
+    var _b = max(2, round((_y2 - _y1) * UI_PLATE_EDGE));   // borde naranja y corrimiento, según el alto
     draw_set_font(fnt_body);
     draw_set_halign(fa_center);
     draw_set_valign(fa_middle);
-    draw_text_transformed_colour((_x1 + _x2) / 2, (_y1 + _y2) / 2, _label, _sc, _sc, 0, _col, _col, _col, _col, 1);
+    if (_focused) {
+        var _dx = _b;   // la elegida se corre un poco, como una placa que entra al aire
+        draw_rectangle_colour(_x1 + _dx, _y1, _x2 + _dx, _y2, TV_COL_TICKER, TV_COL_TICKER, TV_COL_TICKER, TV_COL_TICKER, false);
+        draw_rectangle_colour(_x1 + _dx, _y1, _x1 + _dx + _b, _y2, TV_COL_BRAND, TV_COL_BRAND, TV_COL_BRAND, TV_COL_BRAND, false);
+        var _tw = string_width(_label) * _sc;
+        var _cx = (_x1 + _x2) / 2 + _dx;
+        var _a = (_y2 - _y1) * 0.22;   // tamaño de las flechas
+        var _g = _a * 1.2;             // separación del texto
+        draw_triangle_colour(_cx - _tw / 2 - _g - _a, _cy - _a, _cx - _tw / 2 - _g - _a, _cy + _a, _cx - _tw / 2 - _g, _cy,
+                             TV_COL_BRAND, TV_COL_BRAND, TV_COL_BRAND, false);
+        draw_triangle_colour(_cx + _tw / 2 + _g + _a, _cy - _a, _cx + _tw / 2 + _g + _a, _cy + _a, _cx + _tw / 2 + _g, _cy,
+                             TV_COL_BRAND, TV_COL_BRAND, TV_COL_BRAND, false);
+        draw_text_transformed_colour(_cx, _cy, _label, _sc, _sc, 0, c_black, c_black, c_black, c_black, 1);
+    } else {
+        if (touch_enabled()) {
+            draw_set_alpha(UI_PLATE_TOUCH_ALPHA);
+            draw_rectangle_colour(_x1, _y1, _x2, _y2, c_black, c_black, c_black, c_black, false);
+            draw_set_alpha(1);
+        }
+        var _cx = (_x1 + _x2) / 2;
+        var _o = max(1, _sc);
+        draw_text_transformed_colour(_cx + _o, _cy + _o, _label, _sc, _sc, 0, c_black, c_black, c_black, c_black, 1);
+        draw_text_transformed_colour(_cx, _cy, _label, _sc, _sc, 0, UI_BTN_TEXT, UI_BTN_TEXT, UI_BTN_TEXT, UI_BTN_TEXT, 1);
+    }
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
 }

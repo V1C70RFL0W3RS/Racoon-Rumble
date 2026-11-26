@@ -674,9 +674,7 @@ enum DISPLAY_MODE { WINDOW, BORDERLESS, FULLSCREEN }
 #macro UI_TOUCH_MIN_MM      10     // ...y con dedo, nunca menos de tantos mm
 #macro UI_ROW_GAP_MULT      0.25   // separación entre botones (fracción del alto del botón)
 #macro UI_DEVICE_DECAY_MS   5000   // un dispositivo de menos prioridad toma las ayudas tras tanto tiempo sin uso del otro
-#macro UI_BTN_FILL          make_colour_rgb(18, 58, 28)    // botón sin foco (hasta el arte de M4)
-#macro UI_BTN_TEXT          make_colour_rgb(184, 240, 192)
-#macro UI_BTN_TEXT_FOCUS    make_colour_rgb(8, 33, 14)
+#macro UI_BTN_TEXT          make_colour_rgb(230, 224, 255)   // texto de las opciones sin foco
 // --- Pausa (scr_pause) ---
 #macro PAUSE_HOST_CLOSE_FRAMES 10   // host que cierra la sala: frames entre avisar a los clientes y cerrar la red
 #macro PAUSE_BARS_ALPHA        0.3  // barras de la carta de ajuste: transparentes (la partida se ve detrás)
@@ -712,4 +710,5 @@ enum DISPLAY_MODE { WINDOW, BORDERLESS, FULLSCREEN }
 #macro PAUSE_WOBBLE_DAMP         0.78 // amortiguación del balanceo
 #macro PAUSE_PRESS_PX            3    // cuánto se hunde al apretar (px del control)
 #macro PAUSE_PRESS_DECAY         0.1  // y cuánto vuelve por frame
-#macro UI_BTN_BORDER           4      // borde del nine-slice de spr_ui_button (px del sprite)
+#macro UI_PLATE_EDGE           0.12   // placa elegida: borde naranja y corrimiento (fracción del alto del botón)
+#macro UI_PLATE_TOUCH_ALPHA    0.5    // con táctil: placa oscura detrás de cada opción (dónde tocar)

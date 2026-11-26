@@ -26,6 +26,17 @@ Diseño: `plan_menus.md` §6.5–6.6, `ADR-008`. Commits: `74ad198` (arte y soni
   `menu_screen_credits` (Bryan, Victor, Abel, Mateo, Brando en `ui_es.json`).
 - Depuración: `RR_SMOKE_SCREEN=credits|pause` abre esa pantalla sola, para capturar la ventana sin teclas.
 
+## Cambios pedidos después (25 nov 2026)
+- **Sin pantalla de unirse:** "Jugar en esta pantalla" y "Crear partida LAN" van directo a la casa; ahí se une cada
+  jugador (la IP del host se ve arriba, `lobby_draw_host_info`). Se borraron `menu_screen_players`, `menu_draw_players`,
+  `menu_main_leave` y `lobby_any_start_pressed`.
+- **Botones (elegidos por el usuario, mezcla "1" de B+D):** solo texto con sombra; la opción elegida es una placa
+  amarilla del zócalo con borde naranja y ▶ ◀. Con táctil, una placa oscura semitransparente marca dónde tocar
+  (`ui_draw_button_box`). Se borró `spr_ui_button` (queda en `Doc/art`).
+- **Pausa:** en local se ve la foto del momento detrás de la carta de ajuste transparente; el control remoto, la mano y
+  los botones se dibujan inclinados (matriz de mundo; el puntero se gira al revés con `ptr_map`); se balancea al mover
+  y se hunde al apretar (`on_feedback`); el antebrazo llega hasta abajo.
+
 ## Lecciones
 - **No simular teclas** para probar: la ventana perdió el foco y las teclas fueron al navegador del usuario. Capturar
   solo la ventana con `PrintWindow` (y `SetProcessDPIAware`, si no con escala 125 % sale recortada).

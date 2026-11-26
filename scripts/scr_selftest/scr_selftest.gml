@@ -530,12 +530,14 @@ function test_menu_feedback_hook() {
 
 // =============================================================================
 // HUMO CON PANTALLA (solo para el script de Claude): RR_SMOKE_SCREEN abre una pantalla sin tocar el teclado,
-// para sacarle una captura a la ventana del juego. "credits" = créditos; "pause" = la casa con la pausa abierta.
+// para sacarle una captura a la ventana del juego. "credits" = créditos; "touch" = con botones táctiles;
+// "pause" = la casa con la pausa abierta.
 // =============================================================================
 function selftest_smoke_screen(_m) {
     if (!selftest_smoke()) return;
     switch (environment_get_variable("RR_SMOKE_SCREEN")) {
         case "credits": ui_menu_push(_m, menu_screen_credits()); break;
+        case "touch": global.settings.touch_controls = true; break;   // el menú como en el celular (como F9)
         case "pause":
             room_goto(rm_lobby);
             call_later(60, time_source_units_frames, function() { with (obj_game_manager) pause_open(["keyboard", 0]); });

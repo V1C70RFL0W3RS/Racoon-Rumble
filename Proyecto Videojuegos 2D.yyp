@@ -372,7 +372,6 @@
     {"id":{"name":"spr_trophy","path":"sprites/spr_trophy/spr_trophy.yy",},},
     {"id":{"name":"spr_tv_hosts","path":"sprites/spr_tv_hosts/spr_tv_hosts.yy",},},
     {"id":{"name":"spr_tv","path":"sprites/spr_tv/spr_tv.yy",},},
-    {"id":{"name":"spr_ui_button","path":"sprites/spr_ui_button/spr_ui_button.yy",},},
     {"id":{"name":"spr_vest","path":"sprites/spr_vest/spr_vest.yy",},},
     {"id":{"name":"spr_wardrobe","path":"sprites/spr_wardrobe/spr_wardrobe.yy",},},
     {"id":{"name":"spr_weapon_gun_1_desc","path":"sprites/spr_weapon_gun_1_desc/spr_weapon_gun_1_desc.yy",},},
