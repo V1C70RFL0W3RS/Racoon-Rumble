@@ -1,0 +1,307 @@
+/// @file scr_menu_profile
+/// PANTALLA DE PERFIL del jugador 1 (plan_perfiles.md §6.8) y elegir perfil, como datos para el motor (scr_ui_menu).
+/// Botones en una columna a la derecha; a la izquierda la pantalla dibuja lo de la pestaña elegida:
+///   Resumen (look, nombre, título, contadores), Estadísticas, Logros (con progreso) y Gorros (la colección).
+/// Como el resto de las pantallas: ninguna función usa variables de instancia; todas reciben el menú (_m).
+
+/// @desc El perfil activo (el del jugador 1), o undefined.
+function profile_active() {
+    return profile_get(global.profiles.active);
+}
+
+/// @desc Índice de spr_hats del gorro guardado en el perfil (0 = sin gorro o uno que ya no existe).
+function profile_hat_index(_profile) {
+    return max(0, hat_index_of(_profile.hat));
+}
+
+/// @desc Texto del título de un perfil ("" si no eligió ninguno).
+function profile_title_text(_profile) {
+    return (_profile.title == "") ? "" : text("ach." + _profile.title + ".title");
+}
+
+// =============================================================================
+// PANTALLA DE PERFIL
+// =============================================================================
+
+function menu_screen_profile() {
+    var _s = { id: "profile", title: "profile.screen", tab: 0, built: "", layout: "column", style: "plate",
+               tabs: ["profile.tab_summary", "profile.tab_stats", "profile.tab_ach", "profile.tab_hats"] };
+    _s.on_tab = method({ s: _s }, function(_m, _d) { s.tab = (s.tab + _d + 4) mod 4; s.refresh(s); });
+    _s.area = function() {   // columna de botones a la derecha
+        var _safe = ui_safe_rect();
+        var _w = _safe[2] - _safe[0], _h = _safe[3] - _safe[1];
+        return [_safe[0] + _w * UI_PROFILE_COL_X, _safe[1] + _h * UI_PROFILE_TOP, _safe[2] - _w * 0.03, _safe[1] + _h * UI_PROFILE_TOP];
+    };
+    // Se rearma si cambia la pestaña o el perfil (nombre, cantidad de perfiles...).
+    _s.refresh = function(_sc) {
+        var _p = profile_active();
+        var _key = string(_sc.tab) + "|" + string(global.profiles.active) + "|" + string(profiles_count());
+        if (_sc.built == _key) return;
+        _sc.built = _key;
+        var _items = [ui_tabs(_sc.tabs, method({ s: _sc }, function() { return s.tab; }),
+                              method({ s: _sc }, function(_t) { s.tab = _t; s.refresh(s); }))];
+        if (_sc.tab == 0) {
+            if (_p != undefined) {
+                array_push(_items, menu_profile_title_button());
+                array_push(_items, ui_button("profile.change", function(_m) { ui_menu_push(_m, menu_screen_profile_pick()); }));
+            }
+            array_push(_items, ui_button("profile.new", function(_m) { menu_profile_open_new(_m, 0); }));
+            if (_p != undefined) {
+                array_push(_items, ui_button("profile.rename", function(_m) { menu_profile_open_rename(_m); }));
+                var _del = ui_hold_button("profile.delete", function(_m) { profile_delete(global.profiles.active); });
+                _del.visible = function() { return profiles_count() > 1; };
+                array_push(_items, _del);
+            }
+        }
+        array_push(_items, ui_button("common.back", function(_m) { ui_menu_pop(_m); }, { icon: UI_ICON.BACK }));
+        _sc.items = _items;
+        _sc.focus = clamp(_sc[$ "focus"] ?? 0, 0, array_length(_items) - 1);
+    };
+    _s.draw_extra = function(_m) { menu_profile_draw(ui_menu_top(_m)); };
+    _s.refresh(_s);
+    return _s;
+}
+
+/// @desc Botón "Título: < Rey del pisotón >": confirmar o derecha pasa al siguiente título conseguido, izquierda al
+///       anterior. Se guarda al momento.
+function menu_profile_title_button() {
+    var _b = ui_button("profile.title", function(_m) { menu_profile_cycle_title(1); });
+    _b.step = function(_it, _nav, _rect) {
+        if (_nav.confirm) menu_profile_cycle_title(1);
+        else if (_nav.dx != 0) menu_profile_cycle_title(_nav.dx);
+    };
+    _b.draw = function(_it, _rect, _focused, _sc, _st = "", _pr = false) {
+        var _p = profile_active();
+        var _t = (_p == undefined || _p.title == "") ? text("profile.no_title") : profile_title_text(_p);
+        ui_draw_button_box(_rect, _focused, text("profile.title_value", { titulo: _t }), _sc, _st, _pr, _it);
+    };
+    return _b;
+}
+
+function menu_profile_cycle_title(_dir) {
+    var _p = profile_active();
+    if (_p == undefined) return;
+    _p.title = profile_title_cycle(_p, _p.title, _dir);
+    profile_changed();
+}
+
+/// @desc Teclado para un perfil nuevo (con un nombre al azar). Al confirmar lo crea, lo deja activo y cierra el
+///       teclado y _extra_pops pantallas más (desde la lista de perfiles, 1: así se vuelve a la ficha).
+function menu_profile_open_new(_m, _extra_pops = 0) {
+    ui_menu_push(_m, menu_screen_keyboard({ title: "profile.new", value: profile_random_name(),
+        on_ok: method({ pops: _extra_pops + 1 }, function(_menu, _name) {
+            var _err = profile_name_error(_name, -1, true);
+            if (_err != "") return _err;
+            profile_set_active(profile_create(_name));
+            repeat (pops) ui_menu_pop(_menu);
+            return "";
+        }),
+        on_cancel: function(_menu) { ui_menu_pop(_menu); } }));
+}
+
+/// @desc Teclado para renombrar el perfil activo (trae su nombre).
+function menu_profile_open_rename(_m) {
+    var _p = profile_active();
+    if (_p == undefined) return;
+    ui_menu_push(_m, menu_screen_keyboard({ title: "profile.rename", value: _p.name, except_id: _p.id,
+        on_ok: function(_menu, _name) {
+            var _err = profile_name_error(_name, global.profiles.active);
+            if (_err != "") return _err;
+            profile_rename(global.profiles.active, _name);
+            ui_menu_pop(_menu);
+            return "";
+        },
+        on_cancel: function(_menu) { ui_menu_pop(_menu); } }));
+}
+
+// =============================================================================
+// ELEGIR PERFIL
+// =============================================================================
+
+/// @desc Un botón por perfil (el foco arranca en el activo) + Nuevo + Volver. Elegir uno lo deja activo y vuelve.
+function menu_screen_profile_pick() {
+    var _items = [];
+    var _focus = 0;
+    var _list = global.profiles.list;
+    for (var i = 0; i < array_length(_list); i++) {
+        if (_list[i].id == global.profiles.active) _focus = i;
+        array_push(_items, ui_button(_list[i].name, method({ id: _list[i].id }, function(_m) {
+            profile_set_active(id);
+            ui_menu_pop(_m);
+        }), { raw: true }));
+    }
+    var _new = ui_button("profile.new", function(_m) { menu_profile_open_new(_m, 1); });
+    _new.visible = function() { return profiles_count() < PROFILE_MAX; };
+    array_push(_items, _new);
+    array_push(_items, ui_button("common.back", function(_m) { ui_menu_pop(_m); }, { icon: UI_ICON.BACK }));
+    return { id: "profile_pick", title: "profile.change", items: _items, focus: _focus };
+}
+
+// =============================================================================
+// DIBUJO (izquierda de la pantalla de Perfil)
+// =============================================================================
+
+/// @desc Panel izquierdo: [x1, y1, x2, y2] en la GUI.
+function menu_profile_panel() {
+    var _safe = ui_safe_rect();
+    var _w = _safe[2] - _safe[0], _h = _safe[3] - _safe[1];
+    return [_safe[0] + _w * 0.06, _safe[1] + _h * UI_PROFILE_TOP, _safe[0] + _w * (UI_PROFILE_COL_X - 0.03), _safe[1] + _h * UI_PLATES_BOTTOM];
+}
+
+function menu_profile_draw(_s) {
+    var _p = profile_active();
+    if (_p == undefined) return;
+    var _r = menu_profile_panel();
+    switch (_s.tab) {
+        case 0: menu_profile_draw_summary(_p, _r); break;
+        case 1: menu_profile_draw_lines(menu_profile_stat_lines(_p), _r); break;
+        case 2: menu_profile_draw_achievements(_p, _r); break;
+        case 3: menu_profile_draw_hats(_p, _r); break;
+    }
+}
+
+/// @desc Texto a la izquierda con sombra (escala de la interfaz).
+function menu_profile_text(_x, _y, _str, _col, _font = fnt_body, _mult = 1) {
+    draw_set_font(_font);
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+    var _sc = ui_scale() * _mult;
+    draw_text_transformed_colour(_x + 2, _y + 2, _str, _sc, _sc, 0, c_black, c_black, c_black, c_black, 0.7);
+    draw_text_transformed_colour(_x, _y, _str, _sc, _sc, 0, _col, _col, _col, _col, 1);
+    return string_height("M") * _sc;
+}
+
+function menu_profile_draw_summary(_p, _r) {
+    var _h = _r[3] - _r[1];
+    var _s = max(1, floor(_h * 0.55 / sprite_get_height(spr_player_run)));
+    var _rx = _r[0] + sprite_get_width(spr_player_run) * _s * 0.6;
+    var _ry = _r[1] + _h * 0.7;
+    racoon_draw_look(_p.color, profile_hat_index(_p), _rx, _ry, _s, (global.tv.frame div 90) mod 2);
+    var _tx = _rx + sprite_get_width(spr_player_run) * _s * 0.7, _y = _r[1] + _h * 0.1;
+    _y += menu_profile_text(_tx, _y, _p.name, TV_COL_GOLD, fnt_title, 1.25) * 1.3;
+    var _t = profile_title_text(_p);
+    if (_t != "") _y += menu_profile_text(_tx, _y, text("profile.title_quoted", { titulo: _t }), c_white) * 1.6;
+    else _y += menu_profile_text(_tx, _y, " ", c_white) * 1.6;
+    var _tally = [
+        text("profile.coins",    { n: _p.coins }),
+        text("profile.trophies", { n: _p.trophies }),
+        text("profile.hats",     { n: array_length(_p.hats), total: hat_count() - 1 }),
+        text("profile.achs",     { n: array_length(_p.achievements), total: array_length(global.achievements) }),
+    ];
+    for (var i = 0; i < array_length(_tally); i++) _y += menu_profile_text(_tx, _y, _tally[i], c_white) * 1.25;
+}
+
+/// @desc Líneas de la pestaña Estadísticas: [[texto, color], ...].
+function menu_profile_stat_lines(_p) {
+    static _keys = ["matches", "wins", "round_wins", "kills", "deaths", "stomps", "crushes", "multi_kills", "ragdolls",
+                    "fake_wins", "falls", "self_kills", "coins_earned"];
+    var _out = [];
+    for (var i = 0; i < array_length(_keys); i++) {
+        array_push(_out, [text("profile.stat." + _keys[i], { n: profile_stat(_p, _keys[i]) }), c_white]);
+    }
+    var _enemy = profile_worst_enemy(_p);
+    array_push(_out, [text("profile.enemy", { nombre: (_enemy == "") ? text("profile.nobody") : _enemy }), TV_COL_GOLD]);
+    return _out;
+}
+
+/// @desc Líneas en una o dos columnas (si no entran en una), dentro de _r.
+function menu_profile_draw_lines(_lines, _r) {
+    draw_set_font(fnt_body);
+    var _lh = string_height("M") * ui_scale() * 1.25;
+    var _per_col = max(1, floor((_r[3] - _r[1]) / _lh));
+    var _cw = (_r[2] - _r[0]) / 2;
+    for (var i = 0; i < array_length(_lines); i++) {
+        var _c = i div _per_col;
+        menu_profile_text(_r[0] + _c * _cw, _r[1] + (i mod _per_col) * _lh, _lines[i][0], _lines[i][1]);
+    }
+}
+
+function menu_profile_draw_achievements(_p, _r) {
+    var _lines = [];
+    for (var i = 0; i < array_length(global.achievements); i++) {
+        var _a = global.achievements[i];
+        var _done = achievement_done(_p, _a.id);
+        array_push(_lines, [text("profile.ach_line", { nombre: text("ach." + _a.id + ".name"), n: achievement_progress(_p, _a),
+                                                       meta: _a.goal, desc: text("ach." + _a.id + ".desc") }),
+                            _done ? TV_COL_GOLD : c_gray]);
+    }
+    draw_set_font(fnt_body);
+    var _lh = string_height("M") * ui_scale() * 1.25;
+    for (var i = 0; i < array_length(_lines); i++) menu_profile_text(_r[0], _r[1] + i * _lh, _lines[i][0], _lines[i][1]);
+}
+
+/// @desc La colección: los que tiene a color, los que no en silueta con "?", el puesto con un marco dorado.
+function menu_profile_draw_hats(_p, _r) {
+    var _n = hat_count() - 1;
+    var _cols = 6;
+    var _cell = floor(min((_r[2] - _r[0]) / _cols, (_r[3] - _r[1]) / ceil(_n / _cols)));
+    var _s = max(1, floor(_cell * 0.7 / sprite_get_width(spr_hats)));
+    var _worn = profile_hat_index(_p);
+    draw_set_font(fnt_body);
+    draw_set_halign(fa_center);
+    draw_set_valign(fa_middle);
+    for (var i = 0; i < _n; i++) {
+        var _hat = i + 1;
+        var _x = _r[0] + (i mod _cols) * _cell, _y = _r[1] + (i div _cols) * _cell;
+        var _cx = _x + _cell / 2;
+        var _by = _y + _cell * 0.5 + sprite_get_height(spr_hats) * _s / 2;   // el gorro se apoya abajo (origen 8,15)
+        var _has = array_contains(_p.hats, hat_id(_hat));
+        draw_rectangle_colour(_x + 2, _y + 2, _x + _cell - 2, _y + _cell - 2, UI_PLATE_FILL, UI_PLATE_FILL, UI_PLATE_FILL, UI_PLATE_FILL, false);
+        if (_hat == _worn) draw_rectangle_colour(_x + 2, _y + 2, _x + _cell - 2, _y + _cell - 2, TV_COL_GOLD, TV_COL_GOLD, TV_COL_GOLD, TV_COL_GOLD, true);
+        draw_sprite_ext(spr_hats, _hat, _cx, _by, _s, _s, 0, _has ? c_white : c_black, _has ? 1 : 0.55);
+        if (!_has) draw_text_transformed_colour(_cx, _y + _cell / 2, "?", ui_scale(), ui_scale(), 0, c_white, c_white, c_white, c_white, 1);
+    }
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+}
+
+// =============================================================================
+// PLAQUITA DEL JUGADOR 1 (menú principal): zócalo de noticiero con nombre, título, monedas y trofeos.
+// En PC arriba a la izquierda (debajo de TC15); en el celular arriba, sobre el mapache.
+// =============================================================================
+
+/// @desc Las dos líneas de la plaquita: [nombre, "título · Monedas · Trofeos"].
+function menu_profile_plaque_lines(_p) {
+    var _t = profile_title_text(_p);
+    var _sub = text("profile.plaque", { monedas: _p.coins, trofeos: _p.trophies });
+    return [_p.name, (_t == "") ? _sub : _t + "  ·  " + _sub];
+}
+
+/// @desc Rectángulo de la plaquita en la GUI (para dibujarla y para tocarla).
+function menu_profile_plaque_rect() {
+    var _p = profile_active();
+    if (_p == undefined) return [0, 0, 0, 0];
+    var _l = menu_profile_plaque_lines(_p);
+    var _sc = ui_scale();
+    draw_set_font(fnt_title);
+    var _w1 = string_width(_l[0]) * _sc, _h1 = string_height("M") * _sc;
+    draw_set_font(fnt_body);
+    var _w2 = string_width(_l[1]) * _sc, _h2 = string_height("M") * _sc;
+    var _pad = round(8 * _sc);
+    var _w = max(_w1, _w2) + _pad * 3, _h = _h1 + _h2 + _pad * 2;
+    var _safe = ui_safe_rect();
+    var _sw = _safe[2] - _safe[0], _sh = _safe[3] - _safe[1];
+    var _x = touch_enabled() ? _safe[0] + _sw * UI_LOBBY_MASCOT_X - _w / 2 : _safe[0] + _sw * UI_PLAQUE_X;
+    var _y = _safe[1] + _sh * (touch_enabled() ? UI_PLAQUE_Y_PHONE : UI_PLAQUE_Y);
+    return [_x, _y, _x + _w, _y + _h];
+}
+
+function menu_profile_plaque_draw() {
+    var _p = profile_active();
+    if (_p == undefined) return;
+    var _r = menu_profile_plaque_rect();
+    var _l = menu_profile_plaque_lines(_p);
+    var _sc = ui_scale();
+    var _pad = round(8 * _sc), _bar = round(6 * _sc);
+    draw_rectangle_colour(_r[0] + 3, _r[1] + 3, _r[2] + 3, _r[3] + 3, c_black, c_black, c_black, c_black, false);   // sombra
+    draw_rectangle_colour(_r[0], _r[1], _r[2], _r[3], UI_PLATE_INK, UI_PLATE_INK, UI_PLATE_INK, UI_PLATE_INK, false);
+    draw_rectangle_colour(_r[0], _r[1], _r[0] + _bar, _r[3], TV_COL_TICKER, TV_COL_TICKER, TV_COL_TICKER, TV_COL_TICKER, false);
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+    draw_set_font(fnt_title);
+    var _x = _r[0] + _bar + _pad, _y = _r[1] + _pad;
+    draw_text_transformed_colour(_x, _y, _l[0], _sc, _sc, 0, TV_COL_GOLD, TV_COL_GOLD, TV_COL_GOLD, TV_COL_GOLD, 1);
+    _y += string_height("M") * _sc;
+    draw_set_font(fnt_body);
+    draw_text_transformed_colour(_x, _y, _l[1], _sc, _sc, 0, c_white, c_white, c_white, c_white, 1);
+}

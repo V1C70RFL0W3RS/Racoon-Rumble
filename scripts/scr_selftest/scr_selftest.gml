@@ -237,6 +237,14 @@ function selftest_list() {
         test_profile_stat,
         test_profile_titles,
         test_profile_worst_enemy,
+        test_profile_screen_tabs,
+        test_profile_screen_new,
+        test_profile_screen_rename,
+        test_profile_screen_delete,
+        test_profile_pick,
+        test_profile_title_button,
+        test_menu_first_time,
+        test_menu_has_profile_button,
     ];
 }
 
@@ -447,8 +455,8 @@ function test_widget_toggle() {
 
 function test_menu_screen_main() {
     var _s = menu_screen_main();
-    selftest_eq("menú principal: 6 opciones", array_length(_s.items), 6);
-    selftest_eq("menú principal: Salir solo en PC", array_length(ui_menu_visible(_s)), window_is_desktop() ? 6 : 5);
+    selftest_eq("menú principal: 7 opciones (con Perfil)", array_length(_s.items), 7);
+    selftest_eq("menú principal: Salir solo en PC", array_length(ui_menu_visible(_s)), window_is_desktop() ? 7 : 6);
 }
 
 // =============================================================================
@@ -1070,6 +1078,25 @@ function selftest_smoke_screen(_m) {
                 on_ok: function(_menu, _name) { ui_menu_pop(_menu); return ""; }, on_cancel: function(_menu) { ui_menu_pop(_menu); } }));
             ui_menu_top(_m).error = "profile.err_taken";
             break;
+        case "profile0": case "profile1": case "profile2": case "profile3":   // la ficha con un perfil de ejemplo
+            selftest_demo_profiles();
+            ui_menu_push(_m, menu_screen_profile());
+            ui_menu_top(_m).on_tab(_m, real(string_char_at(environment_get_variable("RR_SMOKE_SCREEN"), 8)));
+            break;
+        case "main_profile": case "phone_profile":   // el menú principal con el perfil de ejemplo
+            selftest_demo_profiles();
+            while (array_length(_m.stack) > 1) ui_menu_pop(_m);   // sin la "primera vez" (ya hay perfiles)
+            global.settings.touch_controls = false;   // PC (sin guardar: solo para la captura)
+            if (environment_get_variable("RR_SMOKE_SCREEN") == "phone_profile") {
+                global.settings.touch_controls = true;
+                call_later(2, time_source_units_frames, function() { window_set_size(1600, 720); });
+            }
+            break;
+        case "first_time":   // como la primera vez: sin perfiles (en el archivo de prueba)
+            global.profiles_file = SELFTEST_PROFILES_FILE;
+            global.profiles = profiles_defaults();
+            menu_main_first_time(_m);
+            break;
         case "hats":   // la casa con los 18 gorros cayendo en fila (para ver el arte)
             room_goto(rm_lobby);
             call_later(30, time_source_units_frames, function() {
@@ -1473,4 +1500,125 @@ function test_profile_worst_enemy() {
     selftest_eq("peor enemigo: nadie", profile_worst_enemy(_p), "");
     _p.stats.killed_by = { VICTOR: 2, ABEL: 5 };
     selftest_eq("peor enemigo: el que más", profile_worst_enemy(_p), "ABEL");
+}
+/// @desc Etiquetas de los ítems VISIBLES de la pantalla de arriba (después de su refresh).
+function selftest_visible_labels(_m) {
+    var _s = ui_menu_top(_m);
+    if (variable_struct_exists(_s, "refresh")) _s.refresh(_s);
+    var _vis = ui_menu_visible(_s), _out = [];
+    for (var i = 0; i < array_length(_vis); i++) array_push(_out, _s.items[_vis[i]].label);
+    return _out;
+}
+/// @desc Un menú con la pantalla de Perfil arriba (encima de una pantalla cualquiera).
+function selftest_profile_menu() {
+    var _m = ui_menu_create();
+    ui_menu_push(_m, menu_screen_soon("menu.title"));
+    ui_menu_push(_m, menu_screen_profile());
+    return _m;
+}
+function test_profile_screen_tabs() {
+    profile_create("A");
+    var _m = selftest_profile_menu();
+    var _l = selftest_visible_labels(_m);
+    selftest_check("perfil: resumen con sus acciones", array_contains(_l, "profile.change") && array_contains(_l, "profile.new")
+        && array_contains(_l, "profile.rename") && array_contains(_l, "common.back"));
+    selftest_check("perfil: sin Borrar con un solo perfil", !array_contains(_l, "profile.delete"));
+    profile_create("B");
+    selftest_check("perfil: con dos, Borrar", array_contains(selftest_visible_labels(_m), "profile.delete"));
+    var _s = ui_menu_top(_m);
+    _s.on_tab(_m, 1);
+    selftest_eq("perfil: estadísticas = pestañas y volver", array_length(selftest_visible_labels(_m)), 2);
+    _s.on_tab(_m, -2);
+    selftest_eq("perfil: pestañas dan la vuelta", _s.tab, 3);
+}
+function test_profile_screen_new() {
+    profile_create("A");
+    var _m = selftest_profile_menu();
+    selftest_press_label(_m, "profile.new");
+    selftest_eq("perfil nuevo: abre el teclado", ui_menu_top(_m).id, "keyboard");
+    selftest_check("perfil nuevo: con un nombre al azar", ui_menu_top(_m).value != "");
+    ui_menu_top(_m).value = "ZORRO";
+    selftest_press_label(_m, "keyboard.ok");
+    selftest_eq("perfil nuevo: vuelve a la ficha", ui_menu_top(_m).id, "profile");
+    selftest_eq("perfil nuevo: queda activo", profile_get(global.profiles.active).name, "ZORRO");
+    selftest_press_label(_m, "profile.new");
+    ui_menu_top(_m).value = "zorro";
+    selftest_press_label(_m, "keyboard.ok");
+    selftest_eq("perfil nuevo: nombre repetido = error", ui_menu_top(_m).error, "profile.err_taken");
+}
+function test_profile_screen_rename() {
+    var _a = profile_create("A");
+    var _m = selftest_profile_menu();
+    selftest_press_label(_m, "profile.rename");
+    selftest_eq("renombrar: el teclado trae el nombre", ui_menu_top(_m).value, "A");
+    ui_menu_top(_m).value = "ZORRO";
+    selftest_press_label(_m, "keyboard.ok");
+    selftest_eq("renombrar: cambia el nombre", profile_get(_a).name, "ZORRO");
+    selftest_eq("renombrar: vuelve a la ficha", ui_menu_top(_m).id, "profile");
+}
+function test_profile_screen_delete() {
+    var _a = profile_create("A");
+    var _b = profile_create("B");
+    var _m = selftest_profile_menu();
+    selftest_press_label(_m, "profile.delete");
+    selftest_eq("borrar: se fue el activo", profile_get(_a), undefined);
+    selftest_eq("borrar: el activo pasa al otro", global.profiles.active, _b);
+}
+function test_profile_pick() {
+    profile_create("A");
+    var _b = profile_create("B");
+    var _m = selftest_profile_menu();
+    selftest_press_label(_m, "profile.change");
+    selftest_eq("elegir perfil: abre la lista", ui_menu_top(_m).id, "profile_pick");
+    selftest_press_label(_m, "B");
+    selftest_eq("elegir perfil: cambia el activo", global.profiles.active, _b);
+    selftest_eq("elegir perfil: vuelve a la ficha", ui_menu_top(_m).id, "profile");
+}
+function test_profile_title_button() {
+    var _a = profile_create("A");
+    profile_get(_a).achievements = ["torpe"];
+    var _m = selftest_profile_menu();
+    selftest_press_label(_m, "profile.title");
+    selftest_eq("título: elegir el siguiente", profile_get(_a).title, "torpe");
+    selftest_eq("título: se guarda", profiles_load().list[0].title, "torpe");
+}
+function test_menu_first_time() {
+    var _m = ui_menu_create();
+    ui_menu_push(_m, menu_screen_main());
+    menu_main_first_time(_m);
+    selftest_eq("primera vez: pide el nombre", ui_menu_top(_m).id, "keyboard");
+    selftest_check("primera vez: sin Cancelar", !array_contains(selftest_visible_labels(_m), "keyboard.cancel"));
+    ui_menu_top(_m).on_back(_m);
+    selftest_eq("primera vez: atrás no cierra", ui_menu_top(_m).id, "keyboard");
+    selftest_check("primera vez: trae un nombre al azar", ui_menu_top(_m).value != "");
+    selftest_press_label(_m, "keyboard.ok");
+    selftest_eq("primera vez: crea el perfil", profiles_count(), 1);
+    selftest_eq("primera vez: queda activo", global.profiles.active, global.profiles.list[0].id);
+    selftest_eq("primera vez: vuelve al menú", ui_menu_top(_m).id, "main");
+    menu_main_first_time(_m);
+    selftest_eq("con perfil: no pide nada", ui_menu_top(_m).id, "main");
+}
+function test_menu_has_profile_button() {
+    var _m = ui_menu_create();
+    ui_menu_push(_m, menu_screen_main());
+    selftest_press_label(_m, "menu.profile");
+    selftest_eq("menú: Perfil abre la ficha", ui_menu_top(_m).id, "profile");
+}
+
+/// @desc Humo: perfiles de ejemplo en el archivo de prueba (nunca en el profiles.json real).
+function selftest_demo_profiles() {
+    global.profiles_file = SELFTEST_PROFILES_FILE;
+    global.profiles = profiles_defaults();
+    var _p = profile_get(profile_create("BRYAN"));
+    _p.coins = 340; _p.trophies = 3; _p.color = 2;
+    _p.hats = ["gorra", "lana", "cono", "vikingo", "mago", "corona_lata", "chef"];
+    _p.hat = "vikingo";
+    _p.achievements = ["primera_sangre", "campeon", "pisoton", "torpe"];
+    _p.title = "pisoton";
+    var _st = _p.stats;
+    _st.matches = 14; _st.wins = 3; _st.round_wins = 31; _st.kills = 88; _st.deaths = 70; _st.stomps = 26; _st.crushes = 9;
+    _st.multi_kills = 6; _st.ragdolls = 40; _st.fake_wins = 2; _st.falls = 51; _st.self_kills = 12; _st.coins_earned = 640;
+    _st.killed_by = { VICTOR: 21, ABEL: 9 };
+    profile_create("VICTOR");
+    profile_set_active(_p.id);
 }

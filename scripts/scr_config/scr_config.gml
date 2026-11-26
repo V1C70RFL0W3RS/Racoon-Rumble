@@ -679,6 +679,13 @@ enum DISPLAY_MODE { WINDOW, BORDERLESS, FULLSCREEN }
 // --- Motor de menús (scr_ui_menu) ---
 #macro UI_MENU_TOP          0.30   // donde empiezan los botones (fracción del alto del rectángulo seguro)
 #macro UI_MENU_W_PC         0.40   // ancho de la columna de botones en PC (fracción del ancho seguro)
+#macro UI_MENU_CAN_LID      45     // tacho del menú (spr_menu_trashcan): px desde abajo hasta la tapa (ahí se para el mapache)
+#macro UI_MENU_CAN_SCALE    0.66   // tacho del menú: su escala respecto de la del mapache
+#macro UI_PLAQUE_X          0.03   // plaquita del perfil en PC: a la izquierda (fracción del ancho seguro)
+#macro UI_PLAQUE_Y          0.13   // plaquita en PC: debajo de TC15 (fracción del alto seguro)
+#macro UI_PLAQUE_Y_PHONE    0.04   // plaquita en el celular: arriba, sobre el mapache
+#macro UI_PROFILE_COL_X     0.62   // pantalla de Perfil: donde empieza la columna de botones (fracción del ancho seguro)
+#macro UI_PROFILE_TOP       0.24   // pantalla de Perfil: donde empiezan los botones y el contenido (fracción del alto seguro)
 #macro UI_KEYBOARD_W        0.70   // teclado en pantalla: ancho (fracción del ancho seguro)
 #macro UI_KEYBOARD_TOP      0.40   // teclado en pantalla: donde empiezan las teclas (fracción del alto seguro)
 #macro KEYBOARD_STALE_MS    200    // teclado en pantalla: lo tecleado mientras no estaba arriba más de esto se descarta
@@ -747,7 +754,7 @@ enum DISPLAY_MODE { WINDOW, BORDERLESS, FULLSCREEN }
 #macro UI_PLATE_ICON           0.42   // alto del ícono (fracción del alto de la placa)
 #macro UI_PLATE_FILL           make_colour_rgb(43, 35, 71)
 #macro UI_PLATE_INK            make_colour_rgb(13, 9, 24)
-enum UI_ICON { PLAY, HOST, JOIN, OPTIONS, CREDITS, QUIT, BACK }   // cuadros de spr_ui_icons
+enum UI_ICON { PLAY, HOST, JOIN, OPTIONS, CREDITS, QUIT, BACK, PROFILE }   // cuadros de spr_ui_icons
 // --- Lobby del menú principal en el celular (layout "lobby", scr_ui_menu) ---
 #macro UI_LOBBY_TOP            0.14   // los íconos redondos arrancan aquí (debajo de "EN VIVO"), fracción del alto seguro
 #macro UI_LOBBY_MARGIN         0.03   // margen a los bordes (fracción del ancho)

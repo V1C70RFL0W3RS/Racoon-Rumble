@@ -23,13 +23,28 @@ function menu_screen_main() {
                 else ui_sfx("error");                        // el motivo queda en pantalla
             }, { icon: UI_ICON.HOST, short: "menu.host_short" }),
             ui_button("menu.join",    function(_m) { net_client_browse(); ui_menu_push(_m, menu_screen_browse()); }, { icon: UI_ICON.JOIN, short: "menu.join_short" }),
+            ui_button("menu.profile", function(_m) { ui_menu_push(_m, menu_screen_profile()); }, { icon: UI_ICON.PROFILE, corner: true }),
             ui_button("menu.options", function(_m) { ui_menu_push(_m, menu_screen_options()); }, { icon: UI_ICON.OPTIONS, half: true, corner: true }),
             ui_button("menu.credits", function(_m) { ui_menu_push(_m, menu_screen_credits()); }, { icon: UI_ICON.CREDITS, half: true, corner: true }),
             _quit,
         ],
         on_back: function(_m) { },   // en la primera pantalla "volver" no hace nada
+        custom_step: function(_m, _nav) {   // tocar / hacer clic en la plaquita del perfil (o en el mapache) abre la ficha
+            if (!_nav.ptr_released || profile_active() == undefined) return false;
+            var _r = menu_profile_plaque_rect();
+            var _hit = point_in_rectangle(_nav.ptr_x, _nav.ptr_y, _r[0], _r[1], _r[2], _r[3]);
+            if (touch_enabled()) {
+                var _q = menu_lobby_mascot().rect;
+                _hit = _hit || point_in_rectangle(_nav.ptr_x, _nav.ptr_y, _q[0], _q[1], _q[2], _q[3]);
+            }
+            if (!_hit) return false;
+            ui_menu_feedback(ui_menu_top(_m), "confirm");
+            ui_menu_push(_m, menu_screen_profile());
+            return true;
+        },
         draw_extra: function(_m) {
             if (touch_enabled()) menu_lobby_draw_center();   // celular: logo a la izquierda y el mapache en el centro
+            menu_profile_plaque_draw();                      // el perfil del jugador 1 (nombre, título, monedas, trofeos)
             if (global.net.status != "") ui_draw_body(global.net.status, UI_STATUS_LINE_Y, c_orange);
         },
     };
@@ -445,6 +460,20 @@ function menu_screen_touch_editor() {
 
 /// @desc Lobby del celular: el logo arriba a la izquierda y, en el centro, un mapache grande sobre un tacho que cada
 ///       tanto dice algo (frases de ui_es.json, "mascot"). Más adelante: el mapache del perfil del jugador 1.
+/// @desc Dónde va el mapache del lobby del celular: { cx, by (base del tacho), s (escala del mapache), ts (del tacho),
+///       ry (donde se paran sus pies: la tapa), rect (para tocarlo) }.
+function menu_lobby_mascot() {
+    var _safe = ui_safe_rect();
+    var _w = _safe[2] - _safe[0], _h = _safe[3] - _safe[1];
+    var _cx = _safe[0] + _w * UI_LOBBY_MASCOT_X, _by = _safe[1] + _h * UI_LOBBY_MASCOT_Y;
+    var _s = max(1, floor(_h * UI_LOBBY_MASCOT_H / sprite_get_height(spr_player_run)));
+    var _ts = max(1, floor(_s * UI_MENU_CAN_SCALE));
+    var _ry = _by - UI_MENU_CAN_LID * _ts;
+    var _hw = sprite_get_width(spr_menu_trashcan) * _ts / 2;
+    return { cx: _cx, by: _by, s: _s, ts: _ts, ry: _ry,
+             rect: [_cx - _hw, _ry - sprite_get_height(spr_player_run) * _s, _cx + _hw, _by] };
+}
+
 function menu_lobby_draw_center() {
     var _safe = ui_safe_rect();
     var _w = _safe[2] - _safe[0], _h = _safe[3] - _safe[1];
@@ -460,16 +489,13 @@ function menu_lobby_draw_center() {
         draw_text_transformed_colour(_lx + _lo, _yy + _lo, _lines[i], _ls, _ls, 0, UI_LOGO_SHADOW, UI_LOGO_SHADOW, UI_LOGO_SHADOW, UI_LOGO_SHADOW, 1);
         draw_text_transformed_colour(_lx, _yy, _lines[i], _ls, _ls, 0, TV_COL_GOLD, TV_COL_GOLD, TV_COL_GOLD, TV_COL_GOLD, 1);
     }
-    // Mapache sobre un tacho (escala entera, pixel art nítido).
-    var _cx = _safe[0] + _w * UI_LOBBY_MASCOT_X, _by = _safe[1] + _h * UI_LOBBY_MASCOT_Y;
-    var _s = max(1, floor(_h * UI_LOBBY_MASCOT_H / sprite_get_height(spr_player_run)));
-    var _ts = max(1, floor(_s / 2));
-    draw_sprite_ext(spr_menu_trashcan, 0, _cx, _by, _ts, _ts, 0, c_white, 1);
-    var _ry = _by - sprite_get_height(spr_menu_trashcan) * _ts * 0.82;
+    // El mapache del perfil activo (su color y su gorro) parado en la tapa del tacho (escala entera, pixel art nítido).
+    var _g = menu_lobby_mascot();
+    var _cx = _g.cx, _ry = _g.ry, _s = _g.s;
+    draw_sprite_ext(spr_menu_trashcan, 0, _cx, _g.by, _g.ts, _g.ts, 0, c_white, 1);
     var _f = global.tv.frame;
-    palette_apply(0);
-    draw_sprite_ext(spr_player_run, ((_f div 90) mod 2 == 0) ? 0 : 1, _cx, _ry, _s, _s, 0, c_white, 1);
-    shader_reset();
+    var _p = profile_active();
+    racoon_draw_look((_p != undefined) ? _p.color : 0, (_p != undefined) ? profile_hat_index(_p) : 0, _cx, _ry, _s, ((_f div 90) mod 2 == 0) ? 0 : 1);
     // Globo de texto: una frase cada tanto.
     var _say = global.ui_text[$ "mascot"] ?? [];
     if (array_length(_say) > 0 && (_f mod UI_LOBBY_SAY_EVERY) < UI_LOBBY_SAY_FRAMES) {
@@ -492,7 +518,8 @@ function menu_lobby_draw_center() {
 
 /// @desc Pantalla de teclado. _opts = { title (clave), value (texto inicial), on_ok(menu, nombre) → "" o clave de
 ///       error (si hay error la pantalla sigue y lo muestra; si no, on_ok la cierra), on_cancel(menu), except_id
-///       (perfil que se renombra: para el nombre al azar) }. Lo escrito queda en la pantalla (value).
+///       (perfil que se renombra: para el nombre al azar), cancel (false = no se puede salir sin confirmar: sin
+///       botón Cancelar y atrás no hace nada; la primera vez) }. Lo escrito queda en la pantalla (value).
 ///       Con teclado físico (si el dueño del menú no es un mando) se escribe directo: lo escrito se agrega, el foco
 ///       pasa a OK (Enter confirma) y Retroceso borra.
 function menu_screen_keyboard(_opts) {
@@ -512,7 +539,12 @@ function menu_screen_keyboard(_opts) {
         var _n = profile_random_name(_k.except_id, profile_name_clean(_k.value));   // otro distinto del que se ve
         if (_n != "") { _k.value = _n; _k.error = ""; }                              // sin nombres: queda lo escrito
     }, { span: 3 }));
-    array_push(_items, ui_button("keyboard.cancel", function(_m) { ui_menu_top(_m).on_cancel(_m); }, { span: 2 }));
+    var _cancel = ui_button("keyboard.cancel", function(_m) { ui_menu_top(_m).on_cancel(_m); }, { span: 2 });
+    if (!(_opts[$ "cancel"] ?? true)) {
+        _cancel.visible = function() { return false; };
+        _s.on_cancel = function(_m) { };
+    }
+    array_push(_items, _cancel);
     array_push(_items, ui_button("keyboard.ok",     function(_m) {
         var _k = ui_menu_top(_m);
         var _err = _k.on_ok(_m, profile_name_clean(_k.value));

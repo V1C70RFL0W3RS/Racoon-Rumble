@@ -10,7 +10,8 @@
     "soon": "Próximamente",
     "play_short": "JUGAR",
     "host_short": "Crear LAN",
-    "join_short": "Unirse LAN"
+    "join_short": "Unirse LAN",
+    "profile": "Perfil"
   },
   "common": {
     "back": "Volver",
@@ -197,11 +198,46 @@
     "name": "{nombre}_"
   },
   "profile": {
-    "new": "Tu nombre",
-    "rename": "Nuevo nombre",
+    "new": "Nuevo perfil",
+    "rename": "Renombrar",
     "err_empty": "Escribe un nombre",
     "err_taken": "Ese nombre ya existe",
-    "err_full": "Ya hay 8 perfiles: borra uno"
+    "err_full": "Ya hay 8 perfiles: borra uno",
+    "screen": "Ficha del vecino",
+    "tab_summary": "Resumen",
+    "tab_stats": "Estadísticas",
+    "tab_ach": "Logros",
+    "tab_hats": "Gorros",
+    "title": "Título",
+    "title_value": "Título: < {titulo} >",
+    "no_title": "Sin título",
+    "title_quoted": "«{titulo}»",
+    "change": "Cambiar perfil",
+    "delete": "Borrar (mantener)",
+    "coins": "Monedas: {n}",
+    "trophies": "Trofeos: {n}",
+    "hats": "Gorros: {n}/{total}",
+    "achs": "Logros: {n}/{total}",
+    "enemy": "Tu peor enemigo: {nombre}",
+    "nobody": "Nadie",
+    "ach_line": "{nombre}  {n}/{meta}  ({desc})",
+    "stat": {
+      "matches": "Partidas jugadas: {n}",
+      "wins": "Partidas ganadas: {n}",
+      "round_wins": "Rondas ganadas: {n}",
+      "kills": "Bajas: {n}",
+      "deaths": "Muertes: {n}",
+      "stomps": "Pisotones: {n}",
+      "crushes": "Cajazos: {n}",
+      "multi_kills": "Dobles bajas: {n}",
+      "ragdolls": "Veces que te hiciste el muerto: {n}",
+      "fake_wins": "Rondas ganadas haciéndote el muerto: {n}",
+      "falls": "Caídas del mapa: {n}",
+      "self_kills": "Veces que te mataste solo: {n}",
+      "coins_earned": "Monedas ganadas en total: {n}"
+    },
+    "first": "Crea tu perfil",
+    "plaque": "Monedas {monedas}  ·  Trofeos {trofeos}"
   },
   "names": {
     "a": [

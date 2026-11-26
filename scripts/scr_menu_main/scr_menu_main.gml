@@ -7,11 +7,27 @@
 function menu_main_init() {
     menu = ui_menu_create();
     ui_menu_push(menu, menu_screen_main());
+    menu_main_first_time(menu);   // sin perfiles: primero, tu nombre
     if (net_is_client()) {
         ui_menu_push(menu, menu_screen_browse());
         if (global.net.connected) ui_menu_push(menu, menu_screen_client());
     }
     if (DEBUG_SELFTEST) selftest_smoke_screen(menu);   // solo el script de pruebas (RR_SMOKE_SCREEN)
+}
+
+/// @desc La primera vez (no hay ningún perfil): el teclado "Crea tu perfil" con un nombre al azar ya escrito y sin
+///       Cancelar. Con un toque en OK ya se juega (plan_perfiles.md §6.3).
+function menu_main_first_time(_m) {
+    if (profiles_count() > 0) return;
+    ui_menu_push(_m, menu_screen_keyboard({ title: "profile.first", value: profile_random_name(), cancel: false,
+        on_ok: function(_menu, _name) {
+            var _err = profile_name_error(_name, -1, true);
+            if (_err != "") return _err;
+            profile_set_active(profile_create(_name));
+            ui_menu_pop(_menu);
+            return "";
+        },
+        on_cancel: function(_menu) { } }));
 }
 
 /// @desc Draw GUI del menú: la tele de fondo (el programa de la pantalla, o Trash City) y la pantalla de arriba.
