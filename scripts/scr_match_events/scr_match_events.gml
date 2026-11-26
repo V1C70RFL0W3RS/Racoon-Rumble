@@ -132,6 +132,8 @@ function MatchStats(_n) constructor {
     fake_wins   = array_create(_n, 0);   // rondas ganadas habiéndose hecho el muerto
     last_deaths = array_create(_n, 0);   // murió siendo el último en pie (perdió el punto)
     round_wins  = array_create(_n, 0);
+    killed_by   = array_create(_n);      // killed_by[víctima][asesino] = bajas (para "tu peor enemigo", scr_rewards)
+    for (var i = 0; i < _n; i++) killed_by[i] = array_create(_n, 0);
     rounds      = 0;                     // rondas jugadas
     draws       = 0;
 }
@@ -185,6 +187,13 @@ function match_stats_add(_field, _p, _amount = 1) {
     }
 }
 
+/// @desc "Quién mató a quién" (en el total y en el bloque).
+function match_stats_add_kill(_victim, _killer) {
+    var _s = global.match.stats;
+    _s.total.killed_by[_victim][_killer]++;
+    _s.block.killed_by[_victim][_killer]++;
+}
+
 /// @desc Oyente de las estadísticas: cada evento suma en sus contadores.
 function match_stats_on_event(_type, _d, _ev) {
     switch (_type) {
@@ -193,6 +202,7 @@ function match_stats_on_event(_type, _d, _ev) {
             if (_d.cause == KILL_CAUSE.FALL) match_stats_add("falls", _d.victim);
             if (_d.killer < 0 || _d.killer == _d.victim) break;   // eso es SELF_KILL (evento aparte)
             match_stats_add("kills", _d.killer);
+            match_stats_add_kill(_d.victim, _d.killer);
             if (_d.cause == KILL_CAUSE.CRUSH) match_stats_add("crushes", _d.killer);
             if (_d.cause == KILL_CAUSE.STOMP) match_stats_add("stomps", _d.killer);
             break;

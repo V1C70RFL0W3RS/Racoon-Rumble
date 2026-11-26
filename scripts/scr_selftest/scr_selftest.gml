@@ -274,6 +274,14 @@ function selftest_list() {
         test_house_menu_closes_when_owner_leaves,
         test_house_hold_after_choose,
         test_house_pick_menu_queue,
+        // Premios (P6)
+        test_match_killed_by,
+        test_rewards_compute,
+        test_rewards_guest_enemy_name,
+        test_rewards_apply,
+        test_achievements_check,
+        test_rewards_give_once,
+        test_client_rewards_apply,
     ];
 }
 
@@ -1141,6 +1149,12 @@ function selftest_smoke_screen(_m) {
                 }
             });
             break;
+        case "podium_rewards":   // el podio con la boleta (perfiles de ejemplo, atajo "Podio")
+            selftest_demo_profiles();
+            while (array_length(_m.stack) > 1) ui_menu_pop(_m);
+            var _items = debug_shortcuts_items();
+            for (var i = 0; i < array_length(_items); i++) if (_items[i].label == "Podio") debug_sc_run(_items[i]);
+            break;
         case "hats":   // la casa con los 18 gorros cayendo en fila (para ver el arte)
             room_goto(rm_lobby);
             call_later(30, time_source_units_frames, function() {
@@ -1989,3 +2003,86 @@ function test_house_pick_menu_queue() {
     house_pick_reset();
     global.match.players_joined = _old;
 }
+
+// =============================================================================
+// PREMIOS (P6)
+// =============================================================================
+
+/// @desc Una partida de prueba con _n jugadores (teclado y mandos), para los premios. Devuelve el global.match viejo.
+function selftest_fake_match(_n) {
+    var _old = global.match;
+    global.match = { players_joined: [], scores: array_create(_n, 0), winner: -1, state: MATCH_STATE.PLAYING,
+                     settings: { score_to_win: 5, rounds_per_block: 3 } };
+    for (var i = 0; i < _n; i++) array_push(global.match.players_joined, selftest_player(i == 0 ? "keyboard" : "gamepad", i, i));
+    match_stats_reset_match();
+    return _old;
+}
+function test_match_killed_by() {
+    var _old = selftest_fake_match(2);
+    match_stats_on_event(MATCH_EVENT.KILL, { victim: 1, killer: 0, cause: KILL_CAUSE.BULLET, weapon: "" }, {});
+    match_stats_on_event(MATCH_EVENT.KILL, { victim: 1, killer: 1, cause: KILL_CAUSE.FALL, weapon: "" }, {});
+    selftest_eq("quién mató a quién: 0 mató a 1", global.match.stats.total.killed_by[1][0], 1);
+    selftest_eq("quién mató a quién: matarse solo no cuenta", global.match.stats.total.killed_by[1][1], 0);
+    global.match = _old;
+}
+function test_rewards_compute() {
+    var _t = new MatchStats(2);
+    _t.kills[0] = 3; _t.stomps[0] = 1; _t.crushes[0] = 1; _t.multi_kills[0] = 1; _t.round_wins[0] = 2; _t.fake_wins[0] = 1;
+    _t.rounds = 4; _t.deaths[1] = 3; _t.killed_by[1][0] = 3;
+    var _r = rewards_compute(_t, 0, ["BRYAN", "VICTOR"]);
+    selftest_eq("premios: el campeón (10+6+2+3+10+5+25)", [_r[0].coins, _r[0].trophy], [61, 1]);
+    selftest_eq("premios: el otro, solo por jugar", [_r[1].coins, _r[1].trophy], [10, 0]);
+    selftest_eq("premios: estadísticas de la partida", [_r[0].stats.matches, _r[0].stats.wins, _r[0].stats.rounds, _r[0].stats.kills], [1, 1, 4, 3]);
+    selftest_eq("premios: quién lo mató, por nombre", _r[1].killed_by, { BRYAN: 3 });
+}
+function test_rewards_guest_enemy_name() {
+    var _t = new MatchStats(2);
+    _t.killed_by[0][1] = 2;
+    var _r = rewards_compute(_t, -1, ["BRYAN", ""]);
+    selftest_eq("premios: lo mató un invitado", _r[0].killed_by, { Invitado: 2 });
+}
+function test_rewards_apply() {
+    var _p = profile_get(profile_create("BRYAN"));
+    _p.coins = 5; _p.stats.killed_by = { VICTOR: 1 };
+    var _r = { coins: 61, trophy: 1, stats: { matches: 1, wins: 1, kills: 3 }, killed_by: { VICTOR: 2, ABEL: 1 } };
+    rewards_apply(_p, _r);
+    var _q = profiles_load().list[0];
+    selftest_eq("aplicar: monedas, trofeo y ganadas en total", [_q.coins, _q.trophies, _q.stats.coins_earned], [66, 1, 61]);
+    selftest_eq("aplicar: estadísticas", [_q.stats.matches, _q.stats.wins, _q.stats.kills], [1, 1, 3]);
+    selftest_eq("aplicar: peor enemigo suma", [_q.stats.killed_by[$ "VICTOR"], _q.stats.killed_by[$ "ABEL"]], [3, 1]);
+}
+function test_achievements_check() {
+    var _p = profile_get(profile_create("BRYAN"));
+    _p.stats.stomps = 25;
+    var _new = achievements_check(_p);
+    selftest_check("logros: Rey del pisotón", array_contains(_new, "pisoton"));
+    selftest_check("logros: da su gorro", array_contains(_p.hats, "corona_lata"));
+    selftest_eq("logros: una sola vez", achievements_check(_p), []);
+}
+function test_rewards_give_once() {
+    var _old = selftest_fake_match(2);
+    var _p = profile_get(profile_create("BRYAN"));
+    lobby_set_profile(0, profile_player_info(_p));
+    global.match.winner = 0;
+    rewards_give();
+    rewards_give();
+    selftest_eq("premios: una sola vez por partida", _p.trophies, 1);
+    selftest_eq("premios: la boleta", [global.match.rewards[0].coins, global.match.rewards[0].trophy], [35, 1]);
+    selftest_eq("premios: el invitado no guarda pero se ve", global.match.rewards[1].coins, 10);
+    global.match = _old;
+}
+function test_client_rewards_apply() {
+    var _old = selftest_fake_match(2);
+    var _lp = global.net.local_players, _rl = global.net.remote;
+    var _p = profile_get(profile_create("BRYAN"));
+    _p.stats.stomps = 24;
+    global.net.local_players = [{ device_type: "keyboard", device_index: 0, key: 7, profile_id: _p.id }];
+    global.net.remote = { list: [{ key: 3 }, { key: 7 }], where: "" };
+    global.match.rewards = [{ coins: 10, trophy: 0, ach: [] }, { coins: 12, trophy: 0, ach: [] }];
+    net_client_apply_rewards(0, { coins: 12, trophy: 0, stats: { stomps: 1 }, killed_by: {} });
+    selftest_eq("cliente: monedas en su perfil", profile_get(_p.id).coins, 12);
+    selftest_eq("cliente: el logro en la boleta de su jugador", global.match.rewards[1].ach, ["pisoton"]);
+    global.net.local_players = _lp; global.net.remote = _rl;
+    global.match = _old;
+}
+

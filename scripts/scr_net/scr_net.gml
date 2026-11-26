@@ -644,6 +644,26 @@ function net_host_send_look(_i) {
                                                 color: _e.color_index, hat: hat_id(_e.hat_index) });
 }
 
+/// @desc Host: los premios de un jugador remoto, para que su equipo los aplique a su perfil.
+function net_host_send_rewards(_i, _r) {
+    var _e = global.match.players_joined[_i];
+    net_send(net_key_socket(_e.device_index), { t: "rewards", local: _e.device_index mod NET_KEY_LOCALS, r: _r });
+}
+
+/// @desc Cliente: llegaron los premios de su jugador local _local. Se aplican a su perfil (si tiene), los logros nuevos
+///       van a su boleta y se le reenvía el perfil al host (gorros nuevos para el ropero).
+function net_client_apply_rewards(_local, _r) {
+    if (!is_real(_local) || _local < 0 || _local >= array_length(global.net.local_players) || !is_struct(_r)) return;
+    if (!is_real(_r[$ "coins"]) || !is_real(_r[$ "trophy"]) || !is_struct(_r[$ "stats"]) || !is_struct(_r[$ "killed_by"])) return;
+    var _p = profile_get(global.net.local_players[_local][$ "profile_id"] ?? -1);
+    if (_p == undefined) return;   // invitado: no guarda
+    var _ach = rewards_apply(_p, _r);
+    var _i = net_client_player_index(_local);
+    var _rw = global.match[$ "rewards"];
+    if (_i >= 0 && is_array(_rw) && _i < array_length(_rw)) _rw[_i].ach = _ach;
+    if (global.net.connected) net_client_send_profile(_local);
+}
+
 /// @desc Pide lugar para el jugador local _local (con el pase: si ya tenía uno, el host se lo devuelve).
 function net_client_send_join(_local) {
     net_send(global.net.tcp, { t: "join", local: _local, pass: global.net.pass });
@@ -795,6 +815,9 @@ function net_client_receive(_m) {
             }
             global.match.players_joined = _mirror;
             global.match.lobby_settings = _m.settings;   // la PC del host, el sofá y la TV del cliente lo usan
+            break;
+        case "rewards":   // premios de la partida para uno de mis jugadores (scr_rewards)
+            net_client_apply_rewards(_m[$ "local"], _m[$ "r"]);
             break;
         case "look":   // el ropero del host cambió el look de uno de mis jugadores
             net_client_apply_look(_m[$ "local"], _m[$ "color"], _m[$ "hat"]);

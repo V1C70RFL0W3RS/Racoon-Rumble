@@ -34,6 +34,8 @@ function match_start() {
     global.match.map_bag = [];
     global.match.trial_bag = [];   // pruebas del estadio sin repetir (scr_score_trials)
     match_stats_reset_match();   // estadísticas en cero (scr_match_events)
+    global.match.rewards_given = false;   // premios de esta partida (scr_rewards): todavía no
+    global.match.rewards = [];
     highlights_clear();          // y sin mejores momentos (scr_highlights)
     match_begin_round();
 }
@@ -183,6 +185,7 @@ function match_final_show_begin() {
 ///       jugable (rm_podium, scr_podium). PENDIENTE 8.4: foto, periódico y votación.
 function match_over_begin() {
     global.match.state = MATCH_STATE.MATCH_OVER;
+    rewards_give();   // monedas, trofeo, estadísticas y logros a los perfiles (scr_rewards), una sola vez
     screen_fade_from_black();
     room_goto(rm_podium);
 }

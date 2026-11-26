@@ -237,7 +237,8 @@
       "coins_earned": "Monedas ganadas en total: {n}"
     },
     "first": "Crea tu perfil",
-    "plaque": "Monedas {monedas}  ·  Trofeos {trofeos}"
+    "plaque": "Monedas {monedas}  ·  Trofeos {trofeos}",
+    "guest_enemy": "Invitado"
   },
   "names": {
     "a": [
@@ -331,5 +332,11 @@
     "dev_keyboard2": "Teclado 2",
     "dev_gamepad": "Mando {n}",
     "dev_touch": "Pantalla"
+  },
+  "rewards": {
+    "coins": "+{n} monedas",
+    "trophy": "+1 trofeo",
+    "guest": "(invitado: no se guarda)",
+    "ach": "¡LOGRO! {logro}"
   }
 }

@@ -168,6 +168,7 @@
     {"id":{"name":"scr_podium","path":"scripts/scr_podium/scr_podium.yy",},},
     {"id":{"name":"scr_projectile","path":"scripts/scr_projectile/scr_projectile.yy",},},
     {"id":{"name":"scr_score_trials","path":"scripts/scr_score_trials/scr_score_trials.yy",},},
+    {"id":{"name":"scr_rewards","path":"scripts/scr_rewards/scr_rewards.yy",},},
     {"id":{"name":"scr_selftest","path":"scripts/scr_selftest/scr_selftest.yy",},},
     {"id":{"name":"scr_profiles","path":"scripts/scr_profiles/scr_profiles.yy",},},
     {"id":{"name":"scr_settings","path":"scripts/scr_settings/scr_settings.yy",},},

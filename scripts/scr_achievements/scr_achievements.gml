@@ -1,8 +1,8 @@
 /// @file scr_achievements
 /// LOGROS (plan_perfiles.md §6.6) como DATOS: cada uno mira UN número del perfil (profile_stat) y tiene una meta.
 /// Conseguirlo da su TÍTULO (para mostrar debajo del nombre) y, algunos, un GORRO que no se vende.
-/// Se cuentan en toda la vida del perfil. Desbloquearlos al repartir premios es de P6; aquí están la lista y el
-/// progreso (la pestaña Logros de la pantalla de Perfil).
+/// Se cuentan en toda la vida del perfil. Se desbloquean al repartir los premios de una partida (achievements_check,
+/// lo llama rewards_apply en scr_rewards).
 /// Agregar un logro = una línea en achievements_init() + sus textos en ui_es.json ("ach.<id>.name/.title/.desc").
 
 /// @desc Crea la lista. Una vez en el Create de obj_game_manager (después de los gorros: algunos dan uno).
@@ -43,4 +43,18 @@ function achievement_progress(_profile, _ach) {
 /// @desc ¿El perfil ya lo consiguió?
 function achievement_done(_profile, _id) {
     return array_contains(_profile.achievements, _id);
+}
+
+/// @desc Desbloquea los logros que el perfil ya alcanzó (y le da su gorro, si tiene). No guarda (lo hace quien llama).
+///       → IDs de los logros nuevos.
+function achievements_check(_p) {
+    var _new = [];
+    for (var i = 0; i < array_length(global.achievements); i++) {
+        var _a = global.achievements[i];
+        if (achievement_done(_p, _a.id) || profile_stat(_p, _a.stat) < _a.goal) continue;
+        array_push(_p.achievements, _a.id);
+        array_push(_new, _a.id);
+        if (_a.hat != "" && !array_contains(_p.hats, _a.hat)) array_push(_p.hats, _a.hat);
+    }
+    return _new;
 }
