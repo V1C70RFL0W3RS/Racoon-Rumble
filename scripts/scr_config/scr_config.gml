@@ -734,3 +734,10 @@ enum DISPLAY_MODE { WINDOW, BORDERLESS, FULLSCREEN }
 #macro UI_PLATE_FILL           make_colour_rgb(43, 35, 71)
 #macro UI_PLATE_INK            make_colour_rgb(13, 9, 24)
 enum UI_ICON { PLAY, HOST, JOIN, OPTIONS, CREDITS, QUIT, BACK }   // cuadros de spr_ui_icons
+// --- Lobby del menú principal en el celular (layout "lobby", scr_ui_menu) ---
+#macro UI_LOBBY_TOP            0.14   // los íconos redondos arrancan aquí (debajo de "EN VIVO"), fracción del alto seguro
+#macro UI_LOBBY_MARGIN         0.03   // margen a los bordes (fracción del ancho)
+#macro UI_LOBBY_PLAY_W         0.30   // JUGAR: ancho (fracción del ancho)...
+#macro UI_LOBBY_PLAY_H         1.6    // ...y alto (× el alto de fila)
+#macro UI_LOBBY_BTN_W          0.22   // las otras placas de abajo a la izquierda
+#macro UI_LOBBY_ICON           1.3    // diámetro de los botones redondos (× el alto de fila)

@@ -77,10 +77,14 @@ function ui_menu_fix_focus(_s, _focus) {
     return array_contains(_vis, _focus) ? _focus : _vis[0];
 }
 
-/// @desc Layout de la pantalla: "column" (PC: lista de texto) o "plates" (con táctil: placas gruesas, elegido por el
-///       usuario para el celular). La pantalla puede forzarlo con layout.
+/// @desc Layout de la pantalla (elegidos por el equipo): "plates" (por defecto: columna de placas con ícono, el menú de
+///       PC), "lobby" (menú principal en el celular: JUGAR grande abajo a la derecha, el resto abajo a la izquierda y
+///       los íconos redondos arriba a la derecha) o "column" (texto: el control remoto de la pausa, el menú de la tele).
+///       layout puede ser un texto o una función que lo devuelve (p. ej. según haya táctil).
 function ui_menu_layout(_s) {
-    return _s[$ "layout"] ?? (touch_enabled() ? "plates" : "column");
+    var _l = _s[$ "layout"];
+    if (is_method(_l)) _l = _l();
+    return _l ?? "plates";
 }
 
 /// @desc Posiciones de N botones en columna dentro de _area [x1, y1, x2, y2]. Sin input ni pantalla (así se prueba).
@@ -89,6 +93,37 @@ function ui_layout_compute(_n, _area, _row_h, _gap) {
     for (var i = 0; i < _n; i++) {
         var _y = _area[1] + i * (_row_h + _gap);
         array_push(_out, [_area[0], _y, _area[2], _y + _row_h]);
+    }
+    return _out;
+}
+
+/// @desc Lobby (menú principal en el celular): el ítem primary es un botón grande abajo a la derecha; los corner son
+///       botones redondos (solo ícono) arriba a la derecha; el resto, placas abajo a la izquierda alineadas con el
+///       botón grande. _area = [x1, y1, x2, y2] (todo el lugar disponible). _items = los ítems VISIBLES.
+function ui_layout_lobby(_items, _area, _row_h) {
+    var _w = _area[2] - _area[0];
+    var _m = round(_w * UI_LOBBY_MARGIN);
+    var _g = round(_row_h * 0.3);
+    var _pw = round(_w * UI_LOBBY_PLAY_W), _ph = round(_row_h * UI_LOBBY_PLAY_H);
+    var _bw = round(_w * UI_LOBBY_BTN_W);
+    var _d = round(_row_h * UI_LOBBY_ICON);
+    var _y2 = _area[3] - _m;
+    var _out = [], _nb = 0, _nc = 0;
+    var _corners = 0;   // los redondos van de izquierda a derecha en el orden de los ítems, pegados a la derecha
+    for (var i = 0; i < array_length(_items); i++) if (_items[i][$ "corner"] ?? false) _corners++;
+    for (var i = 0; i < array_length(_items); i++) {
+        var _it = _items[i];
+        if (_it[$ "primary"] ?? false) {
+            array_push(_out, [_area[2] - _m - _pw, _y2 - _ph, _area[2] - _m, _y2]);
+        } else if (_it[$ "corner"] ?? false) {
+            var _x2 = _area[2] - _m - (_corners - 1 - _nc) * (_d + _g);
+            array_push(_out, [_x2 - _d, _area[1] + _m, _x2, _area[1] + _m + _d]);
+            _nc++;
+        } else {
+            var _x1 = _area[0] + _m + _nb * (_bw + _g);
+            array_push(_out, [_x1, _y2 - _row_h, _x1 + _bw, _y2]);
+            _nb++;
+        }
     }
     return _out;
 }
@@ -141,10 +176,14 @@ function ui_menu_rects(_m, _s) {
         _area = [_x1, _y1, _x1 + _w, _y1];
     }
     var _vis = ui_menu_visible(_s);
-    if (!_plates) return ui_layout_compute(array_length(_vis), _area, _rh, round(_rh * UI_ROW_GAP_MULT));
-
     var _items = [];
     for (var i = 0; i < array_length(_vis); i++) array_push(_items, _s.items[_vis[i]]);
+    if (ui_menu_layout(_s) == "lobby") {
+        return ui_layout_lobby(_items, [_safe[0], _safe[1] + (_safe[3] - _safe[1]) * UI_LOBBY_TOP,
+                                        _safe[2], _safe[1] + (_safe[3] - _safe[1]) * UI_PLATES_BOTTOM], _rh);
+    }
+    if (!_plates) return ui_layout_compute(array_length(_vis), _area, _rh, round(_rh * UI_ROW_GAP_MULT));
+
     var _r = ui_layout_plates(_items, _area, _rh, round(_rh * UI_ROW_GAP_MULT));
     // Si no entran (celular bajo, letra grande), se achican las filas hasta lo mínimo tocable.
     var _avail = _safe[1] + (_safe[3] - _safe[1]) * UI_PLATES_BOTTOM - _area[1];
@@ -288,26 +327,47 @@ function ui_menu_step(_m, _nav = ui_menu_read_nav(_m)) {
     }
 }
 
-/// @desc Posiciones (en _rects) de los botones que están en la misma fila que _pos, de izquierda a derecha.
+/// @desc Filas de botones: los que se superponen en vertical son de la misma fila (aunque tengan distinta altura,
+///       como JUGAR y las LAN en el lobby). Devuelve un array de filas (de arriba a abajo), cada una con las
+///       posiciones de sus botones de izquierda a derecha.
+function ui_menu_rows(_rects) {
+    var _order = [];
+    for (var i = 0; i < array_length(_rects); i++) array_push(_order, i);
+    array_sort(_order, method({ r: _rects }, function(_a, _b) { return (r[_a][1] + r[_a][3]) - (r[_b][1] + r[_b][3]); }));
+    var _rows = [];
+    for (var k = 0; k < array_length(_order); k++) {
+        var _i = _order[k], _placed = false;
+        for (var j = 0; j < array_length(_rows) && !_placed; j++) {
+            var _f = _rects[_rows[j][0]];
+            if (_rects[_i][1] < _f[3] && _f[1] < _rects[_i][3]) { array_push(_rows[j], _i); _placed = true; }
+        }
+        if (!_placed) array_push(_rows, [_i]);
+    }
+    for (var j = 0; j < array_length(_rows); j++) {
+        array_sort(_rows[j], method({ r: _rects }, function(_a, _b) { return r[_a][0] - r[_b][0]; }));
+    }
+    return _rows;
+}
+
+/// @desc Posiciones (en _rects) de los botones de la misma fila que _pos, de izquierda a derecha.
 function ui_menu_row_of(_rects, _pos) {
-    var _out = [];
-    for (var i = 0; i < array_length(_rects); i++) if (_rects[i][1] == _rects[_pos][1]) array_push(_out, i);
-    return _out;
+    var _rows = ui_menu_rows(_rects);
+    for (var j = 0; j < array_length(_rows); j++) if (array_contains(_rows[j], _pos)) return _rows[j];
+    return [_pos];
 }
 
 /// @desc Botón de la fila de arriba/abajo (_dy) más cercano en x al actual, dando la vuelta.
 function ui_menu_vertical_target(_rects, _pos, _dy) {
-    var _rows = [];   // las "y" distintas, de arriba a abajo
-    for (var i = 0; i < array_length(_rects); i++) if (!array_contains(_rows, _rects[i][1])) array_push(_rows, _rects[i][1]);
-    array_sort(_rows, true);
-    var _r = array_get_index(_rows, _rects[_pos][1]);
-    var _ty = _rows[(_r + _dy + array_length(_rows)) mod array_length(_rows)];
+    var _rows = ui_menu_rows(_rects);
+    var _r = 0;
+    for (var j = 0; j < array_length(_rows); j++) if (array_contains(_rows[j], _pos)) _r = j;
+    var _target = _rows[(_r + _dy + array_length(_rows)) mod array_length(_rows)];
     var _cx = (_rects[_pos][0] + _rects[_pos][2]) / 2;
-    var _best = _pos, _bd = infinity;
-    for (var i = 0; i < array_length(_rects); i++) {
-        if (_rects[i][1] != _ty) continue;
-        var _d = abs((_rects[i][0] + _rects[i][2]) / 2 - _cx);
-        if (_d < _bd) { _bd = _d; _best = i; }
+    var _best = _target[0], _bd = infinity;
+    for (var k = 0; k < array_length(_target); k++) {
+        var _i = _target[k];
+        var _d = abs((_rects[_i][0] + _rects[_i][2]) / 2 - _cx);
+        if (_d < _bd) { _bd = _d; _best = _i; }
     }
     return _best;
 }
@@ -323,11 +383,13 @@ function ui_menu_draw_items(_m, _s) {
     var _vis = ui_menu_visible(_s);
     var _rects = ui_menu_rects(_m, _s);
     var _sc = ui_scale();
-    var _style = _s[$ "style"] ?? ((ui_menu_layout(_s) == "plates") ? "plate" : "");
+    var _layout = ui_menu_layout(_s);
+    var _style = _s[$ "style"] ?? ((_layout == "plates") ? "plate" : ((_layout == "lobby") ? "plate_lobby" : ""));
     var _held = device_mouse_check_button(0, mb_left);
     for (var i = 0; i < array_length(_vis); i++) {
         var _it = _s.items[_vis[i]];
-        _it.draw(_it, _rects[i], _vis[i] == _s.focus, _sc, _style, _held && _vis[i] == _m.press_item);
+        var _st = (_layout == "lobby" && (_it[$ "corner"] ?? false)) ? "round" : _style;
+        _it.draw(_it, _rects[i], _vis[i] == _s.focus, _sc, _st, _held && _vis[i] == _m.press_item);
     }
 }
 

@@ -47,6 +47,12 @@ Diseño: `plan_menus.md` §6.5–6.6, `ADR-008`. Commits: `74ad198` (arte y soni
   geometría (filas y lados) y sirve para columna y placas. Se quitó la grilla de 2 columnas. En PC sigue el texto +
   placa amarilla. `RR_SMOKE_SCREEN=phone` (ventana 20:9 con táctil) para capturas.
 
+- **Votación del equipo (final):** **PC = layout C** (columna de placas con ícono; es el layout por defecto, "plates")
+  y **celular = layout A "lobby"** (solo el menú principal; `layout` puede ser una función: `touch_enabled() ?
+  "lobby" : "plates"`): JUGAR AQUÍ grande abajo a la derecha, Crear LAN / Unirse LAN abajo a la izquierda (etiquetas
+  cortas `short`), Opciones / Créditos como botones redondos arriba a la derecha (`corner`, `ui_draw_round`). Las
+  filas para las flechas se agrupan por superposición vertical (`ui_menu_rows`), así JUGAR y las LAN son la misma fila.
+
 ## Lecciones
 - **No simular teclas** para probar: la ventana perdió el foco y las teclas fueron al navegador del usuario. Capturar
   solo la ventana con `PrintWindow` (y `SetProcessDPIAware`, si no con escala 125 % sale recortada).

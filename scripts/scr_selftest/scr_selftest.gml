@@ -122,6 +122,10 @@ function selftest_list() {
         // Placas para el celular (layout "C")
         test_layout_plates,
         test_plates_nav,
+        // Celular: layout "lobby" (A)
+        test_layout_lobby,
+        test_lobby_nav,
+        test_main_menu_layouts,
     ];
 }
 
@@ -565,6 +569,41 @@ function test_plates_nav() {
     selftest_eq("placas: arriba sube de fila", _s.focus, 2);
     ui_menu_step(_m, selftest_nav({ dy: 1 }));
     selftest_eq("placas: abajo vuelve a la fila doble", _s.focus, 3);
+}
+
+/// @desc Ítems de prueba del lobby: principal, dos de abajo y dos de esquina.
+function selftest_lobby_items() {
+    return [ui_button("a", function(_m) {}, { primary: true }), ui_button("b", function(_m) {}), ui_button("c", function(_m) {}),
+            ui_button("d", function(_m) {}, { corner: true }), ui_button("e", function(_m) {}, { corner: true })];
+}
+function test_layout_lobby() {
+    var _r = ui_layout_lobby(selftest_lobby_items(), [0, 0, 2000, 900], 60);
+    selftest_eq("lobby: JUGAR a la derecha", _r[0][0] > 1000, true);
+    selftest_eq("lobby: JUGAR abajo", _r[0][3] > 600, true);
+    selftest_eq("lobby: LAN abajo a la izquierda", _r[1][2] < 1000 && _r[2][2] < 1000 && _r[1][3] == _r[0][3], true);
+    selftest_eq("lobby: esquinas arriba a la derecha y cuadradas", _r[3][1] < 300 && _r[4][0] > 1000
+                && (_r[3][2] - _r[3][0]) == (_r[3][3] - _r[3][1]), true);
+}
+function test_lobby_nav() {
+    var _m = ui_menu_create();
+    ui_menu_push(_m, { title: "t", items: selftest_lobby_items(), layout: "lobby" });
+    var _s = ui_menu_top(_m);
+    _s.focus = 1;
+    ui_menu_step(_m, selftest_nav({ dx: 1 }));
+    selftest_eq("lobby: derecha pasa a la otra LAN", _s.focus, 2);
+    ui_menu_step(_m, selftest_nav({ dx: 1 }));
+    selftest_eq("lobby: derecha llega a JUGAR (misma fila)", _s.focus, 0);
+    ui_menu_step(_m, selftest_nav({ dy: -1 }));
+    selftest_eq("lobby: arriba sube a los íconos", _s[$ "focus"] == 3 || _s[$ "focus"] == 4, true);
+}
+function test_main_menu_layouts() {
+    var _old = global.settings.touch_controls;
+    global.settings.touch_controls = false;
+    selftest_eq("menú principal en PC: placas (C)", ui_menu_layout(menu_screen_main()), "plates");
+    global.settings.touch_controls = true;
+    selftest_eq("menú principal con táctil: lobby (A)", ui_menu_layout(menu_screen_main()), "lobby");
+    selftest_eq("buscar partida con táctil: placas", ui_menu_layout(menu_screen_browse()), "plates");
+    global.settings.touch_controls = _old;
 }
 
 // =============================================================================

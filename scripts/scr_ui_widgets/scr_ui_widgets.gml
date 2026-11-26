@@ -2,7 +2,8 @@
 /// COMPONENTES de los menús (ADR-008). Todos con el mismo contrato, así el motor (scr_ui_menu) no sabe de tipos:
 ///   { kind, label, visible?, icon?, primary?, half?, step(item, nav, rect), draw(item, rect, focused, scale, style, pressed) }
 /// (style: "" texto de PC, "plate" placa del celular, "osd" menú de la tele; pressed = el dedo / mouse lo está apretando;
-///  icon = cuadro de spr_ui_icons; primary = la acción principal; half = comparte la fila con el siguiente half)
+///  icon = cuadro de spr_ui_icons; primary = la acción principal; half = comparte la fila con el siguiente half;
+///  corner = en el lobby del celular va como botón redondo arriba a la derecha; short = etiqueta corta para el lobby)
 /// label es una CLAVE de texto (scr_text). Los que cambian un ajuste guardan la clave de global.settings en key.
 /// Agregar una opción a un menú = una línea con uno de estos.
 
@@ -89,6 +90,13 @@ function ui_slider(_label, _key, _min, _max, _step) {
 function ui_draw_button_box(_rect, _focused, _label, _sc, _style = "", _pressed = false, _it = undefined) {
     if (_style == "osd") { ui_osd_row(_rect, _focused, _label, _sc); return; }
     if (_style == "plate") { ui_draw_plate(_rect, _focused, _label, _sc, _pressed, _it ?? {}); return; }
+    if (_style == "plate_lobby") {   // en el lobby del celular, la etiqueta corta si la hay ("Crear LAN")
+        var _o = _it ?? {};
+        var _short = _o[$ "short"];
+        ui_draw_plate(_rect, _focused, (_short != undefined) ? text(_short) : _label, _sc, _pressed, _it ?? {});
+        return;
+    }
+    if (_style == "round") { ui_draw_round(_rect, _focused, _pressed, _it ?? {}); return; }
     var _x1 = _rect[0], _y1 = _rect[1], _x2 = _rect[2], _y2 = _rect[3];
     var _cy = (_y1 + _y2) / 2;
     var _b = max(2, round((_y2 - _y1) * UI_PLATE_EDGE));   // borde naranja y corrimiento, según el alto
@@ -157,4 +165,24 @@ function ui_draw_plate(_rect, _focused, _label, _sc, _pressed, _it) {
     draw_set_valign(fa_middle);
     draw_text_transformed_colour(_sx + _iw + _g, _cy, _label, _sc, _sc, 0, _txt, _txt, _txt, _txt, 1);
     draw_set_valign(fa_top);
+}
+
+/// @desc Botón redondo de solo ícono (lobby del celular: Opciones, Créditos). Misma placa: borde, sombra, se hunde.
+function ui_draw_round(_rect, _focused, _pressed, _it) {
+    var _d = _rect[2] - _rect[0];
+    var _r = _d / 2;
+    var _sh = max(3, round(_d * UI_PLATE_SHADOW));
+    var _b = max(2, round(_d * UI_PLATE_BORDER));
+    var _cx = (_rect[0] + _rect[2]) / 2, _cy = (_rect[1] + _rect[3]) / 2 + (_pressed ? _sh : 0);
+    if (!_pressed) draw_circle_colour(_cx, _cy + _sh, _r, UI_PLATE_INK, UI_PLATE_INK, false);
+    draw_circle_colour(_cx, _cy, _r, UI_PLATE_INK, UI_PLATE_INK, false);
+    draw_circle_colour(_cx, _cy, _r - _b, UI_PLATE_FILL, UI_PLATE_FILL, false);
+    if (_focused && !_pressed) {
+        for (var k = 0; k < _b; k++) draw_circle_colour(_cx, _cy, _r + _b - k, TV_COL_TICKER, TV_COL_TICKER, true);
+    }
+    var _icon = _it[$ "icon"] ?? -1;
+    if (_icon >= 0) {
+        var _is = max(2, round(_d * 0.45 / sprite_get_width(spr_ui_icons)));
+        draw_sprite_ext(spr_ui_icons, _icon, _cx, _cy, _is, _is, 0, TV_COL_TICKER, 1);
+    }
 }
