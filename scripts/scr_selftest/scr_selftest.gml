@@ -49,15 +49,23 @@ function selftest_run() {
     var _settings = variable_clone(global.settings);
     var _bindings = variable_clone(global.bindings);
     var _touch_layout = global.touch_layout;
+    // Perfiles: las pruebas usan OTRO archivo; el profiles.json real nunca se toca.
+    var _profiles = variable_clone(global.profiles);
+    var _profiles_file = global.profiles_file;
+    global.profiles_file = SELFTEST_PROFILES_FILE;
     var _list = selftest_list();
     for (var i = 0; i < array_length(_list); i++) {
         global.bindings = bindings_defaults();   // cada prueba de controles parte de los valores por defecto
         global.touch_layout = undefined;         // y el layout táctil, del de siempre
+        global.profiles = profiles_defaults();   // y los perfiles, de cero
         _list[i]();
     }
     global.settings = _settings;
     global.bindings = _bindings;
     global.touch_layout = _touch_layout;
+    global.profiles = _profiles;
+    global.profiles_file = _profiles_file;
+    selftest_delete_profiles_files();
     settings_save();
     show_debug_message("SELFTEST: " + string(global.selftest_ok) + " OK, " + string(global.selftest_fail) + " FALLAS");
     if (selftest_unattended()) game_end();
@@ -185,6 +193,15 @@ function selftest_list() {
         test_touch_overlap_reserved,
         // Errores que encontró el usuario
         test_lobby_corner_click_opens,
+        // Perfiles (scr_profiles)
+        test_profile_new_defaults,
+        test_profile_name_clean,
+        test_profile_create_unique,
+        test_profile_max,
+        test_profile_ids_not_reused,
+        test_profile_first_is_active,
+        test_profile_delete_rules,
+        test_profile_rename,
     ];
 }
 
@@ -1034,4 +1051,70 @@ function selftest_smoke_click(_m, _label, _down) {
                                             : { ptr_x: _x, ptr_y: _y, ptr_released: true }));
         show_debug_message("SMOKE TOP " + string(ui_menu_top(_m)[$ "id"]));
     }
+}
+
+// =============================================================================
+// PERFILES (scr_profiles)
+// =============================================================================
+
+#macro SELFTEST_PROFILES_FILE "selftest_profiles.json"
+
+/// @desc Borra el archivo de perfiles de las pruebas y sus copias (.tmp y .bak).
+function selftest_delete_profiles_files() {
+    file_delete(SELFTEST_PROFILES_FILE);
+    file_delete(SELFTEST_PROFILES_FILE + ".tmp");
+    file_delete(SELFTEST_PROFILES_FILE + ".bak");
+}
+
+function test_profile_new_defaults() {
+    var _p = profile_new(1, "BRYAN");
+    selftest_eq("perfil nuevo: 0 monedas", _p.coins, 0);
+    selftest_eq("perfil nuevo: gorros iniciales", _p.hats, ["gorra", "lana"]);
+    selftest_eq("perfil nuevo: sin título", _p.title, "");
+    selftest_eq("perfil nuevo: estadísticas en 0", _p.stats.kills, 0);
+}
+function test_profile_name_clean() {
+    selftest_eq("nombre: mayúsculas y bordes", profile_name_clean("  bryan  "), "BRYAN");
+    selftest_eq("nombre: tildes y eñe", profile_name_clean("josé ñu"), "JOSÉ ÑU");
+    selftest_eq("nombre: sin caracteres raros", profile_name_clean("a@b#c"), "ABC");
+    selftest_eq("nombre: espacios repetidos", profile_name_clean("TACHO  VELOZ"), "TACHO VELOZ");
+    selftest_eq("nombre: máximo 12", profile_name_clean("ABCDEFGHIJKLMNO"), "ABCDEFGHIJKL");
+    selftest_eq("nombre: solo espacios = vacío", profile_name_clean("   "), "");
+}
+function test_profile_create_unique() {
+    selftest_check("crear perfil", profile_create("Bryan") >= 1);
+    selftest_eq("no repite nombre (sin importar mayúsculas)", profile_create("BRYAN"), -1);
+    selftest_eq("no acepta nombre vacío", profile_create("  "), -1);
+}
+function test_profile_max() {
+    for (var i = 0; i < PROFILE_MAX; i++) profile_create("P" + string(i));
+    selftest_eq("máximo de perfiles", profile_create("OTRO"), -1);
+    selftest_eq("cuenta de perfiles", profiles_count(), PROFILE_MAX);
+}
+function test_profile_ids_not_reused() {
+    var _a = profile_create("A");
+    var _b = profile_create("B");
+    profile_delete(_b);
+    selftest_eq("los ids no se reusan", profile_create("C"), _b + 1);
+    selftest_eq("primer id", _a, 1);
+}
+function test_profile_first_is_active() {
+    var _a = profile_create("A");
+    profile_create("B");
+    selftest_eq("el primero queda activo", global.profiles.active, _a);
+}
+function test_profile_delete_rules() {
+    var _a = profile_create("A");
+    selftest_eq("no se borra el único", profile_delete(_a), false);
+    var _b = profile_create("B");
+    selftest_eq("borrar el activo", profile_delete(_a), true);
+    selftest_eq("el activo pasa al otro", global.profiles.active, _b);
+    selftest_eq("borrar uno que no existe", profile_delete(99), false);
+}
+function test_profile_rename() {
+    var _a = profile_create("A");
+    profile_create("B");
+    selftest_eq("renombrar a un nombre ocupado", profile_rename(_a, "b"), false);
+    selftest_eq("renombrar a su mismo nombre", profile_rename(_a, "a"), true);
+    selftest_eq("renombrar a uno libre", profile_rename(_a, "zorro") && profile_get(_a).name == "ZORRO", true);
 }

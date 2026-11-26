@@ -662,6 +662,11 @@ enum DISPLAY_MODE { WINDOW, BORDERLESS, FULLSCREEN }
 #macro SETTINGS_FILE        "settings.json"   // en el área de guardado del juego (no en datafiles)
 #macro SETTINGS_VERSION     1                 // subir si cambia el formato de forma incompatible
 #macro SETTINGS_SAFE_MOBILE 0.04              // margen seguro por defecto en celular (fracción del lado corto)
+#macro PROFILES_FILE        "profiles.json"   // perfiles de jugador (scr_profiles), en el área de guardado
+#macro PROFILES_VERSION     1                 // versión del formato (una versión distinta igual se carga: ADR-009)
+#macro PROFILE_MAX          8                 // perfiles por dispositivo
+#macro PROFILE_NAME_MAX     12                // letras del nombre
+#macro PROFILE_START_HATS   ["gorra", "lana"] // gorros con los que empieza un perfil (IDs de scr_hats)
 // --- Escala de la interfaz por milímetros (scr_ui_draw, ui_scale) ---
 #macro UI_BODY_TARGET_MM    4.6    // celular: alto del texto de cuerpo en la pantalla, en mm (Xbox Accessibility Guidelines 101)
 #macro UI_DPI_MIN           80     // DPI fuera de este rango = dato raro del sistema: se usa el respaldo por alto
