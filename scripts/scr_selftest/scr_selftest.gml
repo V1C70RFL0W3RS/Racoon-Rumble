@@ -273,6 +273,7 @@ function selftest_list() {
         test_house_pick_skips_first_frame,
         test_house_menu_closes_when_owner_leaves,
         test_house_hold_after_choose,
+        test_house_pick_menu_queue,
     ];
 }
 
@@ -1931,7 +1932,10 @@ function test_house_pick_skips_first_frame() {
     global.match.players_joined = [selftest_player("keyboard", 0, 0), selftest_player("gamepad", 0, 1)];
     house_pick_on_join(["keyboard", 0]);
     house_pick_on_join(["gamepad", 0]);
-    selftest_eq("selector: el botón de unirse no lo confirma", global.house_pick.list[0].fresh, true);
+    house_pick_step();
+    var _m = global.house_pick.menu;
+    selftest_eq("menú ¿Quién juega?: se abre para el que se unió", [ui_menu_top(_m)[$ "id"], _m.owner], ["house_pick", ["gamepad", 0]]);
+    selftest_eq("menú ¿Quién juega?: sus opciones", selftest_visible_labels(_m), ["lobby.pick_guest", "lobby.pick_new"]);
     house_pick_reset();
     global.match.players_joined = _old;
 }
@@ -1961,6 +1965,27 @@ function test_house_hold_after_choose() {
     selftest_eq("selector: Saltar confirma y no hace saltar", player_input_blocked(1), true);
     house_pick_step(); house_pick_step();
     selftest_eq("selector: después ya se mueve", player_input_blocked(1), false);
+    house_pick_reset();
+    global.match.players_joined = _old;
+}
+function test_house_pick_menu_queue() {
+    var _old = global.match.players_joined;
+    house_pick_reset();
+    profile_create("A");
+    var _b = profile_create("B");
+    global.match.players_joined = [selftest_player("keyboard", 0, 0), selftest_player("gamepad", 0, 1), selftest_player("gamepad", 1, 2)];
+    house_pick_on_join(["keyboard", 0]);
+    house_pick_on_join(["gamepad", 0]);
+    house_pick_on_join(["gamepad", 1]);
+    house_pick_step();
+    var _m = global.house_pick.menu;
+    selftest_eq("fila: primero el Mando 1", _m.owner, ["gamepad", 0]);
+    selftest_eq("fila: el que espera tampoco se mueve", player_input_blocked(2), true);
+    selftest_press_label(_m, "B");
+    selftest_eq("fila: el Mando 1 eligió B", global.match.players_joined[1].profile_id, _b);
+    house_pick_step();
+    selftest_eq("fila: después el Mando 2", _m.owner, ["gamepad", 1]);
+    selftest_check("fila: B ya no está para el Mando 2", !array_contains(selftest_visible_labels(_m), "B"));
     house_pick_reset();
     global.match.players_joined = _old;
 }

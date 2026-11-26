@@ -324,8 +324,12 @@
   "lobby": {
     "guest": "Invitado {n}",
     "pick_guest": "Invitado",
-    "pick_new": "+ Nuevo",
-    "pick_wait": "+ Nuevo (espera)",
-    "pick_hint": "Saltar: listo"
+    "pick_new": "+ Nuevo perfil",
+    "pick_title": "¿Quién juega?",
+    "pick_who": "Jugador {jugador} ({control}): elige tu perfil",
+    "dev_keyboard": "Teclado",
+    "dev_keyboard2": "Teclado 2",
+    "dev_gamepad": "Mando {n}",
+    "dev_touch": "Pantalla"
   }
 }
