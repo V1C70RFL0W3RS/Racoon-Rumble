@@ -123,7 +123,7 @@
     "none": "—",
     "capture_key": "Presioná una tecla para: {action}",
     "capture_pad": "Apretá un botón del mando para: {action}",
-    "capture_hint": "(Esc cancela · {s} s)",
+    "capture_hint": "(Esc o Select cancela · {s} s)",
     "conflict_title": "Tecla repetida",
     "conflict": "{key} ya es {action} ({profile})",
     "swap": "Intercambiar",

@@ -274,7 +274,7 @@ function bindings_defaults() {
 
 /// @desc Acciones que se pueden reasignar en cada perfil, en el orden de la pantalla.
 function bindings_actions(_profile) {
-    return (_profile == "gamepad") ? ["jump", "fire", "grab", "ragdoll", "start"]
+    return (_profile == "gamepad") ? ["jump", "fire", "grab", "ragdoll"]   // Start del mando: fijo (abre la pausa)
                                    : ["left", "right", "up", "down", "jump", "fire", "grab", "ragdoll", "start"];
 }
 
@@ -282,7 +282,8 @@ function bindings_actions(_profile) {
 function bindings_load(_file = SETTINGS_FILE) {
     var _data = tv_data_load(_file);
     var _ok = is_struct(_data) && (_data[$ "version"] ?? -1) == SETTINGS_VERSION;
-    return settings_merge(bindings_defaults(), _ok ? _data[$ "bindings"] : undefined);
+    var _b = settings_merge(bindings_defaults(), _ok ? _data[$ "bindings"] : undefined);
+    return bindings_valid(_b) ? _b : bindings_defaults();   // un archivo editado a mano que no sirve: los de siempre
 }
 function bindings_init() {
     global.bindings = bindings_load();
@@ -294,8 +295,8 @@ function bind_pad_held(_gp, _codes)    { for (var i = 0; i < array_length(_codes
 function bind_pad_pressed(_gp, _codes) { for (var i = 0; i < array_length(_codes); i++) if (gamepad_button_check_pressed(_gp, _codes[i])) return true; return false; }
 
 /// @desc ¿Qué otra acción ya usa _code? Los dos teclados son el mismo teclado físico: se revisan juntos. Start puede
-///       repetirse entre perfiles (Enter es Start de los dos). Devuelve { profile, action } o undefined.
-function bindings_conflict(_profile, _action, _code) {
+///       repetirse entre perfiles (Enter es Start de los dos). Devuelve { profile, action } o undefined. Sin bucles.
+function bindings_conflict(_profile, _action, _code, _b = global.bindings) {
     var _profiles = (_profile == "gamepad") ? ["gamepad"] : ["keyboard1", "keyboard2"];
     for (var p = 0; p < array_length(_profiles); p++) {
         var _pr = _profiles[p], _acts = bindings_actions(_pr);
@@ -303,51 +304,91 @@ function bindings_conflict(_profile, _action, _code) {
             var _ac = _acts[a];
             if (_pr == _profile && _ac == _action) continue;
             if (_ac == _action && _ac == "start") continue;
-            if (array_contains(global.bindings[$ _pr][$ _ac], _code)) return { profile: _pr, action: _ac };
+            if (array_contains(_b[$ _pr][$ _ac], _code)) return { profile: _pr, action: _ac };
         }
     }
     return undefined;
 }
 
-/// @desc Asigna _code como tecla principal de _action. Si choca: "swap" le da a la otra acción la tecla vieja;
-///       "replace" se la saca. No se acepta dejar Start sin tecla (devuelve false y no cambia nada).
-function bindings_assign(_profile, _action, _code, _mode = "swap") {
-    var _list = global.bindings[$ _profile][$ _action];
-    var _old = (array_length(_list) > 0) ? _list[0] : undefined;
-    var _c = bindings_conflict(_profile, _action, _code);
-    while (_c != undefined) {
-        var _vl = global.bindings[$ _c.profile][$ _c.action];
-        var _i = array_get_index(_vl, _code);
-        if (_mode == "swap" && _old != undefined) {
-            _vl[_i] = _old;
-        } else {
-            if (array_length(_vl) <= 1 && _c.action == "start") return false;
-            array_delete(_vl, _i, 1);
+/// @desc ¿Controles válidos? Cada perfil con Start, y ninguna tecla con dos acciones en el mismo dispositivo (salvo
+///       Start compartido entre los dos teclados).
+function bindings_valid(_b) {
+    var _profiles = ["keyboard1", "keyboard2", "gamepad"];
+    for (var p = 0; p < 3; p++) {
+        var _pr = _profiles[p];
+        if (!is_struct(_b[$ _pr])) return false;
+        var _acts = bindings_actions(_pr);
+        for (var a = 0; a < array_length(_acts); a++) {
+            var _l = _b[$ _pr][$ _acts[a]];
+            if (!is_array(_l)) return false;
+            for (var i = 0; i < array_length(_l); i++) {
+                if (!is_numeric(_l[i])) return false;
+                if (bindings_conflict(_pr, _acts[a], _l[i], _b) != undefined) return false;
+            }
         }
-        _c = bindings_conflict(_profile, _action, _code);
+        if (_pr != "gamepad" && array_length(_b[$ _pr].start) == 0) return false;
+    }
+    return true;
+}
+
+/// @desc Cómo quedarían los controles si _action pasa a tener _code como tecla principal, o undefined si el resultado
+///       no es válido. "swap": las otras acciones que la usaban reciben la tecla vieja; "replace": la pierden. Se
+///       prueba sobre una COPIA: no toca nada y no puede colgarse.
+function bindings_try(_profile, _action, _code, _mode) {
+    var _b = variable_clone(global.bindings);
+    var _list = _b[$ _profile][$ _action];
+    var _at = array_get_index(_list, _code);
+    if (_at >= 0) {   // ya la tiene: pasa a ser la principal
+        array_delete(_list, _at, 1);
+        array_insert(_list, 0, _code);
+        return _b;
+    }
+    var _old = (array_length(_list) > 0) ? _list[0] : undefined;
+    var _profiles = (_profile == "gamepad") ? ["gamepad"] : ["keyboard1", "keyboard2"];
+    for (var p = 0; p < array_length(_profiles); p++) {
+        var _pr = _profiles[p], _acts = bindings_actions(_pr);
+        for (var a = 0; a < array_length(_acts); a++) {
+            var _ac = _acts[a];
+            if (_pr == _profile && _ac == _action) continue;
+            if (_ac == _action && _ac == "start") continue;
+            var _vl = _b[$ _pr][$ _ac];
+            var _i = array_get_index(_vl, _code);
+            if (_i < 0) continue;
+            if (_mode == "swap" && _old != undefined && !array_contains(_vl, _old)) _vl[_i] = _old;
+            else array_delete(_vl, _i, 1);
+        }
     }
     if (array_length(_list) > 0) _list[0] = _code; else array_push(_list, _code);
+    return bindings_valid(_b) ? _b : undefined;
+}
+
+/// @desc Aplica bindings_try. Devuelve false (y no cambia nada) si el resultado no sería válido.
+function bindings_assign(_profile, _action, _code, _mode = "swap") {
+    var _b = bindings_try(_profile, _action, _code, _mode);
+    if (_b == undefined) return false;
+    global.bindings = _b;
     return true;
 }
 
-/// @desc ¿Reemplazar dejaría Start sin tecla? (entonces el diálogo de conflicto no lo ofrece)
-function bindings_replace_allowed(_profile, _action, _code) {
-    var _c = bindings_conflict(_profile, _action, _code);
-    while (_c != undefined) {
-        if (_c.action == "start" && array_length(global.bindings[$ _c.profile][$ _c.action]) <= 1) return false;
-        var _tmp = variable_clone(global.bindings);   // probar sin tocar lo real
-        var _vl = _tmp[$ _c.profile][$ _c.action];
-        array_delete(_vl, array_get_index(_vl, _code), 1);
-        var _saved = global.bindings; global.bindings = _tmp;
-        _c = bindings_conflict(_profile, _action, _code);
-        global.bindings = _saved;
-    }
-    return true;
-}
-
-/// @desc Vuelve a los valores por defecto un perfil.
+/// @desc Vuelve a los valores por defecto un perfil. Si eso choca con el otro teclado (p. ej. después de un
+///       intercambio entre teclados), el otro teclado también vuelve a los suyos.
 function bindings_restore(_profile) {
-    global.bindings[$ _profile] = bindings_defaults()[$ _profile];
+    var _d = bindings_defaults();
+    global.bindings[$ _profile] = _d[$ _profile];
+    if (!bindings_valid(global.bindings)) {
+        global.bindings.keyboard1 = _d.keyboard1;
+        global.bindings.keyboard2 = _d.keyboard2;
+    }
+}
+
+/// @desc ¿Se puede asignar esta tecla / botón? No las reservadas (red de seguridad y atajos fijos): Esc cancela,
+///       Retroceso y Select son "irse", Shift une al Teclado 2, Alt es pantalla completa, F4 / F9 / F11 son atajos,
+///       y Start del mando abre la pausa.
+function bindings_capture_accepts(_profile, _code) {
+    if (_profile == "gamepad") return _code != gp_start && _code != gp_select;
+    static _reserved = [vk_escape, vk_backspace, vk_shift, vk_lshift, vk_rshift, vk_alt, vk_lalt, vk_ralt,
+                        vk_f4, vk_f9, vk_f11];
+    return !array_contains(_reserved, _code);
 }
 
 /// @desc Nombre para mostrar de una tecla o un botón del mando.
@@ -388,12 +429,17 @@ function bindings_names(_profile, _action) {
 
 /// @desc Captura: qué tecla (perfil de teclado) o botón (perfil Mando) se apretó este frame, o undefined.
 function bindings_capture_code(_profile) {
-    if (_profile != "gamepad") return keyboard_check_pressed(vk_anykey) ? keyboard_lastkey : undefined;
+    if (_profile != "gamepad") {
+        if (!keyboard_check_pressed(vk_anykey) || !bindings_capture_accepts(_profile, keyboard_lastkey)) return undefined;
+        return keyboard_lastkey;
+    }
     static _buttons = [gp_face1, gp_face2, gp_face3, gp_face4, gp_shoulderl, gp_shoulderr, gp_shoulderlb, gp_shoulderrb,
                        gp_start, gp_select, gp_stickl, gp_stickr];
     for (var g = 0; g < INPUT_GAMEPAD_SLOTS; g++) {
         if (!gamepad_is_connected(g)) continue;
-        for (var i = 0; i < array_length(_buttons); i++) if (gamepad_button_check_pressed(g, _buttons[i])) return _buttons[i];
+        for (var i = 0; i < array_length(_buttons); i++) {
+            if (gamepad_button_check_pressed(g, _buttons[i]) && bindings_capture_accepts(_profile, _buttons[i])) return _buttons[i];
+        }
     }
     return undefined;
 }

@@ -246,10 +246,13 @@ function controls_capture_resolve(_m, _s, _code) {
 /// @desc "V ya es Disparar (Teclado 1)": Intercambiar / Reemplazar / Cancelar.
 function controls_conflict_screen(_profile, _action, _code, _c) {
     var _ctx = { p: _profile, a: _action, code: _code };
+    // Solo se ofrece lo que deja los controles válidos (sin teclas repetidas y con Start): se prueba sobre una copia.
+    var _swap = ui_button("controls.swap", method(_ctx, function(_m) { bindings_assign(p, a, code, "swap"); settings_save(); ui_menu_pop(_m); }));
+    _swap.visible = method(_ctx, function() { return bindings_try(p, a, code, "swap") != undefined; });
     var _replace = ui_button("controls.replace", method(_ctx, function(_m) {
         bindings_assign(p, a, code, "replace"); settings_save(); ui_menu_pop(_m);
     }));
-    _replace.visible = method(_ctx, function() { return bindings_replace_allowed(p, a, code); });
+    _replace.visible = method(_ctx, function() { return bindings_try(p, a, code, "replace") != undefined; });
     return {
         id: "bind_conflict",
         title: "controls.conflict_title",
@@ -257,7 +260,7 @@ function controls_conflict_screen(_profile, _action, _code, _c) {
                                                profile: text("controls.profile_" + _c.profile) }),
         draw_extra: function(_m) { ui_draw_body(ui_menu_top(_m).note_text, 0.24, TV_COL_TICKER); },
         items: [
-            ui_button("controls.swap", method(_ctx, function(_m) { bindings_assign(p, a, code, "swap"); settings_save(); ui_menu_pop(_m); })),
+            _swap,
             _replace,
             ui_button("controls.cancel", function(_m) { ui_menu_pop(_m); }, { icon: UI_ICON.BACK }),
         ],
@@ -291,7 +294,9 @@ function menu_screen_controls() {
         var _cap = _s2.capture;
         if (_cap == undefined) return false;
         if (_cap.age++ < 1) return true;   // la tecla que la abrió no cuenta
-        if (keyboard_check_pressed(vk_escape) || current_time - _cap.t > UI_CAPTURE_MS) { _s2.capture = undefined; ui_sfx("back"); return true; }
+        if (keyboard_check_pressed(vk_escape) || input_menu_pad_pressed(undefined, gp_select) || current_time - _cap.t > UI_CAPTURE_MS) {
+            _s2.capture = undefined; ui_sfx("back"); return true;   // Esc, Select del mando o 5 s: cancela
+        }
         var _code = bindings_capture_code(_cap.profile);
         if (_code != undefined) controls_capture_resolve(_m, _s2, _code);
         return true;

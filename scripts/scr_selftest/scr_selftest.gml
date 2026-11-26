@@ -159,6 +159,14 @@ function selftest_list() {
         test_bindings_persist,
         test_controls_capture_assigns,
         test_controls_capture_conflict_dialog,
+        // Arreglos de la revisión de M6
+        test_bindings_same_code_moves_front,
+        test_bindings_swap_shared_start_refused,
+        test_bindings_valid_after_any_choice,
+        test_bindings_restore_other_keyboard,
+        test_bindings_capture_reserved,
+        test_bindings_pad_start_fixed,
+        test_bindings_load_invalid,
     ];
 }
 
@@ -802,6 +810,46 @@ function test_controls_capture_conflict_dialog() {
     controls_capture_resolve(_m, _s, ord("V"));
     selftest_eq("captura con conflicto: pregunta", ui_menu_top(_m)[$ "id"], "bind_conflict");
     selftest_eq("y todavía no cambia nada", global.bindings.keyboard1.jump, [vk_space]);
+}
+
+function test_bindings_same_code_moves_front() {
+    bindings_assign("gamepad", "fire", gp_shoulderr);
+    selftest_eq("misma tecla de la acción: pasa adelante, sin repetirse", global.bindings.gamepad.fire, [gp_shoulderr, gp_shoulderrb]);
+}
+function test_bindings_swap_shared_start_refused() {
+    // Start de Teclado 1 = Espacio con Intercambiar dejaría Enter en Saltar (choca con el Start de Teclado 2): no se ofrece.
+    selftest_eq("intercambiar Start compartido: no", bindings_try("keyboard1", "start", vk_space, "swap"), undefined);
+    selftest_eq("reemplazar sí", bindings_try("keyboard1", "start", vk_space, "replace") != undefined, true);
+}
+function test_bindings_valid_after_any_choice() {
+    var _ok = true;
+    var _codes = [vk_space, vk_enter, ord("V"), vk_numpad0, vk_left];
+    var _acts = bindings_actions("keyboard1");
+    for (var i = 0; i < array_length(_acts); i++) for (var j = 0; j < array_length(_codes); j++) {
+        global.bindings = bindings_defaults();
+        if (bindings_assign("keyboard1", _acts[i], _codes[j], "swap") && !bindings_valid(global.bindings)) _ok = false;
+        global.bindings = bindings_defaults();
+        if (bindings_assign("keyboard1", _acts[i], _codes[j], "replace") && !bindings_valid(global.bindings)) _ok = false;
+    }
+    selftest_eq("cualquier asignación deja los controles válidos (y no se cuelga)", _ok, true);
+}
+function test_bindings_restore_other_keyboard() {
+    bindings_assign("keyboard1", "jump", vk_numpad0, "swap");   // Teclado 2 queda con Espacio para saltar
+    bindings_restore("keyboard1");
+    selftest_eq("restaurar no deja teclas repetidas con el otro teclado", bindings_valid(global.bindings), true);
+}
+function test_bindings_capture_reserved() {
+    selftest_eq("captura: Retroceso es fija", bindings_capture_accepts("keyboard1", vk_backspace), false);
+    selftest_eq("captura: Start del mando es fijo", bindings_capture_accepts("gamepad", gp_start), false);
+    selftest_eq("captura: una letra sí", bindings_capture_accepts("keyboard1", ord("J")), true);
+}
+function test_bindings_pad_start_fixed() {
+    selftest_eq("mando: Start no se reasigna (abre la pausa)", array_contains(bindings_actions("gamepad"), "start"), false);
+}
+function test_bindings_load_invalid() {
+    selftest_write_text("selftest_badbind.json", "{ \"version\": 1, \"bindings\": { \"keyboard1\": { \"start\": [] } } }");
+    selftest_eq("controles rotos en el archivo = por defecto", bindings_load("selftest_badbind.json").keyboard1.start, [vk_enter]);
+    file_delete("selftest_badbind.json");
 }
 
 // =============================================================================
