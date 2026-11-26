@@ -102,6 +102,10 @@ function selftest_list() {
         test_pause_confirm_no,
         test_pause_touch_rect_in_safe,
         test_pause_open_close_local,
+        // Arreglos de la revisión de M3
+        test_pause_owner_pad_lost,
+        test_pause_blocks_closing_frame,
+        test_pause_blocks_join,
     ];
 }
 
@@ -424,4 +428,26 @@ function test_pause_open_close_local() {
     selftest_eq("solo maneja quien pausó", global.pause.menu.owner, ["keyboard", 0]);
     pause_close();
     selftest_eq("pausa cerrada", pause_is_open(), false);
+}
+
+// --- Arreglos de la revisión de M3 ---
+function test_pause_owner_pad_lost() {
+    var _m = ui_menu_create();
+    _m.owner = ["gamepad", INPUT_GAMEPAD_SLOTS - 1];   // ranura sin mando conectado
+    pause_release_lost_owner(_m);
+    selftest_eq("mando del dueño desconectado: cualquiera maneja la pausa", _m.owner, undefined);
+}
+function test_pause_blocks_closing_frame() {
+    pause_open(["keyboard", 0]);
+    pause_close();
+    selftest_eq("el frame en que se cierra, el input sigue bloqueado", pause_blocks_input("keyboard"), true);
+    pause_tick();   // frame siguiente
+    selftest_eq("al frame siguiente ya no", pause_blocks_input("keyboard"), false);
+}
+function test_pause_blocks_join() {
+    var _old = global.pause;
+    global.pause = { mode: "host", owner: ["keyboard", 0], frozen: false, menu: ui_menu_create(), age: 1 };
+    selftest_eq("pausa abierta: nadie se une", pause_input_blocked(), true);
+    selftest_eq("pausa abierta: unirse devuelve vacío", input_join_presses(), []);
+    global.pause = _old;
 }

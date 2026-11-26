@@ -113,6 +113,7 @@ function gamepad_fill_input(_gp, _input) {
 ///       puede volver en otra ranura): A en un mando libre = "soy el que se desconectó".
 /// @returns {Bool} true si reasignó alguno (quien llama avisa a la red).
 function gamepad_rebind_lost(_list) {
+    if (pause_input_blocked()) return false;   // con la pausa abierta, A elige en el menú: no reasigna mandos
     var _lost = -1;
     for (var i = 0; i < array_length(_list); i++) {
         var _e = _list[i];
@@ -242,6 +243,7 @@ function input_debug_shortcuts_pressed() {
 ///       [[device_type, device_index], ...]. Lo usa lobby_join_presses (scr_lobby).
 function input_join_presses() {
     var _out = [];
+    if (pause_input_blocked()) return _out;   // con la pausa abierta, Espacio / A / un toque no unen a nadie
     // Jugador teclado normal (WASD + espacio): uno solo posible.
     if (keyboard_check_pressed(LOBBY_JOIN_KEY)) array_push(_out, ["keyboard", 0]);
     // TEMPORAL: segundo teclado de testeo (flechas + numpad).

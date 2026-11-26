@@ -10,6 +10,7 @@
 /// @desc Estado inicial. Una vez, en el Create de obj_game_manager.
 function pause_init() {
     global.pause = undefined;
+    global.pause_hold = 0;   // frames que el input sigue bloqueado después de cerrar (ver pause_close)
 }
 
 /// @desc ¿En esta room se puede pausar? Casa, entretiempo y mapas. No en el menú ni en el podio (ahí Start es "seguir").
@@ -27,9 +28,26 @@ function pause_mode_for(_is_host, _is_client) {
 function pause_is_open()   { return global.pause != undefined; }
 function pause_is_frozen() { return global.pause != undefined && global.pause.frozen; }
 
-/// @desc ¿El input de un dispositivo de tipo _type se ignora? (pausa abierta; la red y el relleno no se tocan)
+/// @desc ¿Los controles de este equipo no deben hacer nada? Pausa abierta, o el frame en que se cerró (el botón que
+///       eligió "Continuar" no tiene que llegarle también al juego: saltar, votar SKIP...).
+function pause_input_blocked() {
+    return global.pause != undefined || global.pause_hold > 0;
+}
+
+/// @desc ¿El input de un dispositivo de tipo _type se ignora? (la red y el relleno no se tocan)
 function pause_blocks_input(_type) {
-    return global.pause != undefined && _type != "net" && _type != "dummy";
+    return pause_input_blocked() && _type != "net" && _type != "dummy";
+}
+
+/// @desc Un frame más: se descuenta el bloqueo posterior al cierre. Primero que nada en pause_step.
+function pause_tick() {
+    if (global.pause_hold > 0) global.pause_hold--;
+}
+
+/// @desc Si el mando que pausó se desconectó, la pausa la puede manejar cualquiera (si no, quedaría trabada).
+function pause_release_lost_owner(_m) {
+    var _o = _m.owner;
+    if (_o != undefined && _o[0] == "gamepad" && !gamepad_is_connected(_o[1])) _m.owner = undefined;
 }
 
 // =============================================================================
@@ -59,14 +77,17 @@ function pause_close() {
         audio_resume_all();
     }
     global.pause = undefined;
+    global.pause_hold = 1;   // el resto de ESTE frame (los jugadores corren después del manager)
 }
 
 /// @desc Step (obj_game_manager): abre la pausa con Esc / Start / atrás (celular) / ⏸ táctil, o la maneja si está
 ///       abierta. En una room donde no se puede pausar (p. ej. el host pasó al podio) se cierra sola.
 function pause_step() {
+    pause_tick();
     if (global.pause != undefined) {
         if (!pause_room_allowed(room)) { pause_close(); return; }
         var _p = global.pause;
+        pause_release_lost_owner(_p.menu);
         // Start del mismo mando (o ⏸ de nuevo) la cierra. El primer frame no lee nada: la tecla que la abrió no
         // debe contar también como "volver".
         if (_p.age++ == 0) return;
