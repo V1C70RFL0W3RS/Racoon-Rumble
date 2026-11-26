@@ -166,5 +166,26 @@
     "Traé a tus amigos",
     "La basura no se pelea sola",
     "¡Ese tacho es mío!"
-  ]
+  ],
+  "hat": {
+    "none": "Sin gorro",
+    "gorra": "Gorra",
+    "sombrero": "Sombrero",
+    "corona_dorada": "Corona dorada",
+    "lana": "Gorro de lana",
+    "cono": "Cono de tráfico",
+    "bolsa": "Bolsa de papel",
+    "fiesta": "Gorro de fiesta",
+    "bandana": "Bandana",
+    "helice": "Gorra con hélice",
+    "vikingo": "Casco vikingo",
+    "pirata": "Sombrero pirata",
+    "chef": "Gorro de chef",
+    "casco_obra": "Casco de obra",
+    "copa": "Sombrero de copa",
+    "mago": "Sombrero de mago",
+    "corona_lata": "Corona de lata",
+    "calavera": "Calavera",
+    "tapa_tacho": "Tapa de tacho"
+  }
 }

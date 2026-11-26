@@ -212,6 +212,12 @@ function selftest_list() {
         test_profiles_load_uses_tmp,
         test_profiles_sanitize_refs,
         test_profiles_huge_ids,
+        // Gorros (scr_hats)
+        test_hats_catalog,
+        test_hats_owned_guest,
+        test_hats_owned_profile,
+        test_hat_cycle_owned,
+        test_profiles_unknown_hat_dropped,
     ];
 }
 
@@ -1216,4 +1222,47 @@ function test_profiles_huge_ids() {
     var _l = profiles_load();
     selftest_eq("limpieza: id gigante descartado", array_length(_l.list), 1);
     selftest_eq("limpieza: next_id gigante corregido", _l.next_id, 3);
+}
+
+// =============================================================================
+// GORROS (scr_hats)
+// =============================================================================
+
+function test_hats_catalog() {
+    selftest_eq("gorros: 18 + sin gorro", hat_count(), 19);
+    var _ids = [];
+    for (var i = 1; i < hat_count(); i++) if (!array_contains(_ids, hat_id(i))) array_push(_ids, hat_id(i));
+    selftest_eq("gorros: IDs únicos", array_length(_ids), 18);
+    selftest_eq("gorros: índice de lana", hat_index_of("lana"), 4);
+    selftest_eq("gorros: sin gorro", [hat_index_of(""), hat_id(0)], [0, ""]);
+    selftest_eq("gorros: ID desconocido", hat_index_of("no_existe"), -1);
+    selftest_eq("gorros: precio legendario", hat_price(hat_index_of("mago")), HAT_PRICE_LEGENDARY);
+    selftest_eq("gorros: precio común", hat_price(hat_index_of("cono")), HAT_PRICE_COMMON);
+    selftest_eq("gorros: los de logro no se venden", hat_price(hat_index_of("corona_dorada")), 0);
+    selftest_eq("gorros: a la venta", array_length(hats_with_source("shop")), 12);
+    selftest_check("gorros: cada uno tiene nombre", text("hat." + hat_id(18)) != "hat." + hat_id(18));
+}
+function test_hats_owned_guest() {
+    selftest_eq("gorros de un invitado = iniciales", hats_owned_by({ hat_index: 0 }), [0, 1, 4]);
+}
+function test_hats_owned_profile() {
+    var _id = profile_create("BRYAN");
+    array_push(profile_get(_id).hats, "cono");
+    selftest_eq("gorros de un jugador con perfil", hats_owned_by({ hat_index: 0, profile_id: _id }), [0, 1, 4, 5]);
+    selftest_eq("gorros que llegan por la red", hats_owned_by({ hat_index: 0, owned_hats: ["mago"] }), [0, 15]);
+}
+function test_hat_cycle_owned() {
+    var _own = [0, 1, 4];
+    selftest_eq("ropero: siguiente", hat_cycle(_own, 0, 1), 1);
+    selftest_eq("ropero: salta los que no tiene", hat_cycle(_own, 1, 1), 4);
+    selftest_eq("ropero: vuelve al principio", hat_cycle(_own, 4, 1), 0);
+    selftest_eq("ropero: hacia atrás", hat_cycle(_own, 0, -1), 4);
+    selftest_eq("ropero: gorro que ya no tiene → el primero", hat_cycle(_own, 15, 1), 1);
+}
+function test_profiles_unknown_hat_dropped() {
+    selftest_write_text(global.profiles_file, json_stringify({ version: 1, list: [{
+        id: 1, name: "A", hats: ["gorra", "no_existe", "cono"], hat: "no_existe" }] }));
+    var _p = profiles_load().list[0];
+    selftest_eq("perfiles: gorros desconocidos fuera", _p.hats, ["gorra", "cono"]);
+    selftest_eq("perfiles: gorro puesto desconocido → sin gorro", _p.hat, "");
 }

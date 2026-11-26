@@ -368,11 +368,10 @@ function lobby_set_color(_player_index, _dir) {
     }
 }
 
-/// @desc Cambia el gorro de un jugador (los gorros sí se pueden repetir).
+/// @desc Cambia el gorro de un jugador al siguiente (o anterior) de los que TIENE (los gorros sí se pueden repetir).
 function lobby_set_hat(_player_index, _dir) {
     var _p = global.match.players_joined[_player_index];
-    var _n = hat_count();
-    _p.hat_index = (_p.hat_index + _dir + _n) mod _n;
+    _p.hat_index = hat_cycle(player_owned_hats(_player_index), _p.hat_index, _dir);
     net_players_changed();
     // Si ya está en la sala, se le cambia el gorro que lleva puesto en el momento.
     with (obj_player) if (player_index == _player_index) player_equip_lobby_hat();

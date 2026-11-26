@@ -230,6 +230,10 @@ enum EQUIP_SLOT { HEAD, BODY, FEET, COUNT }
 #macro EQUIP_DROP_SPIN      12    // grados por frame que gira al caerse
 #macro HAT_GRIP_Y          -3     // la mano lo sujeta 3 px sobre la base (origen abajo al centro)
 #macro HAT_AIR_FRICTION_MULT 0.6  // un gorro "planea" un poco más que un arma
+enum HAT_RARITY { NONE, COMMON, RARE, LEGENDARY }   // rareza de un gorro (scr_hats): define su precio
+#macro HAT_PRICE_COMMON     60    // precios de la teletienda (plan_perfiles.md §6.7)
+#macro HAT_PRICE_RARE       120
+#macro HAT_PRICE_LEGENDARY  200
 #macro HAT_WORN_DX          -1    // gorro puesto: 1 px más atrás que el casco (de pie, corriendo, saltando, agachado)
 #macro HAT_WORN_DY           0
 #macro ARMOR_BULLET_BLOCK    1    // balas que detiene un casco o un chaleco antes de romperse
