@@ -712,3 +712,15 @@ enum DISPLAY_MODE { WINDOW, BORDERLESS, FULLSCREEN }
 #macro PAUSE_PRESS_DECAY         0.1  // y cuánto vuelve por frame
 #macro UI_PLATE_EDGE           0.12   // placa elegida: borde naranja y corrimiento (fracción del alto del botón)
 #macro UI_PLATE_TOUCH_ALPHA    0.5    // con táctil: placa oscura detrás de cada opción (dónde tocar)
+#macro PAUSE_REMOTE_TOP        0.24   // el control remoto arranca a esta altura (fracción del alto): más abajo, en la mano
+// --- Menú de la tele (OSD) de los submenús de la pausa (scr_ui_theme) ---
+#macro UI_OSD_X1               0.08   // ancho del panel (fracción del ancho seguro)...
+#macro UI_OSD_X2               0.50   // ...a la izquierda: el control remoto queda a la derecha
+#macro UI_OSD_TOP              0.34   // primera fila (fracción del alto seguro)
+#macro UI_OSD_OPEN_MS          140    // apertura tipo CRT
+#macro UI_OSD_ALPHA            0.88
+#macro UI_OSD_BG               make_colour_rgb(14, 22, 70)
+#macro UI_OSD_BAR              make_colour_rgb(36, 70, 170)
+#macro UI_OSD_EDGE             make_colour_rgb(130, 160, 255)
+#macro UI_OSD_SEL              make_colour_rgb(0, 150, 110)
+#macro UI_OSD_TEXT             make_colour_rgb(200, 212, 255)

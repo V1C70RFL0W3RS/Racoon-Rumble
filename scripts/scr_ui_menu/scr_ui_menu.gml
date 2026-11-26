@@ -1,7 +1,8 @@
 /// @file scr_ui_menu
 /// MOTOR DE MENÚS (ADR-008). Un menú es una PILA de pantallas; cada pantalla es un struct de datos
 ///   { id?, title, items, layout?, area?, tv?, tv_info?, on_close?, on_back?, refresh?, custom_step?, custom_draw?,
-///     draw_extra?, on_feedback?, ptr_map?, items_draw?, focus }
+///     draw_extra?, on_feedback?, ptr_map?, items_draw?, style?, focus }
+/// (style: "osd" = menú en pantalla de un televisor, scr_ui_theme; opened_at lo pone el motor al apilarla)
 /// (on_feedback(kind) = se movió el foco / se confirmó / se volvió; ptr_map(x, y) = pasa el puntero al espacio de los
 ///  botones si la pantalla los dibuja transformados; items_draw: "owner" = los ítems los dibuja la pantalla)
 /// (area = function() -> [x1, y1, x2, y1]: donde van los botones; tv / tv_info = programa del canal de fondo, scr_ui_theme)
@@ -29,6 +30,7 @@ function ui_menu_create() {
 /// @desc Agrega una pantalla arriba de la pila. Su foco arranca en el primer ítem visible.
 function ui_menu_push(_m, _screen) {
     if (!variable_struct_exists(_screen, "focus")) _screen.focus = 0;
+    _screen.opened_at = current_time;   // para animar la apertura (p. ej. el menú de la tele)
     _screen.focus = ui_menu_fix_focus(_screen, _screen.focus);
     array_push(_m.stack, _screen);
     _m.press_item = -1;
@@ -262,7 +264,7 @@ function ui_menu_draw_items(_m, _s) {
     var _sc = ui_scale();
     for (var i = 0; i < array_length(_vis); i++) {
         var _it = _s.items[_vis[i]];
-        _it.draw(_it, _rects[i], _vis[i] == _s.focus, _sc);
+        _it.draw(_it, _rects[i], _vis[i] == _s.focus, _sc, _s[$ "style"] ?? "");
     }
 }
 
@@ -271,6 +273,7 @@ function ui_menu_draw(_m) {
     var _s = ui_menu_top(_m);
     if (_s == undefined) return;
     if (variable_struct_exists(_s, "custom_draw")) { _s.custom_draw(_m); return; }
+    if ((_s[$ "style"] ?? "") == "osd") { ui_osd_draw(_m, _s); return; }
 
     ui_draw_logo(text(_s.title), 0.15);
     if ((_s[$ "items_draw"] ?? "") != "owner") ui_menu_draw_items(_m, _s);

@@ -36,6 +36,7 @@ function menu_screen_soon(_title) {
     return {
         title: _title,
         items: [ ui_button("common.back", function(_m) { ui_menu_pop(_m); }) ],
+        note: "menu.soon",   // en el menú de la tele va dentro del panel (ui_osd_draw)
         draw_extra: function(_m) { ui_draw_body(text("menu.soon"), 0.24, c_gray); },
     };
 }

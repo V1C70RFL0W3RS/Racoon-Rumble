@@ -164,7 +164,7 @@ function pause_remote_layout(_w, _h, _rows_h, _label_w = 0, _safe = undefined) {
     _s = clamp(_s, 1, _s_max);
     var _rw = sprite_get_width(spr_pause_remote) * _s;
     var _x = max(_safe[0], _safe[2] - round(_w * 0.04) - _rw);
-    var _y = min(_safe[1] + round(_h * 0.06), _safe[3] - PAUSE_REMOTE_PANEL_BOTTOM * _s);
+    var _y = min(_safe[1] + round(_h * PAUSE_REMOTE_TOP), _safe[3] - PAUSE_REMOTE_PANEL_BOTTOM * _s);
     _y = max(_y, _safe[1] - PAUSE_REMOTE_PANEL_Y1 * _s);   // el panel (no el control entero) arranca dentro de la pantalla
     return { x: _x, y: _y, scale: _s,
              area: [_x + PAUSE_REMOTE_PANEL_X1 * _s, _y + PAUSE_REMOTE_PANEL_Y1 * _s,
@@ -225,4 +225,80 @@ function pause_remote_draw(_l, _color_index) {
     draw_sprite_part_ext(spr_pause_hand, 0, 0, _sh - PAUSE_ARM_ROWS, sprite_get_width(spr_pause_hand), PAUSE_ARM_ROWS,
                          _hx, _hy + _sh * _l.scale, _l.scale, _ext / PAUSE_ARM_ROWS, c_white, 1);
     if (_color_index >= 0) shader_reset();
+}
+
+// =============================================================================
+// MENÚ EN PANTALLA DE LA TELE (OSD): los submenús de la pausa aparecen sobre la imagen como cuando se cambia la
+// configuración de un televisor con el control remoto (panel azul, barra de título, fila elegida resaltada).
+// =============================================================================
+
+/// @desc Dónde va el menú de la tele: a la izquierda (el control remoto queda a la derecha), dentro del margen seguro.
+function ui_osd_area() {
+    var _safe = ui_safe_rect();
+    var _sw = _safe[2] - _safe[0], _sh = _safe[3] - _safe[1];
+    var _x1 = _safe[0] + _sw * UI_OSD_X1, _x2 = _safe[0] + _sw * UI_OSD_X2;
+    var _y = _safe[1] + _sh * UI_OSD_TOP;
+    return [_x1, _y, _x2, _y];
+}
+
+/// @desc Dibuja una pantalla estilo "osd": se abre como un CRT (de una línea a todo el alto) y después muestra el
+///       título, las filas y las ayudas.
+function ui_osd_draw(_m, _s) {
+    var _vis = ui_menu_visible(_s);
+    var _rects = ui_menu_rects(_m, _s);
+    if (array_length(_rects) == 0) return;
+    var _sc = ui_scale();
+    var _pad = round(ui_menu_row_h() * 0.35);
+    var _th = ui_menu_row_h();   // alto de la barra del título
+    var _last = _rects[array_length(_rects) - 1];
+    var _x1 = _rects[0][0] - _pad, _x2 = _rects[0][2] + _pad;
+    var _note = _s[$ "note"];   // una línea de texto arriba de las filas (p. ej. "Próximamente")
+    var _nh = (_note != undefined) ? ui_menu_row_h() : 0;
+    var _y1 = _rects[0][1] - _pad - _th - _nh, _y2 = _last[3] + _pad;
+    // Apertura: el panel crece desde su centro en UI_OSD_OPEN_MS (como el menú de un televisor viejo).
+    var _t = clamp((current_time - (_s[$ "opened_at"] ?? 0)) / UI_OSD_OPEN_MS, 0, 1);
+    var _cy = (_y1 + _y2) / 2;
+    var _hh = max(1, (_y2 - _y1) / 2 * _t);
+    draw_set_alpha(UI_OSD_ALPHA);
+    draw_rectangle_colour(_x1, _cy - _hh, _x2, _cy + _hh, UI_OSD_BG, UI_OSD_BG, UI_OSD_BG, UI_OSD_BG, false);
+    draw_set_alpha(1);
+    var _b = max(1, _sc);
+    draw_rectangle_colour(_x1, _cy - _hh, _x2, _cy + _hh, UI_OSD_EDGE, UI_OSD_EDGE, UI_OSD_EDGE, UI_OSD_EDGE, true);
+    draw_rectangle_colour(_x1 + _b, _cy - _hh + _b, _x2 - _b, _cy + _hh - _b, UI_OSD_EDGE, UI_OSD_EDGE, UI_OSD_EDGE, UI_OSD_EDGE, true);
+    if (_t < 1) return;
+    // Barra del título.
+    draw_rectangle_colour(_x1 + 2 * _b, _y1 + 2 * _b, _x2 - 2 * _b, _y1 + _th, UI_OSD_BAR, UI_OSD_BAR, UI_OSD_BAR, UI_OSD_BAR, false);
+    draw_set_font(fnt_body);
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_middle);
+    var _title = tv_upper(text(_s.title));
+    draw_text_transformed_colour(_x1 + _pad, _y1 + (_th + 2 * _b) / 2, _title, _sc, _sc, 0, c_white, c_white, c_white, c_white, 1);
+    draw_set_halign(fa_right);
+    draw_text_transformed_colour(_x2 - _pad, _y1 + (_th + 2 * _b) / 2, "TC15", _sc, _sc, 0, TV_COL_TICKER, TV_COL_TICKER, TV_COL_TICKER, TV_COL_TICKER, 1);
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+    if (_note != undefined) {
+        draw_set_valign(fa_middle);
+        draw_text_transformed_colour(_x1 + _pad, _y1 + _th + _nh / 2, text(_note), _sc, _sc, 0,
+                                     UI_OSD_TEXT, UI_OSD_TEXT, UI_OSD_TEXT, UI_OSD_TEXT, 0.8);
+        draw_set_valign(fa_top);
+    }
+    for (var i = 0; i < array_length(_vis); i++) {
+        var _it = _s.items[_vis[i]];
+        _it.draw(_it, _rects[i], _vis[i] == _s.focus, _sc, "osd");
+    }
+    ui_draw_body(text("hint." + _m.device), UI_HINT_Y, c_ltgray);
+}
+
+/// @desc Una fila del menú de la tele: texto claro a la izquierda; la elegida con la franja resaltada y un ">".
+function ui_osd_row(_rect, _focused, _label, _sc) {
+    var _x1 = _rect[0], _y1 = _rect[1], _x2 = _rect[2], _y2 = _rect[3];
+    var _pad = (_y2 - _y1) * 0.4;
+    if (_focused) draw_rectangle_colour(_x1, _y1, _x2, _y2, UI_OSD_SEL, UI_OSD_SEL, UI_OSD_SEL, UI_OSD_SEL, false);
+    var _col = _focused ? c_white : UI_OSD_TEXT;
+    draw_set_font(fnt_body);
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_middle);
+    draw_text_transformed_colour(_x1 + _pad, (_y1 + _y2) / 2, (_focused ? "> " : "  ") + _label, _sc, _sc, 0, _col, _col, _col, _col, 1);
+    draw_set_valign(fa_top);
 }

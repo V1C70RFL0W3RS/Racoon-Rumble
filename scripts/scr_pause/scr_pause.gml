@@ -128,25 +128,25 @@ function pause_open_pressed() {
 function pause_screen(_mode) {
     var _items = [
         ui_button("pause.resume",  function(_m) { pause_close(); }),
-        ui_button("pause.options", function(_m) { ui_menu_push(_m, menu_screen_soon("pause.options")); }),
+        ui_button("pause.options", function(_m) { pause_push_osd(_m, menu_screen_soon("pause.options")); }),
     ];
     if (_mode != "client") {
-        array_push(_items, ui_button("pause.controls", function(_m) { ui_menu_push(_m, menu_screen_soon("pause.controls")); }));
+        array_push(_items, ui_button("pause.controls", function(_m) { pause_push_osd(_m, menu_screen_soon("pause.controls")); }));
     }
     switch (_mode) {
         case "local":
             array_push(_items, ui_button("pause.to_menu", function(_m) {
-                ui_menu_push(_m, pause_confirm_screen("pause.confirm_menu", function(_m2) { pause_back_to_menu(); }));
+                pause_push_osd(_m, pause_confirm_screen("pause.confirm_menu", function(_m2) { pause_back_to_menu(); }));
             }));
             break;
         case "host":
             array_push(_items, ui_button("pause.close_room", function(_m) {
-                ui_menu_push(_m, pause_confirm_screen("pause.confirm_close", function(_m2) { pause_host_close(); }));
+                pause_push_osd(_m, pause_confirm_screen("pause.confirm_close", function(_m2) { pause_host_close(); }));
             }));
             break;
         default:   // "client"
             array_push(_items, ui_button("pause.leave_room", function(_m) {
-                ui_menu_push(_m, pause_confirm_screen("pause.confirm_leave", function(_m2) { pause_back_to_menu(); }));
+                pause_push_osd(_m, pause_confirm_screen("pause.confirm_leave", function(_m2) { pause_back_to_menu(); }));
             }));
     }
     return {
@@ -164,6 +164,15 @@ function pause_screen(_mode) {
         on_back: function(_m) { pause_close(); },   // volver en la primera pantalla = seguir jugando
         draw_extra: function(_m) { pause_draw_info(); },
     };
+}
+
+/// @desc Abre un submenú de la pausa como menú de la tele: a la izquierda y en estilo "osd" (el control remoto sigue
+///       a la derecha, como si con él se estuviera cambiando la configuración del televisor).
+function pause_push_osd(_m, _screen) {
+    _screen.style = "osd";
+    _screen.layout = "column";
+    _screen.area = ui_osd_area;
+    ui_menu_push(_m, _screen);
 }
 
 /// @desc Confirmación Sí / No. "No" (o volver) regresa a la pausa.
@@ -241,17 +250,16 @@ function pause_draw() {
     draw_set_alpha(1);
     // El control remoto (con la mano de quien pausó) va debajo de los botones solo en la pantalla de pausa; la
     // confirmación usa el lugar de siempre, así el control no tapa la pregunta.
-    ui_menu_draw(global.pause.menu);   // título, ayudas (y los botones de la confirmación)
-    var _top = ui_menu_top(global.pause.menu);
-    if (_top != undefined && _top[$ "id"] == "pause") {
-        // El control remoto con sus botones, inclinado y con la animación: todo con una matriz de mundo.
-        var _l = pause_remote_layout_now(_top.items);
-        var _pose = pause_remote_pose(_l, global.pause.anim);
-        matrix_set(matrix_world, ui_rotate_matrix(_pose.px, _pose.py, _pose.angle, _pose.ty));
-        pause_remote_draw(_l, pause_owner_color());
-        ui_menu_draw_items(global.pause.menu, _top);
-        matrix_set(matrix_world, matrix_build_identity());
-    }
+    // El control remoto con los botones de la pausa, inclinado y con la animación (una matriz de mundo). Queda a la
+    // vista también con un submenú abierto: ese submenú es el "menú de la tele" (osd) que se dibuja encima.
+    var _root = global.pause.menu.stack[0];
+    var _l = pause_remote_layout_now(_root.items);
+    var _pose = pause_remote_pose(_l, global.pause.anim);
+    matrix_set(matrix_world, ui_rotate_matrix(_pose.px, _pose.py, _pose.angle, _pose.ty));
+    pause_remote_draw(_l, pause_owner_color());
+    ui_menu_draw_items(global.pause.menu, _root);
+    matrix_set(matrix_world, matrix_build_identity());
+    ui_menu_draw(global.pause.menu);   // título y ayudas de la pausa, o el menú de la tele del submenú
 }
 
 /// @desc El control remoto para estos ítems en la pantalla de ahora (mismo cálculo para el dibujo y los botones).

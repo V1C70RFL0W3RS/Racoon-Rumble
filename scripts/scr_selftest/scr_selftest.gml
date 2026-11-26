@@ -117,6 +117,9 @@ function selftest_list() {
         test_rotate_point,
         test_pause_anim,
         test_menu_feedback_hook,
+        // Pausa: submenús como menú de ajustes de la tele (OSD)
+        test_pause_sub_is_osd,
+        test_pause_remote_lower,
     ];
 }
 
@@ -528,6 +531,21 @@ function test_menu_feedback_hook() {
     selftest_eq("la pantalla se entera de mover y confirmar", _c.kinds, ["move", "confirm"]);
 }
 
+function test_pause_sub_is_osd() {
+    var _m = ui_menu_create();
+    ui_menu_push(_m, pause_screen("local"));
+    ui_menu_top(_m).items[1].act(_m);   // Opciones
+    selftest_eq("Opciones de la pausa se ve como menú de la tele", ui_menu_top(_m)[$ "style"], "osd");
+    ui_menu_pop(_m);
+    ui_menu_top(_m).items[3].act(_m);   // Volver al menú -> confirmación
+    selftest_eq("la confirmación también", ui_menu_top(_m)[$ "style"], "osd");
+}
+function test_pause_remote_lower() {
+    var _l = pause_remote_layout(1600, 900, 200, 150);
+    selftest_eq("el control arranca más abajo (debajo del 20 % de la pantalla)", _l.y >= 900 * 0.2, true);
+    selftest_eq("y su panel sigue entero en pantalla", _l.area[3] <= 900, true);
+}
+
 // =============================================================================
 // HUMO CON PANTALLA (solo para el script de Claude): RR_SMOKE_SCREEN abre una pantalla sin tocar el teclado,
 // para sacarle una captura a la ventana del juego. "credits" = créditos; "touch" = con botones táctiles;
@@ -541,6 +559,13 @@ function selftest_smoke_screen(_m) {
         case "pause":
             room_goto(rm_lobby);
             call_later(60, time_source_units_frames, function() { with (obj_game_manager) pause_open(["keyboard", 0]); });
+            break;
+        case "pause_osd":   // la pausa con "Opciones" abierto (menú de la tele)
+            room_goto(rm_lobby);
+            call_later(60, time_source_units_frames, function() {
+                with (obj_game_manager) pause_open(["keyboard", 0]);
+                pause_push_osd(global.pause.menu, menu_screen_soon("pause.options"));
+            });
             break;
     }
 }
