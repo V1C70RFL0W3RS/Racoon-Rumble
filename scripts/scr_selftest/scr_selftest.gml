@@ -218,6 +218,7 @@ function selftest_list() {
         test_hats_owned_profile,
         test_hat_cycle_owned,
         test_profiles_unknown_hat_dropped,
+        test_spawn_no_hats,
     ];
 }
 
@@ -1045,6 +1046,15 @@ function selftest_smoke_screen(_m) {
             room_goto(rm_lobby);
             call_later(60, time_source_units_frames, function() { with (obj_game_manager) pause_open(["keyboard", 0]); });
             break;
+        case "hats":   // la casa con los 18 gorros cayendo en fila (para ver el arte)
+            room_goto(rm_lobby);
+            call_later(30, time_source_units_frames, function() {
+                for (var i = 1; i < hat_count(); i++) equip_spawn(hat_spec(i), 120 + i * 40, 120);
+            });
+            break;
+        case "map":   // una ronda en un mapa (tachos de los spawners)
+            debug_sc_run(debug_shortcuts_items()[2]);
+            break;
         case "pause_osd":   // la pausa con "Opciones" abierto (menú de la tele)
             room_goto(rm_lobby);
             call_later(60, time_source_units_frames, function() {
@@ -1265,4 +1275,12 @@ function test_profiles_unknown_hat_dropped() {
     var _p = profiles_load().list[0];
     selftest_eq("perfiles: gorros desconocidos fuera", _p.hats, ["gorra", "cono"]);
     selftest_eq("perfiles: gorro puesto desconocido → sin gorro", _p.hat, "");
+}
+function test_spawn_no_hats() {
+    spawn_items_init(false);
+    selftest_eq("piso: sin gorros", spawn_items_pick_random(SPAWN_GROUP.HAT), -1);
+    selftest_check("piso: \"Gorro aleatorio\" no crea gorros", global.spawn_items[spawn_items_from_choice("Gorro aleatorio")].group != SPAWN_GROUP.HAT);
+    spawn_items_init(true);
+    selftest_check("piso: con depuración sí hay gorros", spawn_items_pick_random(SPAWN_GROUP.HAT) >= 0);
+    spawn_items_init();
 }

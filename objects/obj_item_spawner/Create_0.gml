@@ -1,6 +1,9 @@
 // Punto donde aparecen objetos (armas, gorros...). QUÉ aparece lo elige item_choice en el editor
 // (ver scr_spawn_items); el spawner no conoce ningún tipo de objeto.
 
+// El tacho (spr_trashcan, abierto) se dibuja DETRÁS de los objetos de su capa: lo que sale cae delante de él.
+depth = layer_get_depth(layer) + 1;
+
 // Último objeto que generó este spawner (para saber si sigue en su puesto).
 current_item = noone;
 
@@ -21,7 +24,7 @@ spawn_item = function() {
         _index = spawn_items_from_choice(item_choice);
     }
 
-    current_item  = spawn_items_create(_index, x, y);
+    current_item  = spawn_items_create(_index, x, y - sprite_height);   // sale por la boca del tacho (origen abajo) y cae al piso
     respawn_timer = ITEM_SPAWNER_RESPAWN_FRAMES;
 };
 

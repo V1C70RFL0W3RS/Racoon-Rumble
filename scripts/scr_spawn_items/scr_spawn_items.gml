@@ -11,7 +11,9 @@
 
 /// @desc Arma el catálogo. Llamar UNA vez en el Create de obj_game_manager, después de
 ///       weapon_data_init y hats_init (los lee).
-function spawn_items_init() {
+/// @param {Bool} [_with_hats] ¿Pueden aparecer gorros en el piso? Solo para probarlos (DEBUG_SHORTCUTS): en el
+///        juego los gorros se consiguen en la teletienda y con logros (plan_perfiles.md §6.7).
+function spawn_items_init(_with_hats = DEBUG_SHORTCUTS) {
     global.spawn_items = [];   // { name, group, make: function(_x, _y) -> instancia }
 
     // Armas: una entrada por cada WeaponDef, con su nombre.
@@ -21,8 +23,8 @@ function spawn_items_init() {
         }));
     }
 
-    // Gorros: todos menos el 0 ("Sin gorro").
-    for (var _h = 1; _h < hat_count(); _h++) {
+    // Gorros (solo para probar): todos menos el 0 ("Sin gorro").
+    if (_with_hats) for (var _h = 1; _h < hat_count(); _h++) {
         spawn_items_add(hat_get_name(_h), SPAWN_GROUP.HAT, method({ hat: _h }, function(_x, _y) {
             return equip_spawn(hat_spec(hat), _x, _y);
         }));
@@ -37,8 +39,10 @@ function spawn_items_init() {
     global.spawn_choices = {};
     global.spawn_choices[$ "Aleatoria"]            = { group: SPAWN_GROUP.WEAPON, locked: false };
     global.spawn_choices[$ "Aleatoria fija"]       = { group: SPAWN_GROUP.WEAPON, locked: true  };
-    global.spawn_choices[$ "Gorro aleatorio"]      = { group: SPAWN_GROUP.HAT,    locked: false };
-    global.spawn_choices[$ "Gorro aleatorio fijo"] = { group: SPAWN_GROUP.HAT,    locked: true  };
+    // Sin gorros en el piso, un spawner viejo que pida "Gorro aleatorio" da equipo.
+    var _hat_group = _with_hats ? SPAWN_GROUP.HAT : SPAWN_GROUP.EQUIPMENT;
+    global.spawn_choices[$ "Gorro aleatorio"]      = { group: _hat_group, locked: false };
+    global.spawn_choices[$ "Gorro aleatorio fijo"] = { group: _hat_group, locked: true  };
     global.spawn_choices[$ "Equipo aleatorio"]      = { group: SPAWN_GROUP.EQUIPMENT, locked: false };
     global.spawn_choices[$ "Equipo aleatorio fijo"] = { group: SPAWN_GROUP.EQUIPMENT, locked: true  };
 }
