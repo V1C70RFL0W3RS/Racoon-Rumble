@@ -69,7 +69,7 @@ function show_intermission_tokens() {
 /// @param {Real} _p player_index.
 /// @param {Struct} [_into] Struct al que se le agregan (por defecto uno nuevo).
 function show_player_tokens(_p, _into = {}) {
-    var _name = "Jugador " + string(_p + 1);
+    var _name = player_display_name(_p);   // el nombre de su perfil, o "Invitado N"
     _into.jugador = _name;
     _into.apodo   = global.match.players_joined[_p][$ "nick"] ?? _name;   // sin presentación: su nombre
     return _into;

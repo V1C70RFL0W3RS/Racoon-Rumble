@@ -277,7 +277,7 @@ function podium_draw_banner(_f) {
     }
 
     // Nombre (y apodo) con un trofeo a cada lado.
-    var _name = "JUGADOR " + string(_w + 1);
+    var _name = tv_upper(player_display_name(_w));
     var _cy = podium_banner_wave(room_width / 2, _x0, _x1, _f);
     draw_set_font(fnt_title);
     draw_set_halign(fa_center);

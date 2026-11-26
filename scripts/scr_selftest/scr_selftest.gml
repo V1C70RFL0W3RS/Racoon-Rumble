@@ -253,6 +253,14 @@ function selftest_list() {
         test_profile_new_hidden_full,
         test_profiles_unknown_achievement_dropped,
         test_menu_plaque_press,
+        // Casa: perfil de cada jugador (P5)
+        test_player_display_name,
+        test_lobby_set_profile_local,
+        test_lobby_set_profile_color_taken,
+        test_lobby_set_profile_hat_not_owned,
+        test_lobby_set_profile_guest,
+        test_wardrobe_saves_profile,
+        test_show_tokens_use_name,
     ];
 }
 
@@ -1698,4 +1706,80 @@ function test_menu_plaque_press() {
     ui_menu_step(_m, selftest_nav({ ptr_x: _x, ptr_y: _y, ptr_pressed: true, ptr_held: true }));
     ui_menu_step(_m, selftest_nav({ ptr_x: _x, ptr_y: _y, ptr_released: true }));
     selftest_eq("plaquita: apretar y soltar abre la ficha", ui_menu_top(_m).id, "profile");
+}
+
+// =============================================================================
+// CASA: PERFIL DE CADA JUGADOR (P5)
+// =============================================================================
+
+/// @desc Un jugador unido de prueba.
+function selftest_player(_type, _index, _color) {
+    return { device_type: _type, device_index: _index, color_index: _color, hat_index: 0, ready: false };
+}
+function test_player_display_name() {
+    var _old = global.match.players_joined;
+    global.match.players_joined = [selftest_player("keyboard", 0, 0), selftest_player("gamepad", 0, 1)];
+    global.match.players_joined[0].name = "BRYAN";
+    selftest_eq("nombre: el del perfil", player_display_name(0), "BRYAN");
+    selftest_eq("nombre: invitado con su número", player_display_name(1), text("lobby.guest", { n: 2 }));
+    global.match.players_joined = _old;
+}
+function test_lobby_set_profile_local() {
+    var _old = global.match.players_joined;
+    global.match.players_joined = [selftest_player("keyboard", 0, 0)];
+    var _p = profile_get(profile_create("BRYAN"));
+    _p.color = 3; array_push(_p.hats, "cono"); _p.hat = "cono"; _p.achievements = ["torpe"]; _p.title = "torpe";
+    lobby_set_profile(0, profile_player_info(_p));
+    var _e = global.match.players_joined[0];
+    selftest_eq("perfil en la casa: id, nombre y título", [_e.profile_id, _e.name, _e.title], [_p.id, "BRYAN", "torpe"]);
+    selftest_eq("perfil en la casa: su color y su gorro", [_e.color_index, _e.hat_index], [3, hat_index_of("cono")]);
+    global.match.players_joined = _old;
+}
+function test_lobby_set_profile_color_taken() {
+    var _old = global.match.players_joined;
+    global.match.players_joined = [selftest_player("keyboard", 0, 0), selftest_player("gamepad", 0, 3)];
+    var _p = profile_get(profile_create("BRYAN"));
+    _p.color = 3;
+    lobby_set_profile(0, profile_player_info(_p));
+    selftest_eq("perfil en la casa: color ocupado → se queda con el suyo", global.match.players_joined[0].color_index, 0);
+    global.match.players_joined = _old;
+}
+function test_lobby_set_profile_hat_not_owned() {
+    var _old = global.match.players_joined;
+    global.match.players_joined = [selftest_player("net", 5, 0)];
+    lobby_set_profile(0, { profile_id: -1, name: "VICTOR", title: "", color: 0, hat: "mago", hats: ["gorra"] });
+    var _e = global.match.players_joined[0];
+    selftest_eq("remoto: gorro que no tiene → sin gorro", _e.hat_index, 0);
+    selftest_eq("remoto: sus gorros quedan anotados", _e.owned_hats, ["gorra"]);
+    selftest_eq("remoto: sin perfil de este equipo", _e.profile_id, -1);
+    global.match.players_joined = _old;
+}
+function test_lobby_set_profile_guest() {
+    var _old = global.match.players_joined;
+    global.match.players_joined = [selftest_player("keyboard", 0, 0)];
+    var _p = profile_get(profile_create("BRYAN"));
+    lobby_set_profile(0, profile_player_info(_p));
+    lobby_set_profile(0, profile_guest_info());
+    var _e = global.match.players_joined[0];
+    selftest_eq("invitado: sin perfil ni nombre", [_e.profile_id, _e.name], [-1, ""]);
+    global.match.players_joined = _old;
+}
+function test_wardrobe_saves_profile() {
+    var _old = global.match.players_joined;
+    global.match.players_joined = [selftest_player("keyboard", 0, 0)];
+    var _p = profile_get(profile_create("BRYAN"));
+    lobby_set_profile(0, profile_player_info(_p));
+    lobby_set_hat(0, 1);
+    lobby_set_color(0, 1);
+    var _q = profiles_load().list[0];
+    selftest_eq("ropero: el gorro queda en el perfil", _q.hat, hat_id(global.match.players_joined[0].hat_index));
+    selftest_eq("ropero: el color queda en el perfil", _q.color, global.match.players_joined[0].color_index);
+    global.match.players_joined = _old;
+}
+function test_show_tokens_use_name() {
+    var _old = global.match.players_joined;
+    global.match.players_joined = [selftest_player("keyboard", 0, 0)];
+    global.match.players_joined[0].name = "BRYAN";
+    selftest_eq("shows: {jugador} es su nombre", show_player_tokens(0).jugador, "BRYAN");
+    global.match.players_joined = _old;
 }

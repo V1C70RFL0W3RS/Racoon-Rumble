@@ -320,5 +320,8 @@
       "title": "Coleccionista",
       "desc": "Ten 10 gorros"
     }
+  },
+  "lobby": {
+    "guest": "Invitado {n}"
   }
 }
