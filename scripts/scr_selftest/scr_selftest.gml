@@ -10,10 +10,15 @@ function selftest_unattended() {
     return environment_get_variable("RR_SELFTEST") == "1";
 }
 
+/// @desc Modo "humo" del script de Claude: el juego sigue corriendo (menú real) y los errores van a Output.
+function selftest_smoke() {
+    return environment_get_variable("RR_SMOKE") == "1";
+}
+
 /// @desc Sin nadie mirando, un error no puede quedar en una ventana esperando un clic: se escribe en Output y
 ///       el juego se cierra. Llamar PRIMERO en el Create de obj_game_manager.
 function selftest_install() {
-    if (!selftest_unattended()) return;
+    if (!selftest_unattended() && !selftest_smoke()) return;
     exception_unhandled_handler(function(_e) {
         show_debug_message("SELFTEST ERROR: " + string(_e.longMessage));
         game_end();
@@ -81,6 +86,8 @@ function selftest_list() {
         test_widget_slider_clamp,
         test_widget_choice_wraps,
         test_widget_toggle,
+        // Pantallas del menú principal (scr_menu_screens)
+        test_menu_screen_main,
     ];
 }
 
@@ -289,4 +296,14 @@ function test_widget_toggle() {
     _w.step(_w, selftest_nav({ confirm: true }), [0, 0, 100, 20]);
     selftest_eq("interruptor invierte", global.settings.show_ammo_pips, !_old);
     global.settings.show_ammo_pips = _old;
+}
+
+// =============================================================================
+// PANTALLAS DEL MENÚ PRINCIPAL (scr_menu_screens)
+// =============================================================================
+
+function test_menu_screen_main() {
+    var _s = menu_screen_main();
+    selftest_eq("menú principal: 6 opciones", array_length(_s.items), 6);
+    selftest_eq("menú principal: Salir solo en PC", array_length(ui_menu_visible(_s)), window_is_desktop() ? 6 : 5);
 }

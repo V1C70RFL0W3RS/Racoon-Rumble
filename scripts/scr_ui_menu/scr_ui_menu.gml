@@ -1,6 +1,6 @@
 /// @file scr_ui_menu
 /// MOTOR DE MENÚS (ADR-008). Un menú es una PILA de pantallas; cada pantalla es un struct de datos
-///   { title, items, layout?, on_close?, on_back?, refresh?, custom_step?, custom_draw?, focus }
+///   { id?, title, items, layout?, on_close?, on_back?, refresh?, custom_step?, custom_draw?, draw_extra?, focus }
 /// y cada ítem es un componente de scr_ui_widgets (mismo contrato step/draw). Este motor es lo único que:
 ///   - lee el input de los menús (ui_menu_read_nav): teclado, mando, mouse y dedo mueven el MISMO foco;
 ///   - decide el layout: columna en PC, grilla de 2 en celular (o con los botones táctiles prendidos, F9);
@@ -233,4 +233,5 @@ function ui_menu_draw(_m) {
         _it.draw(_it, _rects[i], _vis[i] == _s.focus, _sc);
     }
     ui_draw_body(text("hint." + _m.device), 0.92, c_gray);
+    if (variable_struct_exists(_s, "draw_extra")) _s.draw_extra(_m);   // lo propio de la pantalla, encima
 }

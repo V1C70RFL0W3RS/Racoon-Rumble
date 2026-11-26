@@ -32,7 +32,10 @@
     "start_touch": "Botón START: ir a la casa",
     "press_join": "Presioná ESPACIO (teclado) o A (mando) para unirte",
     "phone_join": "Celular: tocá la pantalla para unirte",
-    "start_key": "START (Enter) para ir a la casa"
+    "start_key": "START (Enter) para ir a la casa",
+    "pad_leave": "Mando unido: B para salir de la lista",
+    "where_phone": "Ajustes > Wi-Fi",
+    "where_pc": "'ipconfig'"
   },
   "browse": {
     "title": "UNIRSE A PARTIDA LAN",
@@ -52,6 +55,7 @@
     "players": "Jugadores en la partida: {n}",
     "host_menu": "El host está en el menú",
     "host_lobby": "El host está en la Casa de los Fans",
-    "host_match": "Se está jugando en el host"
+    "host_match": "Se está jugando en el host",
+    "retrying": "Reintentando conectar a {ip}..."
   }
 }
