@@ -19,6 +19,7 @@ if (start_timer < LOBBY_START_FRAMES) {
     exit;
 }
 
+lobby_draw_host_info();   // LAN: la IP del host, para que los demás se unan
 var _n = lobby_count_present();   // sin los que se fueron
 ui_draw_body("Jugadores: " + string(_n) + " / " + string(lobby_get_max_players()), 0.1);
 ui_draw_body("Unirse: ESPACIO (teclado) o A (mando)   ·   Irse: mantener RETROCESO o SELECT", 0.16);

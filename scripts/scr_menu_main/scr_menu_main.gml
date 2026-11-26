@@ -1,7 +1,7 @@
 /// @file scr_menu_main
 /// Menú principal (rm_menu, obj_menu_controller). Las PANTALLAS son datos (scr_menu_screens) y las maneja el motor
 /// (scr_ui_menu); aquí quedan el arranque, las acciones de red que comparten y los dibujos propios de las pantallas
-/// de unirse y de cliente. Se ejecuta como obj_menu_controller.
+/// del cliente. Se ejecuta como obj_menu_controller.
 
 /// @desc Create del menú: arma la pila. Si se vuelve al menú con una partida armada, se sigue donde estaba.
 function menu_main_init() {
@@ -10,8 +10,6 @@ function menu_main_init() {
     if (net_is_client()) {
         ui_menu_push(menu, menu_screen_browse());
         if (global.net.connected) ui_menu_push(menu, menu_screen_client());
-    } else if (net_is_host() || array_length(global.match.players_joined) > 0) {
-        ui_menu_push(menu, menu_screen_players());
     }
     if (DEBUG_SELFTEST) selftest_smoke_screen(menu);   // solo el script de pruebas (RR_SMOKE_SCREEN)
 }
@@ -42,17 +40,6 @@ function menu_ask_ip(_m, _asker) {
     _m.dialog_id = _asker(text("browse.ip_prompt"), global.net.host_ip);
 }
 
-/// @desc Pantalla de unirse: B de un mando que YA está unido saca solo a ese jugador (sin instancias en el
-///       menú, la lista se compacta en el momento). B de un mando sin unir, Esc o [ VOLVER ] = volver.
-function menu_main_leave() {
-    var _g = gamepad_any_pressed(INPUT_PAD_BACK);
-    var _i = (_g >= 0) ? lobby_find_device("gamepad", _g) : -1;
-    if (_i < 0) return false;
-    lobby_leave(_i);
-    lobby_remove_left();
-    return true;
-}
-
 /// @desc Async - Dialog: llegó la IP escrita a mano.
 function menu_main_dialog() {
     if (async_load[? "id"] != menu.dialog_id) return;
@@ -65,35 +52,8 @@ function menu_main_dialog() {
 }
 
 // =============================================================================
-// DIBUJO PROPIO (Draw GUI) de las pantallas de unirse y de cliente
+// DIBUJO PROPIO (Draw GUI) de la pantalla del cliente
 // =============================================================================
-
-/// @desc Pantalla de unirse (local u host LAN).
-function menu_draw_players() {
-    var _n = array_length(global.match.players_joined);
-    if (net_is_host()) {
-        ui_draw_title(text("players.title_host"), 0.12);
-        var _ip = global.net.my_ip;
-        var _where = text(touch_is_mobile() ? "players.where_phone" : "players.where_pc");
-        ui_draw_body(text("players.my_ip", { ip: (_ip != "") ? _ip : text("players.find_ip", { where: _where }) }), 0.22, MENU_COLOR);
-        ui_draw_body(text("players.other_device"), 0.27);
-        var _remote = 0;
-        for (var i = 0; i < _n; i++) if (global.match.players_joined[i].device_type == "net") _remote++;
-        ui_draw_body(text("players.joined_net", { n: _n, remote: _remote }), 0.53);
-    } else {
-        ui_draw_title(text("players.title_local"), 0.12);
-        ui_draw_body(text("players.joined", { n: _n }), 0.53);
-    }
-    if (touch_is_mobile()) {
-        ui_draw_body(text("players.tap_join"), 0.4);
-        ui_draw_body(text("players.start_touch"), 0.62);
-    } else {
-        ui_draw_body(text("players.press_join"), 0.4);
-        if (touch_enabled()) ui_draw_body(text("players.phone_join"), 0.46);
-        ui_draw_body(text("players.start_key"), 0.62);
-        ui_draw_body(text("players.pad_leave"), 0.68, c_gray);
-    }
-}
 
 /// @desc Pantalla del cliente conectado.
 function menu_draw_client() {

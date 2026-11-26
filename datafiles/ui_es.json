@@ -20,23 +20,6 @@
     "gamepad": "(A) elegir   (B) volver",
     "touch": "Tocá una opción"
   },
-  "players": {
-    "title_local": "JUGAR EN ESTA PANTALLA",
-    "title_host": "PARTIDA LAN ABIERTA",
-    "my_ip": "IP de este equipo: {ip}",
-    "find_ip": "(buscala en {where})",
-    "other_device": "En el otro equipo: Unirse a partida LAN",
-    "joined": "Unidos: {n}",
-    "joined_net": "Unidos: {n}  (por la red: {remote})",
-    "tap_join": "Tocá la pantalla para unirte",
-    "start_touch": "Botón START: ir a la casa",
-    "press_join": "Presioná ESPACIO (teclado) o A (mando) para unirte",
-    "phone_join": "Celular: tocá la pantalla para unirte",
-    "start_key": "START (Enter) para ir a la casa",
-    "pad_leave": "Mando unido: B para salir de la lista",
-    "where_phone": "Ajustes > Wi-Fi",
-    "where_pc": "'ipconfig'"
-  },
   "browse": {
     "title": "UNIRSE A PARTIDA LAN",
     "game": "Partida en {name}  ({players}/{max})  {ip}",
@@ -89,5 +72,12 @@
       "Mateo",
       "Brando"
     ]
+  },
+  "host": {
+    "my_ip": "IP de este equipo: {ip}",
+    "find_ip": "(buscala en {where})",
+    "where_phone": "Ajustes > Wi-Fi",
+    "where_pc": "'ipconfig'",
+    "other_device": "En el otro equipo: Unirse a partida LAN"
   }
 }

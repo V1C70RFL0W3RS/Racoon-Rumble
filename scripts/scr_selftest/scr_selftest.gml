@@ -92,7 +92,6 @@ function selftest_list() {
         test_settings_other_version,
         test_settings_ranges,
         test_menu_browse_back,
-        test_menu_players_back,
         test_menu_manual_ip_dialog_id,
         // Pausa (scr_pause)
         test_pause_rooms,
@@ -363,11 +362,6 @@ function test_menu_browse_back() {
     var _m = selftest_menu_with(menu_screen_browse());
     ui_menu_step(_m, selftest_nav({ back: true }));
     selftest_eq("buscar partida: volver va al principal", array_length(_m.stack), 1);
-}
-function test_menu_players_back() {
-    var _m = selftest_menu_with(menu_screen_players());
-    ui_menu_step(_m, selftest_nav({ back: true }));
-    selftest_eq("unirse: volver va al principal", array_length(_m.stack), 1);
 }
 function test_menu_manual_ip_dialog_id() {
     var _m = ui_menu_create();

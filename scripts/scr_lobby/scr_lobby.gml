@@ -250,14 +250,6 @@ function lobby_leave_progress(_player_index) {
     return _c.leave_hold[_player_index] / LOBBY_LEAVE_FRAMES;
 }
 
-/// @desc ¿Algún jugador unido apretó START (Enter / Start / botón táctil) este frame?
-function lobby_any_start_pressed() {
-    for (var i = 0; i < array_length(global.match.players_joined); i++) {
-        if (get_player_input(i).start_pressed) return true;
-    }
-    return false;
-}
-
 /// @desc Agrega un jugador y, si entró, anota su player_index en _list. Devuelve si entró.
 function lobby_join_push(_list, _device_type, _device_index) {
     if (!lobby_add_player(_device_type, _device_index)) return false;
@@ -422,4 +414,13 @@ function lobby_setting_text(_key) {
 }
 function lobby_setting_step(_key, _dir, _requester) {
     lobby_set_setting(_requester, _key, _dir);
+}
+
+/// @desc Casa del HOST de una partida LAN: la IP de este equipo, para que los demás se unan (Draw GUI).
+function lobby_draw_host_info() {
+    if (!net_is_host()) return;
+    var _ip = global.net.my_ip;
+    var _where = text(touch_is_mobile() ? "host.where_phone" : "host.where_pc");
+    ui_draw_body(text("host.my_ip", { ip: (_ip != "") ? _ip : text("host.find_ip", { where: _where }) }), 0.22, MENU_COLOR);
+    ui_draw_body(text("host.other_device"), 0.27);
 }

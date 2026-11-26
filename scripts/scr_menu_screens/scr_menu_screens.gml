@@ -13,10 +13,11 @@ function menu_screen_main() {
         id: "main",
         title: "menu.title",
         items: [
-            ui_button("menu.play",    function(_m) { net_close(); ui_menu_push(_m, menu_screen_players()); }),
+            // Los jugadores se unen EN LA CASA (Espacio / A / tocar): no hay pantalla de unirse aparte.
+            ui_button("menu.play",    function(_m) { net_close(); room_goto(rm_lobby); }),
             ui_button("menu.host",    function(_m) {
-                if (net_host_start()) ui_menu_push(_m, menu_screen_players());
-                else ui_sfx("error");   // el motivo queda en pantalla
+                if (net_host_start()) room_goto(rm_lobby);   // la IP se ve arriba en la casa
+                else ui_sfx("error");                        // el motivo queda en pantalla
             }),
             ui_button("menu.join",    function(_m) { net_client_browse(); ui_menu_push(_m, menu_screen_browse()); }),
             ui_button("menu.options", function(_m) { ui_menu_push(_m, menu_screen_soon("menu.options")); }),
@@ -54,27 +55,6 @@ function menu_screen_credits() {
             var _w = _sw * UI_MENU_W_PC;
             var _y = _safe[1] + (_safe[3] - _safe[1]) * UI_CREDITS_AREA_Y;
             return [_safe[0] + (_sw - _w) / 2, _y, _safe[0] + (_sw + _w) / 2, _y];
-        },
-    };
-}
-
-/// @desc Unirse con cada dispositivo y START → la casa (local, o host de una partida LAN). Dibujo propio.
-function menu_screen_players() {
-    return {
-        id: "players",
-        title: "players.title_local",
-        items: [],
-        custom_step: function(_m, _nav) {
-            if (menu_main_leave()) return true;   // B de un mando unido: se va SOLO ese jugador
-            if (_nav.back || ui_button_tapped(ui_corner_button_rect(true))) { lobby_reset(); menu_goto_main(_m); return true; }
-            lobby_scan_join();
-            // Cualquier jugador unido puede seguir a la casa con START (Enter, Start del mando o el botón táctil).
-            if (array_length(global.match.players_joined) > 0 && lobby_any_start_pressed()) room_goto(rm_lobby);
-            return true;
-        },
-        custom_draw: function(_m) {
-            menu_draw_players();
-            ui_button_draw(ui_corner_button_rect(true), text("common.back_button"));
         },
     };
 }
