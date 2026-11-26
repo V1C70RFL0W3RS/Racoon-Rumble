@@ -27,6 +27,7 @@ function touch_is_mobile() {
 
 /// @desc Crea global.touch. Una vez, en el Create de obj_game_manager (después de los ajustes).
 function touch_init() {
+    global.touch_layout = touch_layout_load();   // botones acomodados por el jugador, o undefined (los de siempre)
     global.touch = {
         held:    array_create(TOUCH_BTN.COUNT, false),
         pressed: array_create(TOUCH_BTN.COUNT, false),
@@ -118,6 +119,11 @@ function touch_skip_voted() {
 /// @desc Calcula dónde va cada cosa según el tamaño ACTUAL de la GUI (cambia al rotar o en PC al
 ///       achicar la ventana). Barato: unas multiplicaciones por frame.
 function touch_layout() {
+    return touch_layout_compute(global.touch_layout);
+}
+
+/// @desc El layout con los botones del jugador (_norm, ver touch_norm_from) o, con undefined, el de siempre.
+function touch_layout_compute(_norm) {
     var _w = display_get_gui_width();
     var _h = display_get_gui_height();
     var _u = min(_w, _h);
@@ -134,12 +140,32 @@ function touch_layout() {
     }
     _btn[TOUCH_BTN.START].x = _w / 2;
     _btn[TOUCH_BTN.START].y = _m + _btn[TOUCH_BTN.START].r;
+    var _dx = _m + _r, _dy = _h - _m - _r, _dr = _r;
+
+    // Botones acomodados por el jugador (editor, Opciones › Controles): posición relativa al rectángulo seguro y
+    // tamaño relativo al de siempre. SKIP sigue a SALTAR. Nunca menos de TOUCH_MIN_MM de diámetro.
+    if (_norm != undefined) {
+        var _safe = ui_safe_rect();
+        var _sw = _safe[2] - _safe[0], _sh = _safe[3] - _safe[1];
+        var _min = touch_min_radius();
+        var _keys = touch_edit_keys();
+        for (var k = 0; k < array_length(_keys); k++) {
+            var _it = _norm.items[$ _keys[k]];
+            var _px = _safe[0] + _it.x * _sw, _py = _safe[1] + _it.y * _sh;
+            if (_keys[k] == "dpad") { _dx = _px; _dy = _py; _dr = max(_min, _r * _it.s); continue; }
+            var _b2 = _btn[touch_edit_btn(_keys[k])];
+            _b2.x = _px; _b2.y = _py; _b2.r = max(_min, _b2.r * _it.s);
+        }
+        _btn[TOUCH_BTN.SKIP].x = _btn[TOUCH_BTN.JUMP].x;
+        _btn[TOUCH_BTN.SKIP].y = _btn[TOUCH_BTN.JUMP].y;
+        _btn[TOUCH_BTN.SKIP].r = _btn[TOUCH_BTN.JUMP].r;
+    }
 
     var _mode = touch_mode();
     var _visible = array_create(TOUCH_BTN.COUNT);
     for (var k = 0; k < TOUCH_BTN.COUNT; k++) _visible[k] = touch_button_visible(k, _mode);
 
-    return { dpad_x: _m + _r, dpad_y: _h - _m - _r, dpad_r: _r, btn: _btn, visible: _visible, mode: _mode,
+    return { dpad_x: _dx, dpad_y: _dy, dpad_r: _dr, btn: _btn, visible: _visible, mode: _mode,
              dpad_on: _mode == TOUCH_MODE.PLAY };
 }
 
@@ -274,7 +300,7 @@ function touch_draw() {
         var _b = _l.btn[i];
         var _down  = _t.held[i];
         var _frame = _down;                                   // 0 = suelto, 1 = hundido
-        var _alpha = _down ? TOUCH_ALPHA_DOWN : TOUCH_ALPHA;
+        var _alpha = touch_alpha(_down);
         if (i == TOUCH_BTN.SKIP) {
             if (touch_skip_voted()) _frame = 2;               // 2 = ya votó (verde)
             _alpha *= touch_skip_alpha();
@@ -298,7 +324,7 @@ function touch_draw_vote(_t) {
     for (var _side = -1; _side <= 1; _side += 2) {
         var _down = (_t.move_x == _side);
         var _x = (_side < 0) ? _w * TOUCH_VOTE_X : _w * (1 - TOUCH_VOTE_X);
-        draw_sprite_ext(spr_touch_vote, _down, _x, _y, _s * _side, _s, 0, c_white, _down ? TOUCH_ALPHA_DOWN : TOUCH_ALPHA);
+        draw_sprite_ext(spr_touch_vote, _down, _x, _y, _s * _side, _s, 0, c_white, touch_alpha(_down));
     }
 }
 
@@ -315,10 +341,102 @@ function touch_icon_scale(_spr, _r) {
 ///       diagonal se dibujan dos brazos; no se pisan (empiezan en el borde del cuadrado central).
 function touch_draw_dpad(_x, _y, _r, _t) {
     var _s = touch_icon_scale(spr_touch_dpad, _r);
-    var _a = (_t.move_x != 0 || _t.up || _t.down) ? TOUCH_ALPHA_DOWN : TOUCH_ALPHA;
+    var _a = touch_alpha(_t.move_x != 0 || _t.up || _t.down);
     draw_sprite_ext(spr_touch_dpad, 0, _x, _y, _s, _s, 0, c_white, _a);
     if (_t.move_x > 0) draw_sprite_ext(spr_touch_dpad_press, 0, _x, _y, _s, _s,   0, c_white, _a);
     if (_t.up)         draw_sprite_ext(spr_touch_dpad_press, 0, _x, _y, _s, _s,  90, c_white, _a);
     if (_t.move_x < 0) draw_sprite_ext(spr_touch_dpad_press, 0, _x, _y, _s, _s, 180, c_white, _a);
     if (_t.down)       draw_sprite_ext(spr_touch_dpad_press, 0, _x, _y, _s, _s, 270, c_white, _a);
+}
+
+// =============================================================================
+// BOTONES ACOMODADOS POR EL JUGADOR (editor de Opciones › Controles, plan_implementacion_menus_M7.md)
+// global.touch_layout = { alpha, items: { dpad, jump, fire, grab, ragdoll: { x, y, s } } } o undefined.
+// x, y = centro relativo al rectángulo seguro (0..1): sirve en cualquier pantalla. s = tamaño (× el de siempre).
+// =============================================================================
+
+/// @desc Lo que se puede acomodar (START y SKIP no: START va arriba al centro y SKIP donde SALTAR).
+function touch_edit_keys() { return ["dpad", "jump", "fire", "grab", "ragdoll"]; }
+function touch_edit_btn(_key) {
+    switch (_key) {
+        case "jump": return TOUCH_BTN.JUMP; case "fire": return TOUCH_BTN.FIRE;
+        case "grab": return TOUCH_BTN.GRAB; default: return TOUCH_BTN.RAGDOLL;
+    }
+}
+
+/// @desc Radio mínimo (TOUCH_MIN_MM de diámetro) en px de la GUI; sin DPI válido, 0.
+function touch_min_radius() {
+    var _dpi = display_get_dpi_y();
+    return (_dpi >= UI_DPI_MIN && _dpi <= UI_DPI_MAX) ? TOUCH_MIN_MM / 2 * _dpi / 25.4 : 0;
+}
+
+/// @desc Opacidad de los botones (Opciones › Controles › Botones táctiles); apretados, un poco más.
+function touch_alpha(_down) {
+    var _a = (global.touch_layout != undefined) ? global.touch_layout.alpha : TOUCH_ALPHA;
+    return _down ? min(1, _a + (TOUCH_ALPHA_DOWN - TOUCH_ALPHA)) : _a;
+}
+
+/// @desc De un layout en px (touch_layout_compute) a uno relativo, editable y guardable.
+function touch_norm_from(_l) {
+    var _safe = ui_safe_rect();
+    var _sw = max(1, _safe[2] - _safe[0]), _sh = max(1, _safe[3] - _safe[1]);
+    var _base = touch_layout_compute(undefined);
+    var _items = {};
+    _items.dpad = { x: (_l.dpad_x - _safe[0]) / _sw, y: (_l.dpad_y - _safe[1]) / _sh, s: _l.dpad_r / _base.dpad_r };
+    var _keys = touch_edit_keys();
+    for (var k = 1; k < array_length(_keys); k++) {
+        var _i = touch_edit_btn(_keys[k]);
+        var _b = _l.btn[_i];
+        _items[$ _keys[k]] = { x: (_b.x - _safe[0]) / _sw, y: (_b.y - _safe[1]) / _sh, s: _b.r / _base.btn[_i].r };
+    }
+    return { alpha: (global.touch_layout != undefined) ? global.touch_layout.alpha : TOUCH_ALPHA, items: _items };
+}
+
+/// @desc Espejo (diestro ↔ zurdo): devuelve una copia con todo del otro lado.
+function touch_mirror(_norm) {
+    var _n = variable_clone(_norm);
+    var _keys = touch_edit_keys();
+    for (var k = 0; k < array_length(_keys); k++) _n.items[$ _keys[k]].x = 1 - _n.items[$ _keys[k]].x;
+    return _n;
+}
+
+/// @desc Cambia el tamaño de un botón (_d pasos de TOUCH_EDIT_SIZE_STEP), con topes.
+function touch_resize(_norm, _key, _d) {
+    var _it = _norm.items[$ _key];
+    _it.s = clamp(_it.s + _d * TOUCH_EDIT_SIZE_STEP, TOUCH_EDIT_SIZE_MIN, TOUCH_EDIT_SIZE_MAX);
+}
+
+/// @desc Qué botones se pisan con otro (para marcarlos en el editor). Devuelve las claves.
+function touch_overlaps(_l) {
+    var _keys = touch_edit_keys();
+    var _c = [];
+    for (var k = 0; k < array_length(_keys); k++) {
+        if (_keys[k] == "dpad") array_push(_c, [_l.dpad_x, _l.dpad_y, _l.dpad_r]);
+        else { var _b = _l.btn[touch_edit_btn(_keys[k])]; array_push(_c, [_b.x, _b.y, _b.r]); }
+    }
+    var _out = [];
+    for (var i = 0; i < array_length(_c); i++) for (var j = i + 1; j < array_length(_c); j++) {
+        if (point_distance(_c[i][0], _c[i][1], _c[j][0], _c[j][1]) < _c[i][2] + _c[j][2]) {
+            if (!array_contains(_out, _keys[i])) array_push(_out, _keys[i]);
+            if (!array_contains(_out, _keys[j])) array_push(_out, _keys[j]);
+        }
+    }
+    return _out;
+}
+
+/// @desc Botones acomodados guardados en _file, o undefined (no hay, versión distinta o datos que no sirven).
+function touch_layout_load(_file = SETTINGS_FILE) {
+    var _data = tv_data_load(_file);
+    if (!is_struct(_data) || (_data[$ "version"] ?? -1) != SETTINGS_VERSION) return undefined;
+    var _t = _data[$ "touch_layout"];
+    if (!is_struct(_t) || !is_numeric(_t[$ "alpha"] ?? undefined) || !is_struct(_t[$ "items"] ?? undefined)) return undefined;
+    var _keys = touch_edit_keys();
+    for (var k = 0; k < array_length(_keys); k++) {
+        var _it = _t.items[$ _keys[k]];
+        if (!is_struct(_it) || !is_numeric(_it[$ "x"] ?? undefined) || !is_numeric(_it[$ "y"] ?? undefined) || !is_numeric(_it[$ "s"] ?? undefined)) return undefined;
+        _it.x = clamp(_it.x, 0, 1); _it.y = clamp(_it.y, 0, 1);
+        _it.s = clamp(_it.s, TOUCH_EDIT_SIZE_MIN, TOUCH_EDIT_SIZE_MAX);
+    }
+    _t.alpha = clamp(_t.alpha, TOUCH_EDIT_ALPHA_MIN, TOUCH_EDIT_ALPHA_MAX);
+    return _t;
 }

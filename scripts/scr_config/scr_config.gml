@@ -745,3 +745,11 @@ enum UI_ICON { PLAY, HOST, JOIN, OPTIONS, CREDITS, QUIT, BACK }   // cuadros de 
 #macro UI_HOLD_FRAMES          60     // "Restaurar valores": mantener 1 s
 #macro FX_FLASH_REDUCED        0.2    // con "Reducir destellos", los destellos de pantalla completa a esta opacidad
 #macro UI_CAPTURE_MS           5000   // Controles: espera de "presioná una tecla" antes de cancelarse sola
+// --- Editor de botones táctiles (M7, scr_touch) ---
+#macro TOUCH_MIN_MM            10     // diámetro mínimo de un botón táctil (si el DPI es válido)
+#macro TOUCH_EDIT_SIZE_MIN     0.75   // tamaño (× el de siempre)
+#macro TOUCH_EDIT_SIZE_MAX     1.5
+#macro TOUCH_EDIT_SIZE_STEP    0.125
+#macro TOUCH_EDIT_ALPHA_MIN    0.2    // transparencia de los botones
+#macro TOUCH_EDIT_ALPHA_MAX    0.9
+#macro TOUCH_EDIT_ALPHA_STEP   0.1

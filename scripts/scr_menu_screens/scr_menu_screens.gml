@@ -178,11 +178,12 @@ function options_tab_items(_tab) {
         case 3: return [
             ui_choice("options.language", "language", ["es"], ["options.lang_es"], text_init),
         ];
-        default: return [   // Controles: en PC reasignar; en el celular, el editor de botones táctiles (M7)
-            ui_button("controls.open", function(_m) {
-                ui_menu_push_like(_m, touch_is_mobile() ? menu_screen_soon("controls.title") : menu_screen_controls());
-            }),
-        ];
+        default:   // Controles: en PC reasignar teclas y mando; con táctil (celular o F9), acomodar los botones
+            var _rebind = ui_button("controls.open", function(_m) { ui_menu_push_like(_m, menu_screen_controls()); });
+            _rebind.visible = function() { return !touch_is_mobile(); };
+            var _touch = ui_button("touch_edit.open", function(_m) { ui_menu_push(_m, menu_screen_touch_editor()); });
+            _touch.visible = touch_enabled;
+            return [_rebind, _touch];
     }
 }
 
@@ -316,5 +317,117 @@ function menu_screen_controls() {
         ui_draw_body(text("controls.capture_hint", { s: ceil((UI_CAPTURE_MS - (current_time - _cap.t)) / 1000) }), 0.53, c_ltgray);
     };
     _s.refresh(_s);
+    return _s;
+}
+
+// =============================================================================
+// EDITOR DE BOTONES TÁCTILES (M7): tocar un botón lo elige, arrastrarlo lo mueve; barra arriba con tamaño,
+// transparencia, diestro / zurdo, restaurar, cancelar y guardar. Se edita una COPIA (work) y se guarda al final.
+// =============================================================================
+
+/// @desc Botones de la barra del editor: [clave de texto, acción(screen)].
+function touch_editor_tools() {
+    return [
+        ["touch_edit.smaller", function(_s) { if (_s.sel != undefined) touch_resize(_s.work, _s.sel, -1); }],
+        ["touch_edit.bigger",  function(_s) { if (_s.sel != undefined) touch_resize(_s.work, _s.sel, 1); }],
+        ["touch_edit.fainter", function(_s) { _s.work.alpha = clamp(_s.work.alpha - TOUCH_EDIT_ALPHA_STEP, TOUCH_EDIT_ALPHA_MIN, TOUCH_EDIT_ALPHA_MAX); }],
+        ["touch_edit.stronger", function(_s) { _s.work.alpha = clamp(_s.work.alpha + TOUCH_EDIT_ALPHA_STEP, TOUCH_EDIT_ALPHA_MIN, TOUCH_EDIT_ALPHA_MAX); }],
+        ["touch_edit.mirror",  function(_s) { _s.work = touch_mirror(_s.work); }],
+        ["touch_edit.restore", function(_s) { _s.work = touch_norm_from(touch_layout_compute(undefined)); _s.work.alpha = TOUCH_ALPHA; }],
+        ["touch_edit.cancel",  function(_s) { _s.done = "cancel"; }],
+        ["touch_edit.save",    function(_s) { _s.done = "save"; }],
+    ];
+}
+
+/// @desc Rectángulos de la barra (arriba, dentro del margen seguro), uno por herramienta.
+function touch_editor_tool_rects() {
+    var _safe = ui_safe_rect();
+    var _n = array_length(touch_editor_tools());
+    var _g = round((_safe[2] - _safe[0]) * 0.008);
+    var _w = ((_safe[2] - _safe[0]) - _g * (_n - 1)) / _n;
+    var _h = ui_menu_row_h();
+    var _out = [];
+    for (var i = 0; i < _n; i++) {
+        var _x = _safe[0] + i * (_w + _g);
+        array_push(_out, [_x, _safe[1], _x + _w, _safe[1] + _h]);
+    }
+    return _out;
+}
+
+/// @desc El botón (clave) que está debajo de (_x, _y) en el layout _l, o undefined.
+function touch_editor_hit(_l, _x, _y) {
+    var _keys = touch_edit_keys(), _best = undefined, _bd = infinity;
+    for (var k = 0; k < array_length(_keys); k++) {
+        var _cx, _cy, _r;
+        if (_keys[k] == "dpad") { _cx = _l.dpad_x; _cy = _l.dpad_y; _r = _l.dpad_r; }
+        else { var _b = _l.btn[touch_edit_btn(_keys[k])]; _cx = _b.x; _cy = _b.y; _r = _b.r; }
+        var _d = point_distance(_x, _y, _cx, _cy);
+        if (_d <= _r * TOUCH_HIT_SCALE && _d < _bd) { _bd = _d; _best = _keys[k]; }
+    }
+    return _best;
+}
+
+/// @desc La pantalla del editor.
+function menu_screen_touch_editor() {
+    var _s = { id: "touch_editor", title: "touch_edit.title", items: [], sel: "jump", drag: false, done: "",
+               work: (global.touch_layout != undefined) ? variable_clone(global.touch_layout)
+                                                        : touch_norm_from(touch_layout_compute(undefined)) };
+    _s.custom_step = function(_m, _nav) {
+        var _s2 = ui_menu_top(_m);
+        if (_nav.back) _s2.done = "cancel";
+        if (_nav.ptr_pressed) {
+            var _tools = touch_editor_tools(), _rects = touch_editor_tool_rects(), _hit_tool = false;
+            for (var i = 0; i < array_length(_rects); i++) {
+                var _r = _rects[i];
+                if (point_in_rectangle(_nav.ptr_x, _nav.ptr_y, _r[0], _r[1], _r[2], _r[3])) { _tools[i][1](_s2); ui_sfx("confirm"); _hit_tool = true; break; }
+            }
+            if (!_hit_tool) {
+                var _k = touch_editor_hit(touch_layout_compute(_s2.work), _nav.ptr_x, _nav.ptr_y);
+                if (_k != undefined) { _s2.sel = _k; _s2.drag = true; ui_sfx("move"); }
+            }
+        }
+        if (!_nav.ptr_held) _s2.drag = false;
+        if (_s2.drag && _s2.sel != undefined) {   // arrastrar: el centro sigue al dedo, sin salir del rectángulo seguro
+            var _safe = ui_safe_rect();
+            var _it = _s2.work.items[$ _s2.sel];
+            _it.x = clamp((_nav.ptr_x - _safe[0]) / max(1, _safe[2] - _safe[0]), 0, 1);
+            _it.y = clamp((_nav.ptr_y - _safe[1]) / max(1, _safe[3] - _safe[1]), 0, 1);
+        }
+        if (_s2.done == "save") { global.touch_layout = _s2.work; settings_save(); }
+        if (_s2.done != "") { ui_menu_pop(_m); ui_sfx(_s2.done == "save" ? "confirm" : "back"); }
+        return true;
+    };
+    _s.custom_draw = function(_m) {
+        var _s2 = ui_menu_top(_m);
+        var _w = display_get_gui_width(), _h = display_get_gui_height();
+        draw_set_alpha(0.82);
+        draw_rectangle_colour(0, 0, _w, _h, UI_OSD_BG, UI_OSD_BG, c_black, c_black, false);
+        draw_set_alpha(1);
+        ui_draw_body(text("touch_edit.help"), 0.45, c_ltgray);
+        var _l = touch_layout_compute(_s2.work);
+        var _over = touch_overlaps(_l);
+        if (array_length(_over) > 0) ui_draw_body(text("touch_edit.overlap"), 0.52, c_red);
+        // Los botones, como en la partida (con la transparencia elegida), y un aro: amarillo el elegido, rojo si se pisa.
+        var _a = _s2.work.alpha;
+        var _keys = touch_edit_keys();
+        for (var k = 0; k < array_length(_keys); k++) {
+            var _cx, _cy, _r, _spr;
+            if (_keys[k] == "dpad") { _cx = _l.dpad_x; _cy = _l.dpad_y; _r = _l.dpad_r; _spr = spr_touch_dpad; }
+            else { var _i = touch_edit_btn(_keys[k]); var _b = _l.btn[_i]; _cx = _b.x; _cy = _b.y; _r = _b.r; _spr = global.touch_buttons[_i].sprite; }
+            var _sc = touch_icon_scale(_spr, _r);
+            draw_sprite_ext(_spr, 0, _cx, _cy, _sc, _sc, 0, c_white, _a);
+            var _ring = (_keys[k] == _s2.sel) ? TV_COL_TICKER : (array_contains(_over, _keys[k]) ? c_red : c_dkgray);
+            for (var q = 0; q < 3; q++) draw_circle_colour(_cx, _cy, _r * TOUCH_HIT_SCALE - q, _ring, _ring, true);
+        }
+        // Barra de herramientas.
+        var _tools = touch_editor_tools(), _rects = touch_editor_tool_rects(), _scl = ui_scale();
+        for (var i = 0; i < array_length(_rects); i++) {
+            var _primary = (_tools[i][0] == "touch_edit.save");
+            ui_draw_plate(_rects[i], false, text(_tools[i][0]), _scl, false, { primary: _primary });
+        }
+        var _tl = text("touch_edit.size", { n: round(_s2.work.items[$ _s2.sel].s * 100) }) + "    "
+                + text("touch_edit.alpha", { n: round(_s2.work.alpha * 100) });
+        ui_draw_body(_tl, 0.18, TV_COL_TICKER);
+    };
     return _s;
 }

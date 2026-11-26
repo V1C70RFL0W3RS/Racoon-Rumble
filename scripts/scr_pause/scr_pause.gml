@@ -133,7 +133,7 @@ function pause_screen(_mode) {
         ui_button("pause.options", function(_m) { pause_push_osd(_m, menu_screen_options()); }),
     ];
     if (_mode != "client") {
-        array_push(_items, ui_button("pause.controls", function(_m) { pause_push_osd(_m, touch_is_mobile() ? menu_screen_soon("pause.controls") : menu_screen_controls()); }));
+        array_push(_items, ui_button("pause.controls", function(_m) { if (touch_is_mobile()) ui_menu_push(_m, menu_screen_touch_editor()); else pause_push_osd(_m, menu_screen_controls()); }));
     }
     switch (_mode) {
         case "local":

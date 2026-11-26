@@ -143,5 +143,21 @@
     "pad_down": "Cruz abajo",
     "pad_left": "Cruz izq.",
     "pad_right": "Cruz der."
+  },
+  "touch_edit": {
+    "open": "Botones táctiles",
+    "title": "Botones táctiles",
+    "smaller": "Tamaño -",
+    "bigger": "Tamaño +",
+    "fainter": "Opac. -",
+    "stronger": "Opac. +",
+    "mirror": "Diestro/Zurdo",
+    "restore": "Restaurar",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "help": "Tocá un botón y arrastralo a donde te quede cómodo",
+    "overlap": "Hay botones encimados",
+    "size": "Tamaño: {n} %",
+    "alpha": "Opacidad: {n} %"
   }
 }

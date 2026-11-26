@@ -48,13 +48,16 @@ function selftest_run() {
     // Las pruebas cambian ajustes (y cada cambio se guarda): al terminar se deja todo como estaba, también el archivo.
     var _settings = variable_clone(global.settings);
     var _bindings = variable_clone(global.bindings);
+    var _touch_layout = global.touch_layout;
     var _list = selftest_list();
     for (var i = 0; i < array_length(_list); i++) {
         global.bindings = bindings_defaults();   // cada prueba de controles parte de los valores por defecto
+        global.touch_layout = undefined;         // y el layout táctil, del de siempre
         _list[i]();
     }
     global.settings = _settings;
     global.bindings = _bindings;
+    global.touch_layout = _touch_layout;
     settings_save();
     show_debug_message("SELFTEST: " + string(global.selftest_ok) + " OK, " + string(global.selftest_fail) + " FALLAS");
     if (selftest_unattended()) game_end();
@@ -167,6 +170,14 @@ function selftest_list() {
         test_bindings_capture_reserved,
         test_bindings_pad_start_fixed,
         test_bindings_load_invalid,
+        // Editor de botones táctiles (M7)
+        test_touch_roundtrip,
+        test_touch_mirror,
+        test_touch_overlaps,
+        test_touch_persist,
+        test_touch_alpha,
+        test_touch_size_clamp,
+        test_touch_default_when_none,
     ];
 }
 
@@ -853,6 +864,62 @@ function test_bindings_load_invalid() {
 }
 
 // =============================================================================
+// EDITOR DE BOTONES TÁCTILES (M7)
+// =============================================================================
+
+function test_touch_roundtrip() {
+    var _base = touch_layout_compute(undefined);
+    var _norm = touch_norm_from(_base);
+    var _again = touch_layout_compute(_norm);
+    var _ok = abs(_again.dpad_x - _base.dpad_x) < 1 && abs(_again.btn[TOUCH_BTN.FIRE].y - _base.btn[TOUCH_BTN.FIRE].y) < 1
+              && abs(_again.btn[TOUCH_BTN.JUMP].r - _base.btn[TOUCH_BTN.JUMP].r) < 1;
+    selftest_eq("táctil: px → relativo → px da lo mismo", _ok, true);
+}
+function test_touch_mirror() {
+    var _n = touch_norm_from(touch_layout_compute(undefined));
+    var _x = _n.items.jump.x;
+    var _m = touch_mirror(_n);
+    selftest_eq("táctil: espejo (zurdo)", round(_m.items.jump.x * 1000), round((1 - _x) * 1000));
+}
+function test_touch_overlaps() {
+    var _n = touch_norm_from(touch_layout_compute(undefined));
+    selftest_eq("táctil: por defecto nada encimado", array_length(touch_overlaps(touch_layout_compute(_n))), 0);
+    _n.items.fire.x = _n.items.jump.x;
+    _n.items.fire.y = _n.items.jump.y;
+    selftest_eq("táctil: Disparar sobre Saltar se marca", array_contains(touch_overlaps(touch_layout_compute(_n)), "fire"), true);
+}
+function test_touch_persist() {
+    var _n = touch_norm_from(touch_layout_compute(undefined));
+    _n.alpha = 0.7;
+    _n.items.jump.x = 0.5;
+    global.touch_layout = _n;
+    settings_save("selftest_touch.json");
+    var _l = touch_layout_load("selftest_touch.json");
+    selftest_eq("táctil: se guarda y se carga", [_l.alpha, _l.items.jump.x], [0.7, 0.5]);
+    selftest_eq("táctil: sin archivo = el de siempre", touch_layout_load("no_existe.json"), undefined);
+    file_delete("selftest_touch.json");
+}
+function test_touch_alpha() {
+    selftest_eq("táctil: transparencia por defecto", touch_alpha(false), TOUCH_ALPHA);
+    var _n = touch_norm_from(touch_layout_compute(undefined));
+    _n.alpha = 0.7;
+    global.touch_layout = _n;
+    selftest_eq("táctil: transparencia elegida", touch_alpha(false), 0.7);
+}
+function test_touch_size_clamp() {
+    var _n = touch_norm_from(touch_layout_compute(undefined));
+    touch_resize(_n, "jump", 10);
+    selftest_eq("táctil: tamaño con tope arriba", _n.items.jump.s, TOUCH_EDIT_SIZE_MAX);
+    touch_resize(_n, "jump", -10);
+    selftest_eq("táctil: tamaño con tope abajo", _n.items.jump.s, TOUCH_EDIT_SIZE_MIN);
+}
+function test_touch_default_when_none() {
+    var _base = touch_layout_compute(undefined);
+    var _live = touch_layout();
+    selftest_eq("táctil: sin layout guardado se usa el de siempre", abs(_live.btn[TOUCH_BTN.GRAB].x - _base.btn[TOUCH_BTN.GRAB].x) < 1, true);
+}
+
+// =============================================================================
 // HUMO CON PANTALLA (solo para el script de Claude): RR_SMOKE_SCREEN abre una pantalla sin tocar el teclado,
 // para sacarle una captura a la ventana del juego. "credits" = créditos; "touch" = con botones táctiles;
 // "pause" = la casa con la pausa abierta.
@@ -863,6 +930,7 @@ function selftest_smoke_screen(_m) {
         case "credits": ui_menu_push(_m, menu_screen_credits()); break;
         case "options": ui_menu_push(_m, menu_screen_options()); break;
         case "controls": ui_menu_push(_m, menu_screen_controls()); break;
+        case "touch_editor": global.settings.touch_controls = true; ui_menu_push(_m, menu_screen_touch_editor()); break;
         case "controls_capture":   // esperando una tecla (sin teclas simuladas: la captura se cancela sola a los 5 s)
             ui_menu_push(_m, menu_screen_controls());
             ui_menu_top(_m).capture = { profile: "keyboard1", action: "jump", age: 2, t: current_time + 60000 };
