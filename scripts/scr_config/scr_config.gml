@@ -630,7 +630,7 @@ enum DISPLAY_MODE { WINDOW, BORDERLESS, FULLSCREEN }
 // RED LAN (scr_net, ADR-007): el host simula, los clientes mandan input y dibujan
 // =============================================================================
 #macro NET_GAME_ID          "RACOON_RUMBLE"   // los anuncios de otros programas se ignoran
-#macro NET_VERSION          10      // host y cliente con versiones distintas no se conectan
+#macro NET_VERSION          11      // host y cliente con versiones distintas no se conectan
 #macro NET_PORT_TCP         6510   // mensajes importantes (unirse, cambios de room, puntajes...)
 #macro NET_PORT_UDP         6511   // input de los clientes y foto del mundo del host (UDP: lo último gana)
 #macro NET_PORT_DISCOVERY   6512   // anuncios del host por broadcast (UDP) para encontrar la partida
@@ -685,6 +685,8 @@ enum DISPLAY_MODE { WINDOW, BORDERLESS, FULLSCREEN }
 #macro UI_PLAQUE_Y          0.13   // plaquita en PC: debajo de TC15 (fracción del alto seguro)
 #macro UI_PLAQUE_Y_PHONE    0.36   // plaquita en el celular: a la izquierda, debajo del logo (sobre las placas LAN)
 #macro UI_PLAQUE_W_PC       0.34   // plaquita en PC: ancho máximo (fracción del ancho seguro)
+#macro HOUSE_NAME_GAP       6      // casa: px (GUI) entre la cabeza del mapache y su nombre
+#macro HOUSE_NAME_LINE      22     // casa: px (GUI) de una línea del selector de perfil
 #macro UI_PROFILE_COL_X     0.62   // pantalla de Perfil: donde empieza la columna de botones (fracción del ancho seguro)
 #macro UI_PROFILE_TOP       0.24   // pantalla de Perfil: donde empiezan los botones y el contenido (fracción del alto seguro)
 #macro UI_KEYBOARD_W        0.70   // teclado en pantalla: ancho (fracción del ancho seguro)

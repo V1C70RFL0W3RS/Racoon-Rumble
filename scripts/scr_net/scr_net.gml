@@ -224,6 +224,8 @@ function net_host_send_players() {
             color: _pj[i].color_index,
             hat:   _pj[i].hat_index,
             nick:  _pj[i][$ "nick"] ?? "",   // apodo del torneo (lo pone el show de presentación)
+            name:  _pj[i][$ "name"] ?? "",   // nombre del perfil ("" = invitado) y su título (scr_lobby_profiles)
+            title: _pj[i][$ "title"] ?? "",
             lost:  _pj[i][$ "pad_lost"] ?? false,   // mando desconectado: todos ven el aviso
             cut:   lobby_conn_lost(_pj[i]),         // su equipo se cortó: todos ven el aviso
         });
@@ -505,7 +507,26 @@ function net_host_receive(_socket, _m) {
             else if (_res == "none") array_push(global.net.join_requests, { socket: _socket, local: _local, pass: _pass });
             break;
         case "ping": break;   // solo el latido (heard ya se actualizó)
+        case "profile": net_host_receive_profile(_socket, _m); break;
     }
+}
+
+/// @desc Host: un cliente eligió el perfil de uno de sus jugadores. Se valida y se aplica (lobby_set_profile).
+function net_host_receive_profile(_socket, _m) {
+    var _local = _m[$ "local"];
+    if (!is_real(_local) || _local < 0 || _local >= NET_KEY_LOCALS) return;
+    var _i = lobby_find_device("net", net_key_make(_socket, _local));
+    if (_i < 0) return;
+    lobby_set_profile(_i, net_profile_info_from(_m));
+}
+
+/// @desc Lo que mandó un cliente, limpio: nombre (como los de los perfiles), título y gorros solo texto.
+function net_profile_info_from(_m) {
+    var _hats = [];
+    if (is_array(_m[$ "hats"])) for (var i = 0; i < array_length(_m.hats); i++) if (is_string(_m.hats[i]) && hat_index_of(_m.hats[i]) >= 1) array_push(_hats, _m.hats[i]);
+    return { profile_id: -1, name: is_string(_m[$ "name"]) ? profile_name_clean(_m.name) : "",
+             title: (is_string(_m[$ "title"]) && achievement_get(_m.title) != undefined) ? _m.title : "",
+             color: is_real(_m[$ "color"]) ? floor(_m.color) : -1, hat: is_string(_m[$ "hat"]) ? _m.hat : "", hats: _hats };
 }
 
 // =============================================================================
@@ -599,6 +620,16 @@ function net_client_rejoin() {
     }
 }
 
+/// @desc Cliente: le manda al host el perfil del jugador local _local (nombre, título, look y sus gorros), si ya
+///       tiene lugar (key). Si todavía no, se manda al llegar "joined".
+function net_client_send_profile(_local) {
+    var _lp = global.net.local_players[_local];
+    var _info = _lp[$ "profile_info"];
+    if (_info == undefined || _lp.key < 0) return;
+    net_send(global.net.tcp, { t: "profile", local: _local, name: _info.name, title: _info.title, color: _info.color,
+                               hat: _info.hat, hats: _info.hats });
+}
+
 /// @desc Pide lugar para el jugador local _local (con el pase: si ya tenía uno, el host se lo devuelve).
 function net_client_send_join(_local) {
     net_send(global.net.tcp, { t: "join", local: _local, pass: global.net.pass });
@@ -677,9 +708,10 @@ function net_client_scan_join() {
     for (var i = 0; i < array_length(_presses); i++) {
         var _p = _presses[i];
         if (net_client_local_index(_p[0], _p[1]) >= 0 || array_length(_n.local_players) >= NET_KEY_LOCALS) continue;
-        array_push(_n.local_players, { device_type: _p[0], device_index: _p[1], key: -1,
+        array_push(_n.local_players, { device_type: _p[0], device_index: _p[1], key: -1, profile_id: -1,
                                        presses: array_create(array_length(NET_PRESS_NAMES), 0) });
         net_client_send_join(array_length(_n.local_players) - 1);
+        house_pick_on_join([_p[0], _p[1]]);   // perfil de ESTE equipo (scr_lobby_profiles): se manda al tener lugar
     }
 }
 
@@ -701,6 +733,23 @@ function net_client_player_index(_local) {
     return -1;
 }
 
+/// @desc Cliente: si el color o el gorro de uno de sus jugadores con perfil cambió (el ropero lo cambia el host),
+///       lo guarda en el perfil, como en local.
+function net_client_sync_profiles() {
+    var _lp = global.net.local_players;
+    for (var l = 0; l < array_length(_lp); l++) {
+        var _p = profile_get(_lp[l][$ "profile_id"] ?? -1);
+        var _i = net_client_player_index(l);
+        if (_p == undefined || _i < 0) continue;
+        var _e = global.match.players_joined[_i];
+        var _hat = hat_id(_e.hat_index);
+        if (_p.color == _e.color_index && _p.hat == _hat) continue;
+        _p.color = _e.color_index;
+        _p.hat = _hat;
+        profile_changed();
+    }
+}
+
 /// @desc Mensaje del host (TCP).
 function net_client_receive(_m) {
     var _n = global.net;
@@ -714,7 +763,10 @@ function net_client_receive(_m) {
             _n.status = "Conectado a " + _n.host_ip;
             break;
         case "joined":
-            if (_m.local < array_length(_n.local_players)) _n.local_players[_m.local].key = _m.key;
+            if (_m.local < array_length(_n.local_players)) {
+                _n.local_players[_m.local].key = _m.key;
+                net_client_send_profile(_m.local);   // si ya eligió perfil (o entró con el activo)
+            }
             break;
         case "full":
             // Queda anotado (key -2) para no correr el número local de los demás de este equipo.
@@ -728,10 +780,12 @@ function net_client_receive(_m) {
             for (var i = 0; i < array_length(_m.list); i++) {
                 var _e = _m.list[i];
                 array_push(_mirror, { device_type: "net", device_index: _e.key, color_index: _e.color,
-                                      hat_index: _e.hat, nick: _e.nick, ready: false, pad_lost: _e[$ "lost"] ?? false,
+                                      hat_index: _e.hat, nick: _e.nick, name: _e[$ "name"] ?? "", title: _e[$ "title"] ?? "",
+                                      ready: false, pad_lost: _e[$ "lost"] ?? false,
                                       conn_lost: _e[$ "cut"] ?? false });   // (no "left": el cliente no compacta su copia)
             }
             global.match.players_joined = _mirror;
+            net_client_sync_profiles();   // el ropero del host cambió el look de uno de los míos: se guarda en su perfil
             global.match.lobby_settings = _m.settings;   // la PC del host, el sofá y la TV del cliente lo usan
             break;
         case "beat":

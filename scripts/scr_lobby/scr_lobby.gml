@@ -6,6 +6,7 @@
 /// </summary>
 function lobby_reset() {
     global.match.players_joined = [];
+    house_pick_reset();   // selectores de perfil de la casa (scr_lobby_profiles)
     // Ajustes de la partida que elige el host en su PC (se leen al empezar, ver obj_lobby_controller).
     global.match.lobby_settings = {
         score_to_win:     MATCH_DEFAULT_SCORE_TO_WIN,

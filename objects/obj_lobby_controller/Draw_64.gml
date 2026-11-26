@@ -1,4 +1,5 @@
 if (phase == LOBBY_PHASE.SHOW) exit;   // el show ocupa la pantalla
+house_pick_draw();   // nombres sobre los mapaches, selectores de perfil y el teclado de "+ Nuevo"
 
 // La sala se oscurece durante la cuenta (como cuando se apagan las luces para ver la tele) y se
 // vuelve a aclarar mientras la cámara se acerca a la TV (que brilla).

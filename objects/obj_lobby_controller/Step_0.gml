@@ -1,9 +1,14 @@
+house_pick_step();   // elegir perfil sobre la cabeza (también en el cliente: elige con sus perfiles)
 if (net_is_client()) exit;   // LAN: esto lo decide el host (scr_net)
 switch (phase) {
     case LOBBY_PHASE.WAIT:
         // Unirse ya estando en el lobby: el jugador nuevo llega por el tubo, como todos.
         var _new = lobby_scan_join();
-        for (var i = 0; i < array_length(_new); i++) lobby_tube_enqueue(_new[i]);
+        for (var i = 0; i < array_length(_new); i++) {
+            lobby_tube_enqueue(_new[i]);
+            var _e = global.match.players_joined[_new[i]];
+            if (_e.device_type != "net") house_pick_on_join([_e.device_type, _e.device_index]);   // perfil (scr_lobby_profiles)
+        }
 
         lobby_scan_leave();     // mantener Select (o Retroceso) = irse de la casa
         lobby_respawn_dead();   // quien muere en el lobby vuelve por el tubo

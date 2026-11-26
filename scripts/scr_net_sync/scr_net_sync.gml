@@ -147,7 +147,8 @@ function net_client_send_input() {
     for (var i = 0; i < array_length(_lp); i++) {
         var _p = _lp[i];
         if (_p.key < 0) continue;
-        var _in = input_read_device(_p.device_type, _p.device_index);
+        // Eligiendo perfil (scr_lobby_profiles): su mapache se queda quieto.
+        var _in = house_pick_active([_p.device_type, _p.device_index]) ? input_empty() : input_read_device(_p.device_type, _p.device_index);
         buffer_write(_b, buffer_u16, _p.key);
         buffer_write(_b, buffer_s8, _in.move_x);
         buffer_write(_b, buffer_u8, _in.jump_held | (_in.fire_held << 1) | (_in.up_held << 2) | (_in.down_held << 3)

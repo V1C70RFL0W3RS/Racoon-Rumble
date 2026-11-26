@@ -322,6 +322,10 @@
     }
   },
   "lobby": {
-    "guest": "Invitado {n}"
+    "guest": "Invitado {n}",
+    "pick_guest": "Invitado",
+    "pick_new": "+ Nuevo",
+    "pick_wait": "+ Nuevo (espera)",
+    "pick_hint": "Saltar: listo"
   }
 }

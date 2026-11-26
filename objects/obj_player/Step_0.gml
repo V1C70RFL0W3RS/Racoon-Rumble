@@ -10,6 +10,7 @@ if (variable_struct_exists(global.match, "state") && global.match.state == MATCH
 if (ragdoll_cooldown > 0) ragdoll_cooldown--;
 
 var _in = get_player_input(player_index);
+if (player_input_blocked(player_index)) _in = input_empty();   // eligiendo perfil en la casa (scr_lobby_profiles)
 if (state == PLAYER_STATE.RAGDOLL) {
     // El cuerpo lo mueve la física del cadáver; aquí solo se arrastra o se levanta.
     player_ragdoll_update(_in);
