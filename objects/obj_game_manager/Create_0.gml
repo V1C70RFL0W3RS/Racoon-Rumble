@@ -1,3 +1,4 @@
+if (DEBUG_SELFTEST) selftest_install();   // autopruebas sin nadie mirando: los errores van a Output (scr_selftest)
 settings_init();      // PRIMERO: ajustes del jugador (otros sistemas pueden leerlos)
 touch_init();         // controles táctiles (scr_touch): después de los ajustes
 audio_init();         // después de los ajustes: el audio lee el volumen
@@ -17,6 +18,7 @@ net_init();           // red LAN (scr_net): sin conectar hasta que se elija en e
 global.match = {}; // se va completando a medida que avanza cada fase del flujo
 lobby_reset();
 debug_shortcuts_init();   // atajos de prueba del menú (solo DEBUG_SHORTCUTS)
+if (DEBUG_SELFTEST) selftest_run();   // autopruebas (scr_selftest): resultado en la ventana Output
 room_goto(rm_menu);
 
 // Ventana (solo PC): arranca en ventana grande (el mayor múltiplo de 320x180 que entra). F11 /

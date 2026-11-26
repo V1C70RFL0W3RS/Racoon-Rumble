@@ -7,6 +7,9 @@
 // Atajos de prueba en el menú (F4): saltar a cualquier parte del flujo (scr_debug_shortcuts). Release: no existen.
 #macro DEBUG_SHORTCUTS true
 #macro Release:DEBUG_SHORTCUTS false
+// Autopruebas al arrancar (scr_selftest): resultado en la ventana Output. Release: no corren.
+#macro DEBUG_SELFTEST true
+#macro Release:DEBUG_SELFTEST false
 #macro DEBUG_SC_KEY     vk_f4   // abre/cierra el panel de atajos
 #macro DEBUG_SC_PAD     gp_select   // lo mismo con el mando: Back / Select / Share
 #macro DEBUG_SC_PLAYERS 4       // los atajos completan con jugadores de relleno hasta este número
