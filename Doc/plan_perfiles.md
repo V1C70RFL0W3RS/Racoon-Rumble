@@ -247,6 +247,11 @@ queda de esa rareza, se elige de otra). Si ya tienes todos: devuelve las monedas
 comprar las veces que quieras. Animación corta: la caja se sacude y se abre.
 
 **Teletienda (programa del canal):**
+> **Cambio pedido por el usuario (P7):** la teletienda es un PROGRAMA: un vendedor detrás de un mostrador y,
+> delante de él, los 3 gorros del surtido. **En local, por turnos** (atiende a un jugador por vez, unos 20 s cada
+> uno); **en LAN, cada equipo tiene su propio vendedor**. **La caja sorpresa no se vende**: sale de una RULETA que se
+> juega con TICKET y que se turna al azar con la MÁQUINA EXPENDEDORA (Etapa 2). Los invitados no tienen turno.
+
 ```
  ┌─ TC15 ── TELETIENDA ─ EN VIVO ───────────────────────┐
  │ BRYAN 🪙340      │ VICTOR 🪙95      │ INVITADO        │

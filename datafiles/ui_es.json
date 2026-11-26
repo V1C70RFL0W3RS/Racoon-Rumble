@@ -343,25 +343,23 @@
   "shop": {
     "title": "Teletienda",
     "slot": "Gorro",
-    "box": "Caja sorpresa",
     "done": "LISTO",
-    "item": "{gorro}  {precio}",
-    "box_price": "Caja sorpresa  {precio}",
     "confirm": "¿Comprar?  {precio}",
     "sold": "VENDIDO",
     "empty": "SIN STOCK",
     "bought": "¡Tuyo: {gorro}!",
     "no_money": "No te alcanza",
-    "sold_out": "Ya tienes todos",
-    "guest": "Invitado: no puede comprar",
-    "ready": "¡Listo!",
     "waiting": "Esperando a los demás...",
-    "timer": "Cierra en {s} s",
     "vendor": [
       "¡Ofertas de Trash City, recién salidas del tacho!",
       "¡Gorros con olor a nuevo... casi!",
       "¡Lleve dos, pague dos!",
       "¡La caja sorpresa nunca decepciona! (casi nunca)"
-    ]
+    ],
+    "price": "{precio} monedas",
+    "offer": "¡Oferta para {nombre}!",
+    "wallet": "{nombre}: {n} monedas",
+    "turn_timer": "Turno {n} de {de}  ·  {s} s",
+    "live": "EN VIVO"
   }
 }

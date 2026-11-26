@@ -235,11 +235,16 @@ enum HAT_RARITY { NONE, COMMON, RARE, LEGENDARY }   // rareza de un gorro (scr_h
 #macro HAT_PRICE_RARE       120
 #macro HAT_PRICE_LEGENDARY  200
 #macro SHOP_SLOTS           3     // teletienda: gorros que ofrece el vendedor
-#macro SHOP_STRIP_TOP       0.40  // teletienda: donde empiezan los ítems de cada franja (fracción del alto seguro)
-#macro SHOP_SINGLE_W        0.5   // teletienda con una sola franja (menú): su ancho
-#macro SHOP_SECONDS         30    // teletienda después de la partida: se cierra sola
+#macro SHOP_TURN_SECONDS    20    // teletienda después de la partida: tiempo de cada turno
 #macro SHOP_VENDOR_COLOR    5     // color de la paleta del vendedor
-#macro SHOP_BOX_PRICE       40    // teletienda: precio de la caja sorpresa
+#macro SHOP_BOX_PRICE       40    // caja sorpresa (Etapa 2: premio de la ruleta con ticket; no se vende en la teletienda)
+#macro SHOP_COUNTER_X1      0.18  // teletienda: el mostrador va de aquí a 1 - esto (fracción del ancho)
+#macro SHOP_COUNTER_Y       0.52  // teletienda: arriba del mostrador (donde se apoyan los gorros)
+#macro SHOP_COUNTER_H       0.12  // teletienda: alto del mostrador
+#macro SHOP_VENDOR_H        0.30  // teletienda: alto del vendedor
+#macro SHOP_COUNTER_COL     $3A5A8C   // madera (BGR)
+#macro SHOP_COUNTER_DARK    $1E3050
+#macro SHOP_COUNTER_TOP     $6FA0D8
 #macro HAT_WORN_DX          -1    // gorro puesto: 1 px más atrás que el casco (de pie, corriendo, saltando, agachado)
 #macro HAT_WORN_DY           0
 #macro ARMOR_BULLET_BLOCK    1    // balas que detiene un casco o un chaleco antes de romperse

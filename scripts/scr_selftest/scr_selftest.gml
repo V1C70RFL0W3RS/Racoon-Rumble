@@ -1181,16 +1181,17 @@ function selftest_smoke_screen(_m) {
             selftest_demo_profiles();
             while (array_length(_m.stack) > 1) ui_menu_pop(_m);
             ui_menu_push(_m, menu_screen_shop());
-            global.shop.strips[0].armed = 1;   // como si hubiera apretado una vez: "¿Comprar?"
+            shop_current_turn().armed = 1;   // como si hubiera apretado una vez: "¿Comprar?"
             break;
-        case "shop_after":   // la teletienda después de la partida: dos jugadores (uno con perfil, uno invitado)
+        case "shop_after":   // la teletienda después de la partida: dos jugadores con perfil, por turnos
             selftest_demo_profiles();
             while (array_length(_m.stack) > 1) ui_menu_pop(_m);
             lobby_add_player("keyboard", 0);
             lobby_add_player("keyboard2", 0);
             lobby_set_profile(0, profile_player_info(profile_get(global.profiles.active)));
+            lobby_set_profile(1, profile_player_info(global.profiles.list[1]));
             shop_open(true, undefined);
-            global.shop.strips[0].msg = text("shop.bought", { gorro: hat_get_name(hat_index_of("chef")) });
+            shop_current_turn().msg = text("shop.bought", { gorro: hat_get_name(hat_index_of("chef")) });
             break;
         case "hats":   // la casa con los 18 gorros cayendo en fila (para ver el arte)
             room_goto(rm_lobby);
@@ -2258,52 +2259,58 @@ function test_rewards_reroll_stock() {
 }
 function test_shop_strip_items() {
     var _p = profile_get(profile_create("A"));
-    var _st = shop_strip_create(["keyboard", 0], _p.id, 0, 1);
-    selftest_eq("franja: 3 gorros, caja y listo", array_length(selftest_visible_labels(_st.menu)), SHOP_SLOTS + 2);
-    selftest_eq("franja: su control", _st.menu.owner, ["keyboard", 0]);
+    var _st = shop_turn_create(["keyboard", 0], _p.id);
+    selftest_eq("turno: 3 gorros y listo (la caja es de la ruleta)", array_length(selftest_visible_labels(_st.menu)), SHOP_SLOTS + 1);
+    selftest_eq("turno: su control", _st.menu.owner, ["keyboard", 0]);
 }
 function test_shop_strip_confirm() {
     var _p = profile_get(profile_create("A"));
     _p.coins = 200;
     _p.shop = { stock: ["cono", "chef", ""], sold: [false, false, false] };
-    var _st = shop_strip_create(["keyboard", 0], _p.id, 0, 1);
+    var _st = shop_turn_create(["keyboard", 0], _p.id);
     var _s = ui_menu_top(_st.menu);
     _s.items[0].act(_st.menu);
     selftest_eq("franja: la primera vez pregunta", [_p.coins, _st.armed], [200, 0]);
     _s.items[0].act(_st.menu);
     selftest_eq("franja: la segunda compra", [_p.coins, array_contains(_p.hats, "cono"), _st.armed], [140, true, -1]);
-    _s.items[SHOP_SLOTS + 1].act(_st.menu);
-    selftest_eq("franja: LISTO", _st.done, true);
+    _s.items[SHOP_SLOTS].act(_st.menu);
+    selftest_eq("turno: LISTO", _st.done, true);
 }
 function test_shop_strip_guest() {
-    var _st = shop_strip_create(["gamepad", 0], -1, 1, 2);
-    selftest_eq("franja de invitado: solo LISTO", selftest_visible_labels(_st.menu), ["shop.done"]);
+    var _old = global.match.players_joined;
+    global.match.players_joined = [selftest_player("keyboard", 0, 0)];
+    shop_open(true, function() { });
+    selftest_eq("teletienda: los invitados no tienen turno", array_length(global.shop.turns), 0);
+    global.shop = undefined;
+    global.match.players_joined = _old;
 }
 function test_shop_session_local() {
     var _old = global.match.players_joined;
     global.selftest_shop_end = false;
-    var _a = profile_create("A");
+    var _a = profile_create("A"), _b = profile_create("B");
     global.match.players_joined = [selftest_player("keyboard", 0, 0), selftest_player("gamepad", 0, 1)];
     lobby_set_profile(0, profile_player_info(profile_get(_a)));
+    lobby_set_profile(1, profile_player_info(profile_get(_b)));
     shop_open(true, function() { global.selftest_shop_end = true; });
-    selftest_eq("teletienda: una franja por jugador", array_length(global.shop.strips), 2);
-    selftest_eq("teletienda: con su perfil y su control", [global.shop.strips[0].pid, global.shop.strips[1].pid, global.shop.strips[1].menu.owner], [_a, -1, ["gamepad", 0]]);
-    global.shop.strips[0].done = true;
+    selftest_eq("teletienda: un turno por jugador con perfil", array_length(global.shop.turns), 2);
+    selftest_eq("teletienda: atiende al primero, con su control", [shop_current_turn().pid, shop_current_turn().menu.owner], [_a, ["keyboard", 0]]);
+    shop_current_turn().done = true;
     shop_step();
-    selftest_eq("teletienda: espera a todos", global.selftest_shop_end, false);
-    global.shop.strips[1].done = true;
+    selftest_eq("teletienda: pasa al siguiente", [shop_current_turn().pid, global.selftest_shop_end], [_b, false]);
+    shop_current_turn().done = true;
     shop_step();
-    selftest_eq("teletienda: todos LISTO = se termina", [global.selftest_shop_end, global.shop], [true, undefined]);
+    selftest_eq("teletienda: pasaron todos = se termina", [global.selftest_shop_end, global.shop], [true, undefined]);
     global.match.players_joined = _old;
 }
 function test_shop_session_timeout() {
     var _old = global.match.players_joined;
     global.selftest_shop_end = false;
     global.match.players_joined = [selftest_player("keyboard", 0, 0)];
+    lobby_set_profile(0, profile_player_info(profile_get(profile_create("A"))));
     shop_open(true, function() { global.selftest_shop_end = true; });
     global.shop.timer = 1;
     shop_step();
-    selftest_eq("teletienda: a los 30 s se termina", global.selftest_shop_end, true);
+    selftest_eq("teletienda: se acaba el tiempo del turno = pasa (y se termina)", global.selftest_shop_end, true);
     global.match.players_joined = _old;
 }
 function test_shop_session_waits_clients() {
@@ -2311,8 +2318,7 @@ function test_shop_session_waits_clients() {
     global.selftest_shop_end = false;
     global.match.players_joined = [selftest_player("keyboard", 0, 0)];
     shop_open(true, function() { global.selftest_shop_end = true; });
-    global.shop.waiting = [5];   // un equipo LAN todavía compra
-    global.shop.strips[0].done = true;
+    global.shop.waiting = [5];   // un equipo LAN todavía compra (este equipo no tiene turnos: invitado)
     shop_step();
     selftest_eq("teletienda LAN: espera a los clientes", global.selftest_shop_end, false);
     net_host_shop_done(5);
@@ -2325,8 +2331,8 @@ function test_menu_shop_button() {
     var _m = ui_menu_create();
     ui_menu_push(_m, menu_screen_main());
     selftest_press_label(_m, "menu.shop");
-    selftest_eq("menú: Teletienda abre la tienda", [ui_menu_top(_m)[$ "id"], array_length(global.shop.strips)], ["shop", 1]);
-    global.shop.strips[0].done = true;
+    selftest_eq("menú: Teletienda abre la tienda", [ui_menu_top(_m)[$ "id"], array_length(global.shop.turns)], ["shop", 1]);
+    shop_current_turn().done = true;
     ui_menu_step(_m, selftest_nav({}));
     selftest_eq("menú: LISTO vuelve", [ui_menu_top(_m)[$ "id"], global.shop], ["main", undefined]);
 }

@@ -6,7 +6,13 @@
 **Meta:** un vendedor del canal que ofrece 3 gorros al azar que no tienes y una caja sorpresa; cada jugador con su
 propia franja; al terminar la partida (si se vota "Volver a la casa") y desde el menú principal.
 
-## Decisiones
+## Cambio pedido por el usuario (después de ver la primera versión)
+- La teletienda es un **programa**: vendedor detrás de un mostrador, 3 gorros delante. **Local: por turnos**
+  (`SHOP_TURN_SECONDS` 20 cada uno); **LAN: cada equipo su vendedor**. **Sin caja sorpresa en la tienda**: la caja sale
+  de la ruleta con ticket, que se turna al azar con la máquina expendedora (Etapa 2). `shop_buy_box` queda para eso.
+  Invitados sin turno. Lo de abajo (franjas, caja en la tienda) quedó reemplazado por esto.
+
+## Decisiones (primera versión)
 - **Datos (scr_shop):**
   - `draw_roll(tabla)`: elige un valor de `[{ w, v }]` por peso (lo reusa la Etapa 2: ruleta y máquina).
   - `shop_roll_stock(perfil)`: 3 lugares con gorros de tienda que no tiene, sin repetir (`""` = SIN STOCK); `sold`
