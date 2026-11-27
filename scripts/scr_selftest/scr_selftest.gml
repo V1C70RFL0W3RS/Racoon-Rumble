@@ -315,6 +315,8 @@ function selftest_list() {
         test_keyboard_full_warns,
         test_keyboard_ok_helper,
         test_profile_pick_notice,
+        test_profile_delete_last_no_profile,
+        test_first_time_can_cancel,
     ];
 }
 
@@ -1184,6 +1186,14 @@ function selftest_smoke_screen(_m) {
             call_later(251, time_source_units_frames, function() { with (obj_menu_controller) { selftest_smoke_click(menu, "VICTOR", false);
                 show_debug_message("SMOKE activo " + profile_get(global.profiles.active).name + " arriba " + string(ui_menu_top(menu)[$ "id"])); } });
             break;
+        case "profile_none":   // la ficha sin perfil (se borró el último), en el archivo de prueba
+            global.profiles_file = SELFTEST_PROFILES_FILE;
+            global.profiles = profiles_defaults();
+            while (array_length(_m.stack) > 1) ui_menu_pop(_m);
+            ui_menu_push(_m, menu_screen_profile());
+            menu_profile_notice(_m, text("profile.deleted"));
+            ui_menu_top(_m).notice_until = current_time + 60000;
+            break;
         case "first_time":   // como la primera vez: sin perfiles (en el archivo de prueba)
             global.profiles_file = SELFTEST_PROFILES_FILE;
             global.profiles = profiles_defaults();
@@ -1310,11 +1320,12 @@ function test_profile_first_is_active() {
 }
 function test_profile_delete_rules() {
     var _a = profile_create("A");
-    selftest_eq("no se borra el único", profile_delete(_a), false);
     var _b = profile_create("B");
     selftest_eq("borrar el activo", profile_delete(_a), true);
     selftest_eq("el activo pasa al otro", global.profiles.active, _b);
     selftest_eq("borrar uno que no existe", profile_delete(99), false);
+    selftest_eq("el último también se borra", profile_delete(_b), true);
+    selftest_eq("sin perfiles: ninguno activo", [profiles_count(), global.profiles.active], [0, -1]);
 }
 function test_profile_rename() {
     var _a = profile_create("A");
@@ -1650,9 +1661,7 @@ function test_profile_screen_tabs() {
     var _l = selftest_visible_labels(_m);
     selftest_check("perfil: resumen con sus acciones", array_contains(_l, "profile.change") && array_contains(_l, "profile.new")
         && array_contains(_l, "profile.rename") && array_contains(_l, "common.back"));
-    selftest_check("perfil: sin Borrar con un solo perfil", !array_contains(_l, "profile.delete"));
-    profile_create("B");
-    selftest_check("perfil: con dos, Borrar", array_contains(selftest_visible_labels(_m), "profile.delete"));
+    selftest_check("perfil: Borrar también con un solo perfil", array_contains(_l, "profile.delete"));
     var _s = ui_menu_top(_m);
     _s.on_tab(_m, 1);
     selftest_eq("perfil: estadísticas = pestañas y volver", array_length(selftest_visible_labels(_m)), 2);
@@ -1715,9 +1724,7 @@ function test_menu_first_time() {
     ui_menu_push(_m, menu_screen_main());
     menu_main_first_time(_m);
     selftest_eq("primera vez: pide el nombre", ui_menu_top(_m).id, "keyboard");
-    selftest_check("primera vez: sin Cancelar", !array_contains(selftest_visible_labels(_m), "keyboard.cancel"));
-    ui_menu_top(_m).on_back(_m);
-    selftest_eq("primera vez: atrás no cierra", ui_menu_top(_m).id, "keyboard");
+    selftest_check("primera vez: con Cancelar (seguir sin perfil)", array_contains(selftest_visible_labels(_m), "keyboard.cancel"));
     selftest_check("primera vez: trae un nombre al azar", ui_menu_top(_m).value != "");
     selftest_press_label(_m, "keyboard.ok");
     selftest_eq("primera vez: crea el perfil", profiles_count(), 1);
@@ -1792,7 +1799,7 @@ function test_profile_delete_focus() {
     _s.focus = _del;
     _s.items[_del].act(_m);
     _s.refresh(_s);
-    selftest_eq("borrar: el foco queda en Renombrar", _s.items[_s.focus].label, "profile.rename");
+    selftest_eq("borrar: el foco sigue en Borrar (queda un perfil)", _s.items[_s.focus].label, "profile.delete");
 }
 function test_profile_new_hidden_full() {
     for (var i = 0; i < PROFILE_MAX; i++) profile_create("P" + string(i));
@@ -2458,4 +2465,21 @@ function test_profile_pick_notice() {
     ui_menu_top(_m).value = "ZORRO";
     selftest_press_label(_m, "keyboard.ok");
     selftest_eq("perfil nuevo: también avisa", ui_menu_top(_m)[$ "notice"], text("profile.now", { nombre: "ZORRO" }));
+}
+function test_profile_delete_last_no_profile() {
+    profile_create("A");
+    var _m = selftest_profile_menu();
+    selftest_press_label(_m, "profile.delete");
+    selftest_eq("borrar el último: queda sin perfil", [profiles_count(), ui_menu_top(_m).id], [0, "profile"]);
+    var _l = selftest_visible_labels(_m);
+    selftest_check("sin perfil: Nuevo perfil y Volver", array_contains(_l, "profile.new") && array_contains(_l, "common.back"));
+    selftest_check("sin perfil: sin cambiar, renombrar ni borrar", !array_contains(_l, "profile.change") && !array_contains(_l, "profile.rename") && !array_contains(_l, "profile.delete"));
+    selftest_eq("sin perfil: avisa", ui_menu_top(_m)[$ "notice"], text("profile.deleted"));
+}
+function test_first_time_can_cancel() {
+    var _m = ui_menu_create();
+    ui_menu_push(_m, menu_screen_main());
+    menu_main_first_time(_m);
+    selftest_press_label(_m, "keyboard.cancel");
+    selftest_eq("primera vez: se puede seguir sin perfil", [ui_menu_top(_m).id, profiles_count()], ["main", 0]);
 }

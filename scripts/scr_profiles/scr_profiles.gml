@@ -210,12 +210,13 @@ function profile_rename(_id, _name) {
     return true;
 }
 
-/// @desc Borra un perfil. → false si no existe o es el único. Si era el activo, pasa a serlo el primero.
+/// @desc Borra un perfil. → false si no existe. Si era el activo, pasa a serlo el primero; si era el último, queda
+///       SIN PERFIL (active = -1: se juega como invitado hasta crear otro).
 function profile_delete(_id) {
     var _i = profile_index(_id);
-    if (_i < 0 || profiles_count() <= 1) return false;
+    if (_i < 0) return false;
     array_delete(global.profiles.list, _i, 1);
-    if (global.profiles.active == _id) global.profiles.active = global.profiles.list[0].id;
+    if (global.profiles.active == _id) global.profiles.active = (profiles_count() > 0) ? global.profiles.list[0].id : -1;
     profile_changed();
     return true;
 }

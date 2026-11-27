@@ -50,9 +50,11 @@ function menu_screen_profile() {
             array_push(_items, _new);
             if (_p != undefined) {
                 array_push(_items, ui_button("profile.rename", function(_m) { menu_profile_open_rename(_m); }));
-                var _del = ui_hold_button("profile.delete", function(_m) { profile_delete(global.profiles.active); });
-                _del.visible = function() { return profiles_count() > 1; };
-                array_push(_items, _del);
+                // Borrar (también el último: la ficha queda "Sin perfil").
+                array_push(_items, ui_hold_button("profile.delete", function(_m) {
+                    profile_delete(global.profiles.active);
+                    menu_profile_notice(_m, text("profile.deleted"));
+                }));
             }
         }
         array_push(_items, ui_button("common.back", function(_m) { ui_menu_pop(_m); }, { icon: UI_ICON.BACK }));
@@ -120,12 +122,13 @@ function menu_profile_open_rename(_m) {
         on_cancel: function(_menu) { ui_menu_pop(_menu); } }));
 }
 
-/// @desc Si la pantalla de arriba es la ficha, muestra unos segundos "¡Ahora eres NOMBRE!" (al cambiar o crear perfil).
-function menu_profile_notice(_m) {
+/// @desc Si la pantalla de arriba es la ficha, muestra unos segundos un aviso: _text, o "¡Ahora eres NOMBRE!" (al
+///       cambiar o crear perfil).
+function menu_profile_notice(_m, _text = undefined) {
     var _s = ui_menu_top(_m);
     var _p = profile_active();
-    if (_s == undefined || _s[$ "id"] != "profile" || _p == undefined) return;
-    _s.notice = text("profile.now", { nombre: _p.name });
+    if (_s == undefined || _s[$ "id"] != "profile" || (_text == undefined && _p == undefined)) return;
+    _s.notice = _text ?? text("profile.now", { nombre: _p.name });
     _s.notice_until = current_time + PROFILE_NOTICE_MS;
 }
 
@@ -167,8 +170,8 @@ function menu_profile_panel() {
 
 function menu_profile_draw(_s) {
     var _p = profile_active();
-    if (_p == undefined) return;
     if ((_s[$ "notice"] ?? "") != "" && current_time < (_s[$ "notice_until"] ?? 0)) ui_draw_body(_s.notice, UI_PROFILE_NOTICE_Y, TV_COL_GOLD);
+    if (_p == undefined) { menu_profile_draw_none(menu_profile_panel()); return; }
     var _r = menu_profile_panel();
     switch (_s.tab) {
         case 0: menu_profile_draw_summary(_p, _r); break;
@@ -187,6 +190,20 @@ function menu_profile_text(_x, _y, _str, _col, _font = fnt_body, _mult = 1) {
     draw_text_transformed_colour(_x + 2, _y + 2, _str, _sc, _sc, 0, c_black, c_black, c_black, c_black, 0.7);
     draw_text_transformed_colour(_x, _y, _str, _sc, _sc, 0, _col, _col, _col, _col, 1);
     return string_height("M") * _sc;
+}
+
+/// @desc Ficha SIN PERFIL: el mapache gris sin gorro, "Sin perfil" y qué se pierde jugando así.
+function menu_profile_draw_none(_r) {
+    var _h = _r[3] - _r[1];
+    var _s = max(1, floor(_h * 0.55 / sprite_get_height(spr_player_run)));
+    var _rx = _r[0] + sprite_get_width(spr_player_run) * _s * 0.6;
+    racoon_draw_look(0, 0, _rx, _r[1] + _h * 0.7, _s, 0);
+    var _tx = _rx + sprite_get_width(spr_player_run) * _s * 0.7, _y = _r[1] + _h * 0.1;
+    _y += menu_profile_text(_tx, _y, text("profile.none"), c_ltgray, fnt_title, 1.25) * 1.5;
+    var _hint = text("profile.none_hint");
+    draw_set_font(fnt_body);
+    var _k = min(1, text_fit_scale(string_width(_hint), 1, 1, _r[2] - _tx, 1, ui_scale()) / ui_scale());   // que no pise los botones
+    menu_profile_text(_tx, _y, _hint, c_white, fnt_body, _k);
 }
 
 function menu_profile_draw_summary(_p, _r) {

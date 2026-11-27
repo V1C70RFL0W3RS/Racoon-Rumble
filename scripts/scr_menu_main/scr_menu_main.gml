@@ -15,11 +15,11 @@ function menu_main_init() {
     if (DEBUG_SELFTEST) selftest_smoke_screen(menu);   // solo el script de pruebas (RR_SMOKE_SCREEN)
 }
 
-/// @desc La primera vez (no hay ningún perfil): el teclado "Crea tu perfil" con un nombre al azar ya escrito y sin
-///       Cancelar. Con un toque en OK ya se juega (plan_perfiles.md §6.3).
+/// @desc Sin ningún perfil (la primera vez, o se borró el último): el teclado "Crea tu perfil" con un nombre al azar
+///       ya escrito. Con un toque en OK ya se juega (plan_perfiles.md §6.3); Cancelar = seguir sin perfil (invitado).
 function menu_main_first_time(_m) {
     if (profiles_count() > 0) return;
-    ui_menu_push(_m, menu_screen_keyboard({ title: "profile.first", value: profile_random_name(), suggested: true, cancel: false,
+    ui_menu_push(_m, menu_screen_keyboard({ title: "profile.first", value: profile_random_name(), suggested: true,
         on_ok: function(_menu, _name) {
             var _err = profile_name_error(_name, -1, true);
             if (_err != "") return _err;
@@ -27,7 +27,7 @@ function menu_main_first_time(_m) {
             ui_menu_pop(_menu);
             return "";
         },
-        on_cancel: function(_menu) { } }));
+        on_cancel: function(_menu) { ui_menu_pop(_menu); } }));   // sin perfil: se juega como invitado
 }
 
 /// @desc Draw GUI del menú: la tele de fondo (el programa de la pantalla, o Trash City) y la pantalla de arriba.

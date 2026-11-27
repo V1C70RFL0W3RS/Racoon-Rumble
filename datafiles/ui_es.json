@@ -241,7 +241,10 @@
     "first": "Crea tu perfil",
     "plaque": "Monedas {monedas}  ·  Trofeos {trofeos}",
     "guest_enemy": "Invitado",
-    "now": "¡Ahora eres {nombre}!"
+    "now": "¡Ahora eres {nombre}!",
+    "deleted": "Perfil borrado",
+    "none": "Sin perfil",
+    "none_hint": "Juegas como invitado: no se guardan monedas ni gorros."
   },
   "names": {
     "a": [
