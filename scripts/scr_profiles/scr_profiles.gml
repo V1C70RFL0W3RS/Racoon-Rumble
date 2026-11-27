@@ -367,7 +367,12 @@ function profile_sanitize(_p) {
     // Surtido: solo textos; "vendido" un bool por lugar (si no coincide, nada vendido).
     var _shop = _out.shop;
     var _stock = [];
-    if (is_array(_shop[$ "stock"])) for (var i = 0; i < array_length(_shop.stock); i++) if (is_string(_shop.stock[i])) array_push(_stock, _shop.stock[i]);
+    // Solo gorros que existen y se venden (uno quitado o que pasó a ser de logro → SIN STOCK, en su mismo lugar).
+    if (is_array(_shop[$ "stock"])) for (var i = 0; i < array_length(_shop.stock); i++) {
+        var _sid = _shop.stock[i];
+        var _hi = is_string(_sid) ? hat_index_of(_sid) : -1;
+        if (is_string(_sid)) array_push(_stock, (_hi >= 1 && global.hats[_hi].source == "shop") ? _sid : "");
+    }
     var _sold = is_array(_shop[$ "sold"]) ? _shop.sold : [];
     var _sold_ok = array_length(_sold) == array_length(_stock);
     for (var i = 0; _sold_ok && i < array_length(_sold); i++) if (!is_bool(_sold[i]) && !is_numeric(_sold[i])) _sold_ok = false;

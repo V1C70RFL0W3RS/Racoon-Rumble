@@ -51,7 +51,9 @@ function shop_buy_slot(_p, _slot) {
     if (_slot < 0 || _slot >= array_length(_p.shop.stock) || _p.shop.stock[_slot] == "") return "empty";
     if (_p.shop.sold[_slot] || array_contains(_p.hats, _p.shop.stock[_slot])) return "sold";
     var _id = _p.shop.stock[_slot];
-    var _price = hat_price(hat_index_of(_id));
+    var _hi = hat_index_of(_id);
+    var _price = (_hi >= 1) ? hat_price(_hi) : 0;
+    if (_price <= 0) return "empty";   // no existe o no se vende: nunca gratis
     if (_p.coins < _price) return "no_money";
     _p.coins -= _price;
     _p.shop.sold[_slot] = true;

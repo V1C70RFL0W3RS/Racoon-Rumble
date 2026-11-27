@@ -520,7 +520,21 @@ function net_host_receive_profile(_socket, _m) {
     if (!is_real(_local) || _local < 0 || _local >= NET_KEY_LOCALS) return;
     var _i = lobby_find_device("net", net_key_make(_socket, _local));
     if (_i < 0) return;
-    lobby_set_profile(_i, net_profile_info_from(_m), room == rm_lobby);
+    net_host_apply_profile(_i, _m, room == rm_lobby);
+}
+
+/// @desc Host: aplica lo que mandó un cliente al jugador _i. _look = también color y gorro (en la casa). Si lo compró en
+///       la teletienda (from_shop), el gorro nuevo se lo pone aunque no esté en la casa (el color no).
+function net_host_apply_profile(_i, _m, _look) {
+    var _info = net_profile_info_from(_m);
+    lobby_set_profile(_i, _info, _look);
+    if (_look || !(_m[$ "from_shop"] ?? false)) return;
+    var _e = global.match.players_joined[_i];
+    var _hat = hat_index_of(_info.hat);
+    if (_hat >= 1 && array_contains(hats_owned_by(_e), _hat)) {
+        _e.hat_index = _hat;
+        net_players_changed();
+    }
 }
 
 /// @desc Lo que mandó un cliente, limpio: nombre (como los de los perfiles), título y gorros solo texto.
@@ -625,12 +639,12 @@ function net_client_rejoin() {
 
 /// @desc Cliente: le manda al host el perfil del jugador local _local (nombre, título, look y sus gorros), si ya
 ///       tiene lugar (key). Si todavía no, se manda al llegar "joined".
-function net_client_send_profile(_local) {
+function net_client_send_profile(_local, _from_shop = false) {
     var _lp = global.net.local_players[_local];
     if (!(_lp[$ "chosen"] ?? false) || _lp.key < 0) return;   // todavía elige: se manda al confirmar
     var _info = net_client_profile_info(_local);
     net_send(global.net.tcp, { t: "profile", local: _local, name: _info.name, title: _info.title, color: _info.color,
-                               hat: _info.hat, hats: _info.hats });
+                               hat: _info.hat, hats: _info.hats, from_shop: _from_shop });
 }
 
 /// @desc Cliente: lo que se manda del jugador local _local, armado del perfil TAL COMO ESTÁ (o invitado).
@@ -750,6 +764,7 @@ function net_client_lost(_why) {
     _n.status = _why;
     global.match.players_joined = [];
     house_pick_reset();   // selectores y teclado de la casa de esta sesión
+    global.shop = undefined;   // y la teletienda de después de la partida (scr_shop_ui)
     if (room != rm_menu) room_goto(rm_menu);   // el menú muestra el motivo en la búsqueda
 }
 

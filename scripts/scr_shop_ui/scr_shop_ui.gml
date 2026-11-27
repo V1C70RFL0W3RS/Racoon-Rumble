@@ -14,8 +14,13 @@
 
 /// @desc Turno del control _dev (undefined = cualquiera: el menú) con el perfil _pid.
 function shop_turn_create(_dev, _pid) {
-    var _t = { dev: _dev, pid: _pid, done: false, armed: -1, msg: "", menu: ui_menu_create() };
+    var _t = { dev: _dev, pid: _pid, done: false, armed: -1, msg: "", menu: ui_menu_create(), fresh: true };
     _t.menu.owner = _dev;
+    // Lo que ya estaba apretado o donde ya estaba el puntero no cuenta (el turno anterior, el voto del podio).
+    _t.menu.ptr_x = device_mouse_x_to_gui(0);
+    _t.menu.ptr_y = device_mouse_y_to_gui(0);
+    _t.menu.rep_x.dir = input_menu_dir_x(_dev);
+    _t.menu.rep_y.dir = input_menu_dir_y(_dev);
     var _p = profile_get(_pid);
     if (_p != undefined && array_length(_p.shop.stock) != SHOP_SLOTS) { shop_roll_stock(_p); profile_changed(); }   // perfil viejo
     ui_menu_push(_t.menu, menu_screen_shop_turn(_t));
@@ -37,7 +42,11 @@ function menu_screen_shop_turn(_t) {
     _s.refresh = function(_sc) {   // moverse a otro gorro cancela la pregunta "¿Comprar?"
         if (_sc.focus != _sc.last_focus) { _sc.turn.armed = -1; _sc.last_focus = _sc.focus; }
     };
-    _s.on_back = function(_m) { ui_menu_top(_m).turn.armed = -1; };
+    _s.on_back = function(_m) {   // atrás: cancela la pregunta; desde el menú principal, además sale de la tienda
+        var _tt = ui_menu_top(_m).turn;
+        _tt.armed = -1;
+        if (global.shop != undefined && global.shop.from_menu) _tt.done = true;
+    };
     return _s;
 }
 
@@ -78,7 +87,15 @@ function shop_item_label(_t, _k) {
 function shop_turn_press(_t, _k) {
     var _p = profile_get(_t.pid);
     if (_p == undefined || _t.done) return;
-    if (_t.armed != _k) { _t.armed = _k; _t.msg = ""; return; }
+    if (_t.armed != _k) {
+        // Solo pregunta si se puede comprar; si no, el vendedor avisa ya (vendido, sin stock, no alcanza).
+        var _id = shop_turn_stock(_t, _k);
+        var _hi = hat_index_of(_id);
+        if (_id == "" || _hi < 1) { _t.msg = text("shop.empty"); ui_sfx("error"); return; }
+        if (shop_turn_sold(_t, _k)) { _t.msg = text("shop.sold"); ui_sfx("error"); return; }
+        if (_p.coins < hat_price(_hi)) { _t.msg = text("shop.no_money"); ui_sfx("error"); return; }
+        _t.armed = _k; _t.msg = ""; return;
+    }
     _t.armed = -1;
     var _res = shop_buy_slot(_p, _k);
     if (_res == "ok") {
@@ -97,7 +114,7 @@ function shop_turn_after_buy(_t) {
     if (_p == undefined || _t.dev == undefined) return;   // desde el menú: solo el perfil (ya guardado)
     if (net_is_client()) {
         var _l = net_client_local_index(_t.dev[0], _t.dev[1]);
-        if (_l >= 0 && global.net.connected) net_client_send_profile(_l);
+        if (_l >= 0 && global.net.connected) net_client_send_profile(_l, true);
         return;
     }
     var _i = lobby_find_device(_t.dev[0], _t.dev[1]);
@@ -119,13 +136,14 @@ function shop_open(_after_match, _on_finish = undefined) {
         if (profile_get(_pid) != undefined) array_push(_turns, shop_turn_create(_devs[i], _pid));
     }
     global.shop = { turns: _turns, turn: 0, timer: SHOP_TURN_SECONDS * room_speed, after_match: _after_match,
-                    from_menu: false, on_finish: _on_finish, waiting: [], sent: false, say: irandom(99) };
+                    from_menu: false, on_finish: _on_finish, waiting: [], sent: false, say: irandom(99),
+                    wait_timer: (SHOP_TURN_SECONDS * NET_KEY_LOCALS + SHOP_WAIT_EXTRA) * room_speed };   // tope de espera LAN
 }
 
 /// @desc Desde el menú principal: el turno del jugador 1 (sin dueño: cualquier control) y sin apuro.
 function shop_open_menu(_on_finish) {
     global.shop = { turns: [shop_turn_create(undefined, global.profiles.active)], turn: 0, timer: 0, after_match: false,
-                    from_menu: true, on_finish: _on_finish, waiting: [], sent: false, say: irandom(99) };
+                    from_menu: true, on_finish: _on_finish, waiting: [], sent: false, say: irandom(99), wait_timer: 0 };
 }
 
 /// @desc Host o local, al votarse "Volver a la casa": cada equipo abre su teletienda; al terminar todos, a la casa.
@@ -161,15 +179,18 @@ function shop_step() {
     if (_sh == undefined) return;
     var _t = shop_current_turn();
     if (_t != undefined) {
-        if (!_t.done && ui_menu_top(_t.menu) != undefined) ui_menu_step(_t.menu);
+        if (_t.fresh) _t.fresh = false;   // su primer frame solo se muestra
+        else if (!_t.done && ui_menu_top(_t.menu) != undefined) ui_menu_step(_t.menu);
         if (_sh.after_match && --_sh.timer <= 0) _t.done = true;   // se acabó su tiempo
         if (_t.done) { _sh.turn++; _sh.timer = SHOP_TURN_SECONDS * room_speed; _sh.say = irandom(99); }
     }
     var _all = (shop_current_turn() == undefined);
+    if (_sh.after_match && net_is_client() && room != rm_podium) { global.shop = undefined; return; }
     if (_sh.after_match && net_is_client()) {
         if (_all && !_sh.sent) { _sh.sent = true; net_send(global.net.tcp, { t: "shop_done" }); }
         return;
     }
+    if (_sh.after_match && !net_is_client() && array_length(_sh.waiting) > 0 && --_sh.wait_timer <= 0) _sh.waiting = [];
     if (_all && array_length(_sh.waiting) == 0) shop_finish();
 }
 
@@ -237,13 +258,18 @@ function shop_draw() {
             draw_set_font(fnt_body);
             draw_set_halign(fa_center);
             draw_set_valign(fa_top);
-            draw_text_transformed_colour(_cx, _g.counter_y + _ch * 0.3, hat_get_name(_hat), ui_scale(), ui_scale(), 0, c_white, c_white, c_white, c_white, 1);
+            var _nm = hat_get_name(_hat);
+            var _ns = min(ui_scale(), _cw * 0.92 / max(1, string_width(_nm)));   // que entre en su lugar del mostrador
+            draw_text_transformed_colour(_cx, _g.counter_y + _ch * 0.3, _nm, _ns, _ns, 0, c_white, c_white, c_white, c_white, 1);
         }
         draw_set_halign(fa_left);
         ui_menu_draw_items(_t.menu, ui_menu_top(_t.menu));
         // Lo que dice el vendedor: a quién atiende, o qué pasó con la compra.
         var _p = profile_get(_t.pid);
-        var _line = (_t.msg != "") ? _t.msg : text("shop.offer", { nombre: _p.name });
+        var _phr = global.ui_text[$ "shop"][$ "vendor"] ?? [];
+        var _alt = array_length(_phr) > 0 && ((global.tv.frame div SHOP_SAY_FRAMES) mod 2 == 1);   // la oferta y una frase, alternando
+        var _line = (_t.msg != "") ? _t.msg : (_alt ? _phr[(_sh.say + global.tv.frame div (SHOP_SAY_FRAMES * 2)) mod array_length(_phr)]
+                                                    : text("shop.offer", { nombre: _p.name }));
         draw_set_font(fnt_body);
         ui_draw_hint_at(_line, _g.vx, _g.vy - sprite_get_height(spr_player_run) * _g.vs - 8);
         ui_draw_body(text("shop.wallet", { nombre: _p.name, n: _p.coins }), 0.17, TV_COL_GOLD);

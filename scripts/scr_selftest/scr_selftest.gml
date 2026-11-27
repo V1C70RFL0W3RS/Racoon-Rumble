@@ -304,6 +304,12 @@ function selftest_list() {
         test_shop_session_timeout,
         test_shop_session_waits_clients,
         test_menu_shop_button,
+        test_profiles_bad_stock_sanitized,
+        test_shop_buy_free_hat_refused,
+        test_shop_press_no_arm_when_cant,
+        test_shop_back_from_menu_exits,
+        test_net_profile_from_shop_hat,
+        test_shop_host_wait_cap,
     ];
 }
 
@@ -2335,4 +2341,54 @@ function test_menu_shop_button() {
     shop_current_turn().done = true;
     ui_menu_step(_m, selftest_nav({}));
     selftest_eq("menú: LISTO vuelve", [ui_menu_top(_m)[$ "id"], global.shop], ["main", undefined]);
+}
+function test_profiles_bad_stock_sanitized() {
+    selftest_write_text(global.profiles_file, json_stringify({ version: 1, list: [{ id: 1, name: "A",
+        shop: { stock: ["no_existe", "corona_dorada", "cono"], sold: [false, false, false] } }] }));
+    selftest_eq("surtido: gorros desconocidos o de logro → sin stock", profiles_load().list[0].shop.stock, ["", "", "cono"]);
+}
+function test_shop_buy_free_hat_refused() {
+    var _p = profile_get(profile_create("A"));
+    _p.shop = { stock: ["corona_dorada", "", ""], sold: [false, false, false] };
+    selftest_eq("comprar: un gorro que no se vende no se regala", shop_buy_slot(_p, 0), "empty");
+}
+function test_shop_press_no_arm_when_cant() {
+    var _p = profile_get(profile_create("A"));
+    _p.coins = 0;
+    _p.shop = { stock: ["cono", "", ""], sold: [false, false, false] };
+    var _t = shop_turn_create(["keyboard", 0], _p.id);
+    shop_turn_press(_t, 0);
+    selftest_eq("tienda: sin monedas no pregunta, avisa", [_t.armed, _t.msg], [-1, text("shop.no_money")]);
+    shop_turn_press(_t, 1);
+    selftest_eq("tienda: sin stock no pregunta", _t.armed, -1);
+}
+function test_shop_back_from_menu_exits() {
+    profile_create("A");
+    var _m = ui_menu_create();
+    ui_menu_push(_m, menu_screen_main());
+    ui_menu_push(_m, menu_screen_shop());
+    var _t = shop_current_turn();
+    var _s = ui_menu_top(_t.menu);
+    _s.on_back(_t.menu);
+    selftest_eq("tienda del menú: atrás sale", _t.done, true);
+    global.shop = undefined;
+}
+function test_net_profile_from_shop_hat() {
+    var _old = global.match.players_joined;
+    global.match.players_joined = [selftest_player("net", 7, 0)];
+    net_host_apply_profile(0, { name: "VICTOR", title: "", color: 3, hat: "cono", hats: ["cono"], from_shop: true }, false);
+    var _e = global.match.players_joined[0];
+    selftest_eq("LAN: lo comprado en la tienda se lo pone (el color no)", [_e.hat_index, _e.color_index], [hat_index_of("cono"), 0]);
+    global.match.players_joined = _old;
+}
+function test_shop_host_wait_cap() {
+    var _old = global.match.players_joined;
+    global.selftest_shop_end = false;
+    global.match.players_joined = [selftest_player("keyboard", 0, 0)];
+    shop_open(true, function() { global.selftest_shop_end = true; });
+    global.shop.waiting = [5];
+    global.shop.wait_timer = 1;
+    shop_step();
+    selftest_eq("teletienda LAN: el host no espera para siempre", global.selftest_shop_end, true);
+    global.match.players_joined = _old;
 }

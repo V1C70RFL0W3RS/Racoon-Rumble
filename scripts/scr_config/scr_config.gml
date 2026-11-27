@@ -235,6 +235,8 @@ enum HAT_RARITY { NONE, COMMON, RARE, LEGENDARY }   // rareza de un gorro (scr_h
 #macro HAT_PRICE_RARE       120
 #macro HAT_PRICE_LEGENDARY  200
 #macro SHOP_SLOTS           3     // teletienda: gorros que ofrece el vendedor
+#macro SHOP_WAIT_EXTRA      10    // teletienda LAN: el host espera a lo sumo los turnos de un equipo lleno + esto (s)
+#macro SHOP_SAY_FRAMES      150   // teletienda: cada cuánto alterna el vendedor entre la oferta y una frase
 #macro SHOP_TURN_SECONDS    20    // teletienda después de la partida: tiempo de cada turno
 #macro SHOP_VENDOR_COLOR    5     // color de la paleta del vendedor
 #macro SHOP_BOX_PRICE       40    // caja sorpresa (Etapa 2: premio de la ruleta con ticket; no se vende en la teletienda)
