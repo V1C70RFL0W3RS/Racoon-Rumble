@@ -310,6 +310,10 @@ function selftest_list() {
         test_shop_back_from_menu_exits,
         test_net_profile_from_shop_hat,
         test_shop_host_wait_cap,
+        // Errores que encontró el usuario (perfiles)
+        test_keyboard_suggestion_replaced,
+        test_keyboard_full_warns,
+        test_keyboard_ok_helper,
     ];
 }
 
@@ -1157,6 +1161,17 @@ function selftest_smoke_screen(_m) {
                 global.settings.touch_controls = true;
                 call_later(2, time_source_units_frames, function() { window_set_size(1600, 720); });
             }
+            break;
+        case "first_time_click":   // la primera vez: "toca" la A y después OK por el motor (como el mouse), y lo cuenta en Output
+            global.profiles_file = SELFTEST_PROFILES_FILE;
+            global.profiles = profiles_defaults();
+            while (array_length(_m.stack) > 1) ui_menu_pop(_m);
+            menu_main_first_time(_m);
+            show_debug_message("DBG valor inicial '" + ui_menu_top(_m).value + "'");
+            call_later(30, time_source_units_frames, function() { with (obj_menu_controller) selftest_smoke_click(menu, "A", true); });
+            call_later(31, time_source_units_frames, function() { with (obj_menu_controller) { selftest_smoke_click(menu, "A", false); show_debug_message("DBG después de A '" + string(ui_menu_top(menu)[$ "value"]) + "' arriba " + string(ui_menu_top(menu)[$ "id"])); } });
+            call_later(40, time_source_units_frames, function() { with (obj_menu_controller) selftest_smoke_click(menu, "keyboard.ok", true); });
+            call_later(41, time_source_units_frames, function() { with (obj_menu_controller) { selftest_smoke_click(menu, "keyboard.ok", false); show_debug_message("DBG después de OK arriba " + string(ui_menu_top(menu)[$ "id"]) + " perfiles " + string(profiles_count())); } });
             break;
         case "first_time":   // como la primera vez: sin perfiles (en el archivo de prueba)
             global.profiles_file = SELFTEST_PROFILES_FILE;
@@ -2391,4 +2406,33 @@ function test_shop_host_wait_cap() {
     shop_step();
     selftest_eq("teletienda LAN: el host no espera para siempre", global.selftest_shop_end, true);
     global.match.players_joined = _old;
+}
+function test_keyboard_suggestion_replaced() {
+    var _m = ui_menu_create();
+    ui_menu_push(_m, menu_screen_keyboard({ title: "profile.new", value: "CHICLE FEROZ", suggested: true,
+        on_ok: function(_menu, _name) { return ""; }, on_cancel: function(_menu) { } }));
+    selftest_press_label(_m, "A");
+    selftest_eq("teclado: la primera letra reemplaza el nombre sugerido", ui_menu_top(_m).value, "A");
+    selftest_press_label(_m, "B");
+    selftest_eq("teclado: después se sigue escribiendo", ui_menu_top(_m).value, "AB");
+    selftest_press_label(_m, "keyboard.random");
+    selftest_press_label(_m, "C");
+    selftest_eq("teclado: otro al azar también se reemplaza al escribir", ui_menu_top(_m).value, "C");
+}
+function test_keyboard_full_warns() {
+    var _m = ui_menu_create();
+    ui_menu_push(_m, menu_screen_keyboard({ title: "profile.new", value: "ABCDEFGHIJKL",
+        on_ok: function(_menu, _name) { return ""; }, on_cancel: function(_menu) { } }));
+    selftest_press_label(_m, "M");
+    selftest_eq("teclado: lleno avisa", [ui_menu_top(_m).value, ui_menu_top(_m).error], ["ABCDEFGHIJKL", "keyboard.full"]);
+}
+function test_keyboard_ok_helper() {
+    global.selftest_kb = "";
+    var _m = ui_menu_create();
+    ui_menu_push(_m, menu_screen_soon("menu.title"));
+    ui_menu_push(_m, menu_screen_keyboard({ title: "profile.new", value: "ZORRO",
+        on_ok: function(_menu, _name) { global.selftest_kb = _name; ui_menu_pop(_menu); return ""; }, on_cancel: function(_menu) { } }));
+    ui_menu_top(_m).focus = 0;   // el foco en la A (como después de tocar letras con el mouse)
+    menu_keyboard_ok(_m);        // lo que hace Enter del teclado físico
+    selftest_eq("teclado: Enter confirma aunque el foco esté en una letra", global.selftest_kb, "ZORRO");
 }

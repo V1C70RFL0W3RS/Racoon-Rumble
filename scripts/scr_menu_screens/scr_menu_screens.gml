@@ -537,6 +537,7 @@ function menu_screen_keyboard(_opts) {
     keyboard_string = "";   // lo que se tecleó antes no cuenta
     var _s = { id: "keyboard", title: _opts.title, layout: "grid", cols: 10, style: "plate",
                value: _opts[$ "value"] ?? "", error: "", except_id: _opts[$ "except_id"] ?? -1,
+               suggested: _opts[$ "suggested"] ?? false,   // el texto es una sugerencia: la primera letra lo reemplaza
                on_ok: _opts.on_ok, on_cancel: _opts.on_cancel };
     var _items = [];
     var _letters = ["A","B","C","D","E","F","G","H","I","J","K","L","M","N","Ñ","O","P","Q","R","S","T","U","V","W","X","Y","Z"];
@@ -544,11 +545,11 @@ function menu_screen_keyboard(_opts) {
         array_push(_items, ui_button(_letters[i], method({ ch: _letters[i] }, function(_m) { menu_keyboard_type(_m, ch); }), { raw: true }));
     }
     array_push(_items, ui_button("keyboard.space",  function(_m) { menu_keyboard_type(_m, " "); }, { span: 3 }));
-    array_push(_items, ui_button("keyboard.delete", function(_m) { var _k = ui_menu_top(_m); _k.value = keyboard_backspace(_k.value); _k.error = ""; }, { span: 2 }));
+    array_push(_items, ui_button("keyboard.delete", function(_m) { var _k = ui_menu_top(_m); _k.value = keyboard_backspace(_k.value); _k.error = ""; _k.suggested = false; }, { span: 2 }));
     array_push(_items, ui_button("keyboard.random", function(_m) {
         var _k = ui_menu_top(_m);
         var _n = profile_random_name(_k.except_id, profile_name_clean(_k.value));   // otro distinto del que se ve
-        if (_n != "") { _k.value = _n; _k.error = ""; }                              // sin nombres: queda lo escrito
+        if (_n != "") { _k.value = _n; _k.error = ""; _k.suggested = true; }         // sin nombres: queda lo escrito
     }, { span: 3 }));
     var _cancel = ui_button("keyboard.cancel", function(_m) { ui_menu_top(_m).on_cancel(_m); }, { span: 2 });
     if (!(_opts[$ "cancel"] ?? true)) {
@@ -556,11 +557,7 @@ function menu_screen_keyboard(_opts) {
         _s.on_cancel = function(_m) { };
     }
     array_push(_items, _cancel);
-    array_push(_items, ui_button("keyboard.ok",     function(_m) {
-        var _k = ui_menu_top(_m);
-        var _err = _k.on_ok(_m, profile_name_clean(_k.value));
-        _k.error = is_string(_err) ? _err : "";   // on_ok sin respuesta = todo bien
-    }, { span: 3 }));
+    array_push(_items, ui_button("keyboard.ok",     function(_m) { menu_keyboard_ok(_m); }, { span: 3 }));
     _s.items = _items;
     _s.on_back = function(_m) { ui_menu_top(_m).on_cancel(_m); };
     _s.area = function() {
@@ -581,13 +578,17 @@ function menu_screen_keyboard(_opts) {
         var _arrows = keyboard_check(vk_up) || keyboard_check(vk_down) || keyboard_check(vk_left) || keyboard_check(vk_right);
         keyboard_nav_filter(_nav, _letters, _arrows);
         if (_letters && !_arrows) { _m.rep_x.dir = 0; _m.rep_y.dir = 0; }
-        if (keyboard_check_pressed(vk_backspace)) { _k.value = keyboard_backspace(_k.value); _k.error = ""; keyboard_string = ""; return true; }
+        // Enter del teclado físico = OK, siempre (aunque el foco esté en una letra que se tocó con el mouse).
+        if (keyboard_check_pressed(vk_enter) && !keyboard_check(vk_alt)) { keyboard_string = ""; menu_keyboard_ok(_m); return true; }
+        if (keyboard_check_pressed(vk_backspace)) { _k.value = keyboard_backspace(_k.value); _k.error = ""; _k.suggested = false; keyboard_string = ""; return true; }
         if (keyboard_string == "") return false;
         var _typed = keyboard_string;
         keyboard_string = "";
-        for (var i = 1; i <= string_length(_typed); i++) _k.value = keyboard_append(_k.value, string_char_at(_typed, i));
-        _k.error = "";
-        _k.focus = array_length(_k.items) - 1;   // OK: Enter confirma
+        for (var i = 1; i <= string_length(_typed); i++) {
+            var _ch = string_char_at(_typed, i);
+            if (ord(_ch) >= 32) menu_keyboard_type(_m, _ch);   // sin caracteres de control (Enter, Tab...)
+        }
+        _k.focus = array_length(_k.items) - 1;   // OK
         return true;
     };
     _s.draw_extra = function(_m) {
@@ -614,9 +615,20 @@ function keyboard_nav_filter(_nav, _letters_held, _arrows_held) {
     return _nav;
 }
 
-/// @desc Tecla de letra o espacio del teclado en pantalla.
+/// @desc Tecla de letra o espacio del teclado en pantalla. Si el texto era una sugerencia (el nombre al azar), la
+///       primera letra la reemplaza; si ya hay PROFILE_NAME_MAX letras, avisa.
 function menu_keyboard_type(_m, _ch) {
     var _k = ui_menu_top(_m);
+    if (_k.suggested && _ch != " " && profile_name_clean(_ch) != "") { _k.value = ""; _k.suggested = false; }
+    var _before = _k.value;
     _k.value = keyboard_append(_k.value, _ch);
-    _k.error = "";
+    _k.error = (_k.value == _before && string_length(_before) >= PROFILE_NAME_MAX) ? "keyboard.full" : "";
+    if (_k.error != "") ui_sfx("error");
+}
+
+/// @desc OK del teclado en pantalla (el botón y Enter del teclado físico): se lo entrega a on_ok.
+function menu_keyboard_ok(_m) {
+    var _k = ui_menu_top(_m);
+    var _err = _k.on_ok(_m, profile_name_clean(_k.value));
+    _k.error = is_string(_err) ? _err : "";   // on_ok sin respuesta = todo bien
 }

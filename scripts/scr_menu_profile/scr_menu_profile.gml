@@ -93,7 +93,7 @@ function menu_profile_cycle_title(_dir) {
 /// @desc Teclado para un perfil nuevo (con un nombre al azar). Al confirmar lo crea, lo deja activo y cierra el
 ///       teclado y _extra_pops pantallas más (desde la lista de perfiles, 1: así se vuelve a la ficha).
 function menu_profile_open_new(_m, _extra_pops = 0) {
-    ui_menu_push(_m, menu_screen_keyboard({ title: "profile.new", value: profile_random_name(),
+    ui_menu_push(_m, menu_screen_keyboard({ title: "profile.new", value: profile_random_name(), suggested: true,
         on_ok: method({ pops: _extra_pops + 1 }, function(_menu, _name) {
             var _err = profile_name_error(_name, -1, true);
             if (_err != "") return _err;
@@ -108,7 +108,7 @@ function menu_profile_open_new(_m, _extra_pops = 0) {
 function menu_profile_open_rename(_m) {
     var _p = profile_active();
     if (_p == undefined) return;
-    ui_menu_push(_m, menu_screen_keyboard({ title: "profile.rename", value: _p.name, except_id: _p.id,
+    ui_menu_push(_m, menu_screen_keyboard({ title: "profile.rename", value: _p.name, except_id: _p.id, suggested: true,
         on_ok: function(_menu, _name) {
             var _err = profile_name_error(_name, global.profiles.active);
             if (_err != "") return _err;

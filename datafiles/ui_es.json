@@ -196,7 +196,8 @@
     "random": "Al azar",
     "cancel": "Cancelar",
     "ok": "OK",
-    "name": "{nombre}_"
+    "name": "{nombre}_",
+    "full": "Máximo 12 letras"
   },
   "profile": {
     "new": "Nuevo perfil",
