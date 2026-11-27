@@ -261,6 +261,7 @@ function selftest_list() {
         test_lobby_set_profile_guest,
         test_wardrobe_saves_profile,
         test_show_tokens_use_name,
+        test_show_say_line_text,
         test_house_pick_options,
         test_house_join_auto_active,
         test_house_pick_confirm,
@@ -1213,6 +1214,11 @@ function selftest_smoke_screen(_m) {
                 }
             });
             break;
+        case "show_intro":   // el show de presentación (los presentadores hablan: ¿se lee la frase?)
+            while (array_length(_m.stack) > 1) ui_menu_pop(_m);
+            var _items = debug_shortcuts_items();
+            for (var i = 0; i < array_length(_items); i++) if (_items[i].label == "Show de presentación") debug_sc_run(_items[i]);
+            break;
         case "podium_rewards":   // el podio con la boleta (perfiles de ejemplo, atajo "Podio")
             selftest_demo_profiles();
             while (array_length(_m.stack) > 1) ui_menu_pop(_m);
@@ -1900,6 +1906,15 @@ function test_show_tokens_use_name() {
     global.match.players_joined[0].name = "BRYAN";
     selftest_eq("shows: {jugador} es su nombre", show_player_tokens(0).jugador, "BRYAN");
     global.match.players_joined = _old;
+}
+function test_show_say_line_text() {
+    // Bug del usuario: el campo "text" del beat chocaba con la función text() de scr_text y salía "ref script text".
+    var _r = show_runner_create([], {});
+    _r.gain = 0;
+    var _b = new BeatSay("rocco", "HOLA");
+    _b.start(_r);
+    repeat (60) _b.step(_r);
+    selftest_eq("shows: el presentador dice su frase", _b.subtitle(_r), tv_speaker("rocco").short + ": HOLA");
 }
 function test_house_pick_options() {
     var _old = global.match.players_joined;

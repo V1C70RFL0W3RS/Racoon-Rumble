@@ -166,24 +166,24 @@ function BeatSay(_who, _text, _scene = show_scene_studio, _tokens = undefined, _
     data   = _data;
     group  = 0;
     sfx    = -1;    // sonido al empezar (show_beat_sfx); -1 = ninguno
-    text   = "";
+    line   = "";    // la frase ya armada. OJO: no llamarlo "text" (choca con la función text() de scr_text)
     shown  = 0;     // letras visibles
     hold   = 0;     // frames que lleva completo
 
     static start = function(_r) {
         show_beat_play_sfx(self, _r);
-        text  = tv_format(tv_format(raw, tokens), _r.tokens);
+        line  = tv_format(tv_format(raw, tokens), _r.tokens);
         shown = 0;
         hold  = 0;
     };
     static step = function(_r) {
-        var _len = string_length(text);
+        var _len = string_length(line);
         if (shown < _len) {
             var _before = floor(shown);
             shown = min(_len, shown + SHOW_TYPE_SPEED);
             // Un "blip" de su voz cada SHOW_VOICE_EVERY letras (no en los espacios).
             if (floor(shown) div SHOW_VOICE_EVERY != _before div SHOW_VOICE_EVERY
-                && string_char_at(text, floor(shown)) != " ") {
+                && string_char_at(line, floor(shown)) != " ") {
                 var _sp = tv_speaker(who);
                 if (_sp != undefined && _sp.voice != -1 && _r.gain > 0) audio_play_sfx(_sp.voice, SHOW_VOICE_PITCH_VAR, SFX_PRIORITY_NORMAL, _r.gain, false);
             }
@@ -193,11 +193,11 @@ function BeatSay(_who, _text, _scene = show_scene_studio, _tokens = undefined, _
     };
     static subtitle = function(_r) {
         var _sp = tv_speaker(who);
-        return (_sp == undefined) ? "" : _sp.short + ": " + string_copy(text, 1, floor(shown));
+        return (_sp == undefined) ? "" : _sp.short + ": " + string_copy(line, 1, floor(shown));
     };
     static draw = function(_r) {
-        scene(self, _r, shown < string_length(text));
-        show_draw_dialogue(who, string_copy(text, 1, floor(shown)));
+        scene(self, _r, shown < string_length(line));
+        show_draw_dialogue(who, string_copy(line, 1, floor(shown)));
     };
 }
 
