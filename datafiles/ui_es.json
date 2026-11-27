@@ -240,7 +240,8 @@
     },
     "first": "Crea tu perfil",
     "plaque": "Monedas {monedas}  ·  Trofeos {trofeos}",
-    "guest_enemy": "Invitado"
+    "guest_enemy": "Invitado",
+    "now": "¡Ahora eres {nombre}!"
   },
   "names": {
     "a": [

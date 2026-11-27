@@ -701,6 +701,8 @@ enum DISPLAY_MODE { WINDOW, BORDERLESS, FULLSCREEN }
 #macro PODIUM_REWARDS_W     0.6    // boleta del podio: ancho máximo (fracción de la GUI)
 #macro PODIUM_REWARDS_H     0.35   // boleta del podio: alto máximo
 #macro HOUSE_PICK_HOLD_FRAMES 2    // casa: frames sin input después de elegir perfil (Saltar no salta)
+#macro PROFILE_NOTICE_MS    3000   // ficha: cuánto se ve "¡Ahora eres NOMBRE!"
+#macro UI_PROFILE_NOTICE_Y  0.21   // ficha: dónde (fracción del alto de la GUI)
 #macro UI_PROFILE_COL_X     0.62   // pantalla de Perfil: donde empieza la columna de botones (fracción del ancho seguro)
 #macro UI_PROFILE_TOP       0.24   // pantalla de Perfil: donde empiezan los botones y el contenido (fracción del alto seguro)
 #macro UI_KEYBOARD_W        0.70   // teclado en pantalla: ancho (fracción del ancho seguro)

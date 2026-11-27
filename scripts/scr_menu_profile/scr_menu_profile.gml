@@ -99,6 +99,7 @@ function menu_profile_open_new(_m, _extra_pops = 0) {
             if (_err != "") return _err;
             profile_set_active(profile_create(_name));
             repeat (pops) ui_menu_pop(_menu);
+            menu_profile_notice(_menu);   // "¡Ahora eres ZORRO!" en la ficha
             return "";
         }),
         on_cancel: function(_menu) { ui_menu_pop(_menu); } }));
@@ -119,6 +120,15 @@ function menu_profile_open_rename(_m) {
         on_cancel: function(_menu) { ui_menu_pop(_menu); } }));
 }
 
+/// @desc Si la pantalla de arriba es la ficha, muestra unos segundos "¡Ahora eres NOMBRE!" (al cambiar o crear perfil).
+function menu_profile_notice(_m) {
+    var _s = ui_menu_top(_m);
+    var _p = profile_active();
+    if (_s == undefined || _s[$ "id"] != "profile" || _p == undefined) return;
+    _s.notice = text("profile.now", { nombre: _p.name });
+    _s.notice_until = current_time + PROFILE_NOTICE_MS;
+}
+
 // =============================================================================
 // ELEGIR PERFIL
 // =============================================================================
@@ -133,6 +143,7 @@ function menu_screen_profile_pick() {
         array_push(_items, ui_button(_list[i].name, method({ id: _list[i].id }, function(_m) {
             profile_set_active(id);
             ui_menu_pop(_m);
+            menu_profile_notice(_m);   // vuelve a la ficha y avisa: "¡Ahora eres VICTOR!"
         }), { raw: true }));
     }
     var _new = ui_button("profile.new", function(_m) { menu_profile_open_new(_m, 1); });
@@ -157,6 +168,7 @@ function menu_profile_panel() {
 function menu_profile_draw(_s) {
     var _p = profile_active();
     if (_p == undefined) return;
+    if ((_s[$ "notice"] ?? "") != "" && current_time < (_s[$ "notice_until"] ?? 0)) ui_draw_body(_s.notice, UI_PROFILE_NOTICE_Y, TV_COL_GOLD);
     var _r = menu_profile_panel();
     switch (_s.tab) {
         case 0: menu_profile_draw_summary(_p, _r); break;

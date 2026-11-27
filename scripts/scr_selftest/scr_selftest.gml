@@ -314,6 +314,7 @@ function selftest_list() {
         test_keyboard_suggestion_replaced,
         test_keyboard_full_warns,
         test_keyboard_ok_helper,
+        test_profile_pick_notice,
     ];
 }
 
@@ -1172,6 +1173,16 @@ function selftest_smoke_screen(_m) {
             call_later(31, time_source_units_frames, function() { with (obj_menu_controller) { selftest_smoke_click(menu, "A", false); show_debug_message("DBG después de A '" + string(ui_menu_top(menu)[$ "value"]) + "' arriba " + string(ui_menu_top(menu)[$ "id"])); } });
             call_later(40, time_source_units_frames, function() { with (obj_menu_controller) selftest_smoke_click(menu, "keyboard.ok", true); });
             call_later(41, time_source_units_frames, function() { with (obj_menu_controller) { selftest_smoke_click(menu, "keyboard.ok", false); show_debug_message("DBG después de OK arriba " + string(ui_menu_top(menu)[$ "id"]) + " perfiles " + string(profiles_count())); } });
+            break;
+        case "profile_click":   // la ficha: "toca" Cambiar perfil y después VICTOR por el motor (como el mouse)
+            selftest_demo_profiles();
+            while (array_length(_m.stack) > 1) ui_menu_pop(_m);
+            ui_menu_push(_m, menu_screen_profile());
+            call_later(240, time_source_units_frames, function() { with (obj_menu_controller) selftest_smoke_click(menu, "profile.change", true); });
+            call_later(241, time_source_units_frames, function() { with (obj_menu_controller) selftest_smoke_click(menu, "profile.change", false); });
+            call_later(250, time_source_units_frames, function() { with (obj_menu_controller) selftest_smoke_click(menu, "VICTOR", true); });
+            call_later(251, time_source_units_frames, function() { with (obj_menu_controller) { selftest_smoke_click(menu, "VICTOR", false);
+                show_debug_message("SMOKE activo " + profile_get(global.profiles.active).name + " arriba " + string(ui_menu_top(menu)[$ "id"])); } });
             break;
         case "first_time":   // como la primera vez: sin perfiles (en el archivo de prueba)
             global.profiles_file = SELFTEST_PROFILES_FILE;
@@ -2435,4 +2446,16 @@ function test_keyboard_ok_helper() {
     ui_menu_top(_m).focus = 0;   // el foco en la A (como después de tocar letras con el mouse)
     menu_keyboard_ok(_m);        // lo que hace Enter del teclado físico
     selftest_eq("teclado: Enter confirma aunque el foco esté en una letra", global.selftest_kb, "ZORRO");
+}
+function test_profile_pick_notice() {
+    profile_create("A");
+    profile_create("B");
+    var _m = selftest_profile_menu();
+    selftest_press_label(_m, "profile.change");
+    selftest_press_label(_m, "B");
+    selftest_eq("cambiar perfil: vuelve a la ficha avisando", [ui_menu_top(_m).id, ui_menu_top(_m)[$ "notice"]], ["profile", text("profile.now", { nombre: "B" })]);
+    selftest_press_label(_m, "profile.new");
+    ui_menu_top(_m).value = "ZORRO";
+    selftest_press_label(_m, "keyboard.ok");
+    selftest_eq("perfil nuevo: también avisa", ui_menu_top(_m)[$ "notice"], text("profile.now", { nombre: "ZORRO" }));
 }
