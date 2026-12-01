@@ -1,0 +1,21 @@
+Racoon-Rumble
+Es un proyecto de universidad, videojuego movil 2D.
+
+El proyecto sera en "GameMaker Versión IDE: 2026.0.0.16"
+se trabajara en el lenguaje que mejor convenga.
+
+El juego se inspira en el juego DuckGame.
+no se trata de copiar el codigo de otros juegos, sino de tomarlo como inspiracion, aprender de sus errores y de sus pasos, hay que buscar crear una buena base y tomar buenas decisiones.
+
+tienes permitido buscar alguna skills si lo ves necesario, y buscar informacion de internet.
+
+Prioriza esto: el proyecto se centrara en estar organizado, optimizado, ordenado, sin repeticion de codigo, y codigo reutilizable.
+
+tiene que tener una buena base para que en el futuro se puedan implementar mas cosas sin que el viejo codigo estorbe o relentize lo demas.
+
+Tienes que Guiarme paso a paso, y explicando.
+recuerda que el juego es multijugador, sera para celular y pc, ambos.
+
+Recuerda usar:
+"guia_documentacion_tecnica.md","Manual_de_Optimizacion_de_Videojuegos_GameMaker_2026.md","guia_documentacion_tecnica.md" y los demas archivos del apartado "Contexto" (también si descubres que los archivos "guia_documentacion_tecnica.md","Manual_de_Optimizacion_de_Videojuegos_GameMaker_2026.md" están desactualizado puedes modificarlo y mejorarlo.)
+tambien puedes utilizar y buscar skill si lo necesitas.

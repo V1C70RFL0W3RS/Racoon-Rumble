@@ -12,6 +12,11 @@
 ///   - recuerda qué control se usó último, para mostrar las ayudas que correspondan.
 /// Lo usan obj_menu_controller (menú principal) y, en M3, la pausa.
 
+#macro UI_LOBBY_LEFT_TOP 0.46   // lobby: las placas de la izquierda no suben de acá (fracción del alto: logo y perfil)
+#macro UI_LOBBY_LABEL 0.8       // lobby: lugar para el nombre debajo de cada redondo (en filas)
+#macro UI_LOBBY_TOP_TOUCH 0.07  // lobby con táctil: los redondos arrancan más arriba (fracción del alto)
+#macro UI_LOBBY_STEP_TIGHT 0.74 // lobby que no entra: distancia entre redondos respecto de la normal
+
 /// @desc Un menú vacío (sin pantallas).
 function ui_menu_create() {
     return {
@@ -100,35 +105,54 @@ function ui_layout_compute(_n, _area, _row_h, _gap) {
 /// @desc Lobby (menú principal en el celular): el ítem primary es un botón grande abajo a la derecha; los corner son
 ///       botones redondos (solo ícono) arriba a la derecha; el resto, placas abajo a la izquierda alineadas con el
 ///       botón grande. _area = [x1, y1, x2, y2] (todo el lugar disponible). _items = los ítems VISIBLES.
-function ui_layout_lobby(_items, _area, _row_h) {
+///       Si no entran (celular bajo), cada lado se achica por separado, sin bajar de _min_h (lo mínimo tocable):
+///       a la derecha, redondos + nombre (_label_h) + JUGAR; a la izquierda, las placas desde _left_top (el logo).
+function ui_layout_lobby(_items, _area, _row_h, _left_top = _area[1], _label_h = 0, _min_h = 0) {
     var _w = _area[2] - _area[0];
     var _m = round(_w * UI_LOBBY_MARGIN);
-    var _g = round(_row_h * 0.3);
-    var _pw = round(_w * UI_LOBBY_PLAY_W), _ph = round(_row_h * UI_LOBBY_PLAY_H);
-    var _bw = round(_w * UI_LOBBY_BTN_W);
-    var _d = round(_row_h * UI_LOBBY_ICON);
     var _y2 = _area[3] - _m;
-    var _out = [], _nb = 0, _nc = 0;
-    var _corners = 0;   // los redondos van de izquierda a derecha en el orden de los ítems, pegados a la derecha
-    for (var i = 0; i < array_length(_items); i++) if (_items[i][$ "corner"] ?? false) _corners++;
+    var _corners = 0, _nb = 0;   // redondos y placas
+    for (var i = 0; i < array_length(_items); i++) {
+        if (_items[i][$ "corner"] ?? false) _corners++;
+        else if (!(_items[i][$ "primary"] ?? false)) _nb++;
+    }
+    // Alto de fila de cada lado: el pedido, o menos si no entra.
+    var _floor = min(_row_h, ceil(_min_h / min(UI_LOBBY_ICON, UI_LOBBY_BTN_H)));
+    var _rh_r = _row_h, _rh_l = _row_h;
+    if (_corners > 0) {
+        var _fit_r = floor((_y2 - _area[1] - _m - _label_h) / (UI_LOBBY_ICON + 0.3 + UI_LOBBY_PLAY_H));
+        _rh_r = clamp(_fit_r, _floor, _row_h);
+    }
+    if (_nb > 0) {
+        var _fit_l = floor((_y2 - _left_top) / (_nb * UI_LOBBY_BTN_H + (_nb - 1) * 0.3));
+        _rh_l = clamp(_fit_l, _floor, _row_h);
+    }
+    var _pw = round(_w * UI_LOBBY_PLAY_W), _ph = round(_rh_r * UI_LOBBY_PLAY_H);
+    var _bw = round(_w * UI_LOBBY_BTN_W);
+    var _d = round(_rh_r * UI_LOBBY_ICON);
+    // La distancia entre redondos no sigue al diámetro: el nombre de abajo tiene el mismo tamaño de letra. Si hubo que
+    // achicar (celular), se juntan un poco para no pisar lo del centro de la pantalla.
+    var _step = round(_row_h * UI_LOBBY_ICON) + round(_row_h * 0.3) * 2;
+    if (_rh_r < _row_h) _step = max(round(_step * UI_LOBBY_STEP_TIGHT), _d + round(_rh_r * 0.3));
+    var _out = [], _nc = 0;   // los redondos van de izquierda a derecha en el orden de los ítems, pegados a la derecha
     for (var i = 0; i < array_length(_items); i++) {
         var _it = _items[i];
         if (_it[$ "primary"] ?? false) {
             array_push(_out, [_area[2] - _m - _pw, _y2 - _ph, _area[2] - _m, _y2]);
         } else if (_it[$ "corner"] ?? false) {
-            var _x2 = _area[2] - _m - (_corners - 1 - _nc) * (_d + _g * 2);   // más aire: el nombre va debajo
+            var _x2 = _area[2] - _m - (_corners - 1 - _nc) * _step;
             array_push(_out, [_x2 - _d, _area[1] + _m, _x2, _area[1] + _m + _d]);
             _nc++;
         } else {
             array_push(_out, undefined);   // se ubican después: apiladas, la última alineada abajo con JUGAR
-            _nb++;
         }
     }
-    var _bh = round(_row_h * UI_LOBBY_BTN_H);
+    var _bh = round(_rh_l * UI_LOBBY_BTN_H);
+    var _gl = round(_rh_l * 0.3);
     var _k = 0;
     for (var i = 0; i < array_length(_items); i++) {
         if (_out[i] != undefined) continue;
-        var _yb = _y2 - (_nb - 1 - _k) * (_bh + _g);
+        var _yb = _y2 - (_nb - 1 - _k) * (_bh + _gl);
         _out[i] = [_area[0] + _m, _yb - _bh, _area[0] + _m + _bw, _yb];
         _k++;
     }
@@ -224,8 +248,11 @@ function ui_menu_rects(_m, _s) {
                                   _safe[1] + (_safe[3] - _safe[1]) * UI_PLATES_BOTTOM, ui_touch_min_px());
     }
     if (ui_menu_layout(_s) == "lobby") {
-        return ui_layout_lobby(_items, [_safe[0], _safe[1] + (_safe[3] - _safe[1]) * UI_LOBBY_TOP,
-                                        _safe[2], _safe[1] + (_safe[3] - _safe[1]) * UI_PLATES_BOTTOM], _rh);
+        var _sh = _safe[3] - _safe[1];
+        var _top = touch_enabled() ? min(UI_LOBBY_TOP, UI_LOBBY_TOP_TOUCH) : UI_LOBBY_TOP;
+        return ui_layout_lobby(_items, [_safe[0], _safe[1] + _sh * _top,
+                                        _safe[2], _safe[1] + _sh * UI_PLATES_BOTTOM], _rh,
+                               _safe[1] + _sh * UI_LOBBY_LEFT_TOP, _rh * UI_LOBBY_LABEL, ui_touch_min_px());
     }
     if (!_plates) {
         // Columna (menú de la tele, texto): si la lista es larga, las filas se achican para que entre en pantalla.
@@ -495,7 +522,8 @@ function ui_menu_draw(_m) {
     var _title = is_method(_s.title) ? _s.title() : _s.title;
     if (_title != "") ui_draw_logo(text(_title), 0.15);
     if ((_s[$ "items_draw"] ?? "") != "owner") ui_menu_draw_items(_m, _s);
-    ui_draw_body(text("hint." + _m.device), UI_HINT_Y, c_ltgray);
+    // En el lobby táctil no hay ayuda: "tocá una opción" sobra y se encima con las noticias de la tele.
+    if (_m.device != "touch" || ui_menu_layout(_s) != "lobby") ui_draw_body(text("hint." + _m.device), UI_HINT_Y, c_ltgray);
     if (variable_struct_exists(_s, "draw_extra")) _s.draw_extra(_m);   // lo propio de la pantalla, encima
     if (variable_struct_exists(_s, "draw_overlay")) _s.draw_overlay(_m);   // encima de todo (p. ej. "presioná una tecla")
 }
