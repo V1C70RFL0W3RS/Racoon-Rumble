@@ -414,7 +414,9 @@ function ui_menu_step(_m, _nav = ui_menu_read_nav(_m)) {
                 _in = ui_nav_empty(); _in.confirm = true; _in.clicked = true; _in.menu = _m;
                 _in.ptr_x = _nav.ptr_x; _in.ptr_y = _nav.ptr_y;
             }
-            else if (_dx_moves) { _in = variable_clone(_nav); _in.dx = 0; }
+            // (la copia trae una copia del menú adentro: se le vuelve a poner el de verdad, si no Opciones / Créditos
+            //  abrían su pantalla en la copia: estática pero sin cambiar de menú)
+            else if (_dx_moves) { _in = variable_clone(_nav); _in.dx = 0; _in.menu = _m; }
             var _ri = array_get_index(_vis, _s.focus);
             if (_in.confirm) ui_menu_feedback(_s, "confirm");
             else if (_in.dx != 0) ui_menu_feedback(_s, "move");

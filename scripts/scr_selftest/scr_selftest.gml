@@ -108,6 +108,7 @@ function selftest_list() {
         test_widget_toggle,
         // Pantallas del menú principal (scr_menu_screens)
         test_menu_screen_main,
+        test_menu_main_enter_opens,
         // Arreglos de la revisión final
         test_settings_other_version,
         test_settings_ranges,
@@ -2563,4 +2564,25 @@ function test_first_time_can_cancel() {
     menu_main_first_time(_m);
     selftest_press_label(_m, "keyboard.cancel");
     selftest_eq("primera vez: se puede seguir sin perfil", [ui_menu_top(_m).id, profiles_count()], ["main", 0]);
+}
+
+/// @desc PC: Enter en Perfil / Teletienda / Opciones / Créditos abre su pantalla y se queda abierta.
+function test_menu_main_enter_opens() {
+    var _old = global.settings.touch_controls;
+    global.settings.touch_controls = false;
+    var _labels = ["menu.profile", "menu.shop", "menu.options", "menu.credits"];
+    for (var k = 0; k < array_length(_labels); k++) {
+        if (_labels[k] == "menu.shop" && profile_active() == undefined) continue;   // sin perfil no abre (a propósito)
+        var _m = ui_menu_create();
+        ui_menu_push(_m, menu_screen_main());
+        var _s = ui_menu_top(_m);
+        for (var i = 0; i < array_length(_s.items); i++) if (_s.items[i].label == _labels[k]) _s.focus = i;
+        ui_menu_step(_m, selftest_nav({ confirm: true }));
+        var _id1 = ui_menu_top(_m)[$ "id"] ?? ui_menu_top(_m)[$ "title"];
+        for (var f = 0; f < 5; f++) ui_menu_step(_m, selftest_nav({}));
+        var _id2 = ui_menu_top(_m)[$ "id"] ?? ui_menu_top(_m)[$ "title"];
+        selftest_eq("enter abre " + _labels[k], array_length(_m.stack) >= 2 && _id2 != "main", true);
+        shop_cancel();
+    }
+    global.settings.touch_controls = _old;
 }
