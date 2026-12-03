@@ -65,7 +65,12 @@ Juego party 2D (universidad) para **PC y Android** hecho en **GameMaker LTS 2026
     click_options, click_credits, intro (la intro de inicio; en los demás casos se saltea).
   - `RR_SMOKE_PC=1` fuerza el menú de PC; `RR_SMOKE_LONG=1` perfiles con nombres y números enormes (peor
     caso); `RR_SMOKE_SHOP` abre la teletienda. El humo fuerza modo ventana.
+  - `RR_SMOKE_PHONE=1` + cualquier caso: como en el celular del usuario (POCO M8 Pro 20:9): ventana 1600x720,
+    táctil y DPI fingido (`ui_dpi()`, `touch_is_mobile()`), así se ve el tamaño real de botones y letras.
 - **Nunca** simular teclas/mouse en la PC del usuario ni capturar el escritorio.
+- Celular más ancho que 16:9: `camera_aspect()` (scr_camera) da el formato de la pantalla; la cámara ve más
+  mundo a los lados y la application_surface toma ese formato (sin franjas). La tele (menús, shows, podio) se
+  estira a lo ancho con `tv_screen_rect` hasta `UI_TV_STRETCH_MIN`.
 - Ventana: el mayor 16:9 entero de 320x180 que entra en el monitor (`window_best_scale`), sin estirarse. Con
   Windows al 125%, un monitor 1920x1080 da 1280x720.
 
