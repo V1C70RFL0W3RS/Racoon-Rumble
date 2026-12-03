@@ -343,8 +343,7 @@ function menu_profile_draw_hats(_p, _r) {
 /// @desc Las dos líneas de la plaquita: [nombre, "título · Monedas · Trofeos"].
 function menu_profile_plaque_lines(_p) {
     var _t = profile_title_text(_p);
-    var _sub = text("profile.plaque", { monedas: _p.coins, trofeos: _p.trophies });
-    return [_p.name, (_t == "") ? _sub : _t + "  ·  " + _sub];
+    return [_p.name, (_t == "") ? "" : _t + "   "];   // monedas y trofeos van con íconos (ui_stats_draw)
 }
 
 /// @desc Rectángulo de la plaquita en la GUI (para dibujarla y para tocarla).
@@ -367,7 +366,7 @@ function menu_profile_plaque_geom(_p) {
     draw_set_font(fnt_title);
     var _w1 = string_width(_l[0]), _h1 = string_height("M");
     draw_set_font(fnt_body);
-    var _w2 = string_width(_l[1]), _h2 = string_height("M");
+    var _w2 = string_width(_l[1]) + ui_stats_width(_p, 1), _h2 = string_height("M");
     var _sc = text_fit_scale(max(_w1, _w2), 1, 1, _maxw - _pad * 2 - _bar, 1, ui_scale());
     var _w = max(_w1, _w2) * _sc + _pad * 2 + _bar, _h = (_h1 + _h2) * _sc + _pad * 2;
     var _x = _safe[0] + _sw * (touch_enabled() ? UI_LOBBY_MARGIN * 1.6 : UI_PLAQUE_X);
@@ -394,6 +393,7 @@ function menu_profile_plaque_draw() {
     _y += string_height("M") * _sc;
     draw_set_font(fnt_body);
     draw_text_transformed_colour(_x, _y, _l[1], _sc, _sc, 0, c_white, c_white, c_white, c_white, 1);
+    ui_stats_draw(_x + string_width(_l[1]) * _sc, _y, _p, _sc);
 }
 
 /// @desc PC: la ficha del jugador 1 a la izquierda de los botones, con su mapache (color y gorro) al lado de
@@ -402,7 +402,7 @@ function menu_profile_card_lines(_p) {
     var _l = [_p.name];
     var _t = profile_title_text(_p);
     if (_t != "") array_push(_l, _t);
-    array_push(_l, text("profile.coins", { n: _p.coins }), text("profile.trophies", { n: _p.trophies }));
+    array_push(_l, "");   // renglón de monedas y trofeos: íconos (ui_stats_draw)
     return _l;
 }
 
@@ -419,7 +419,8 @@ function menu_profile_card_geom(_p) {
         draw_set_font(fnt_title);
         var _tw = string_width(_l[0]) * _sc, _th = string_height("M") * _sc * 1.2;
         draw_set_font(fnt_body);
-        for (var i = 1; i < array_length(_l); i++) { _tw = max(_tw, string_width(_l[i]) * _sc); _th += string_height("M") * _sc; }
+        for (var i = 1; i < array_length(_l); i++) { _tw = max(_tw, string_width(_l[i]) * _sc); _th += string_height("M") * _sc * 1.15; }
+        _tw = max(_tw, ui_stats_width(_p, _sc));
         _w = _bar + _pad + _rw + _pad + _tw + _pad;
         _h = max(_th, sprite_get_height(spr_player_run) * _rs * 0.8) + _pad * 2;
         if (_w <= _maxw || _sc <= 1) break;
@@ -452,8 +453,34 @@ function menu_profile_card_draw(_p, _g) {
     _y += _th;
     draw_set_font(fnt_body);
     for (var i = 1; i < array_length(_l); i++) {
-        var _c = (i == 1 && array_length(_l) == 4) ? c_ltgray : c_white;   // el título, más apagado
-        draw_text_transformed_colour(_tx, _y, _l[i], _sc, _sc, 0, _c, _c, _c, _c, 1);
-        _y += _bh;
+        if (i == array_length(_l) - 1) { ui_stats_draw(_tx, _y, _p, _sc); break; }   // el último: monedas y trofeos
+        draw_text_transformed_colour(_tx, _y, _l[i], _sc, _sc, 0, c_ltgray, c_ltgray, c_ltgray, c_ltgray, 1);   // el título
+        _y += _bh * 1.15;
     }
+}
+
+/// @desc Monedas y trofeos con íconos (spr_ui_stat_icons: 0 moneda, 1 trofeo): "(o) 340   (T) 3".
+///       Íconos a escala entera del alto de la letra; devuelve el ancho dibujado.
+function ui_stats_draw(_x, _y, _p, _sc, _draw = true) {
+    draw_set_font(fnt_body);
+    var _h = string_height("M") * _sc;
+    var _is = max(1, floor(_h / sprite_get_height(spr_ui_stat_icons)));
+    var _iw = sprite_get_width(spr_ui_stat_icons) * _is, _gap = 3 * _sc;
+    var _vals = [_p.coins, _p.trophies];
+    var _cx = _x;
+    for (var i = 0; i < 2; i++) {
+        var _n = string(_vals[i]);
+        if (_draw) {
+            draw_sprite_ext(spr_ui_stat_icons, i, floor(_cx + _iw / 2), floor(_y + _h / 2), _is, _is, 0, c_white, 1);
+            draw_set_halign(fa_left);
+            draw_set_valign(fa_top);
+            draw_text_transformed_colour(floor(_cx + _iw + _gap), floor(_y), _n, _sc, _sc, 0, c_white, c_white, c_white, c_white, 1);
+        }
+        _cx += _iw + _gap + string_width(_n) * _sc + ((i == 0) ? 10 * _sc : 0);
+    }
+    return _cx - _x;
+}
+
+function ui_stats_width(_p, _sc) {
+    return ui_stats_draw(0, 0, _p, _sc, false);
 }

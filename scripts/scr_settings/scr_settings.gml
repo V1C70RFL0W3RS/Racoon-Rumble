@@ -79,7 +79,11 @@ function settings_merge(_base, _loaded) {
 function settings_load(_file = SETTINGS_FILE) {
     var _data = tv_data_load(_file);
     var _ok = is_struct(_data) && (_data[$ "version"] ?? -1) == SETTINGS_VERSION;
-    return settings_clamp(settings_merge(settings_defaults(), _ok ? _data[$ "settings"] : undefined));
+    var _s = settings_clamp(settings_merge(settings_defaults(), _ok ? _data[$ "settings"] : undefined));
+    // Menú de celular o de PC según el aparato, siempre: antes F9 en PC quedaba guardado y abría el de celular.
+    _s.touch_controls = touch_is_mobile();
+    if (selftest_smoke()) _s.display_mode = DISPLAY_MODE.WINDOW;   // las capturas de prueba necesitan ventana
+    return _s;
 }
 
 /// @desc Guarda global.settings (y, cuando existan, los controles y el layout táctil) en _file.
