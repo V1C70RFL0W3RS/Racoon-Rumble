@@ -291,3 +291,33 @@ function ui_button_draw(_rect, _text) {
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
 }
+
+// =============================================================================
+// TEXTO CON EFECTOS (Scribble, JujuAdams, MIT: datafiles/scribble_license.txt)
+// =============================================================================
+
+/// @desc Texto con efectos de Scribble: los textos de los JSON pueden llevar marcas como [wave]...[/wave], [shake],
+///       [rainbow], [pulse], [wobble], [jitter] o [blink]. Con sombra (como el resto de los textos del juego).
+///       _w > 0: salto de línea a _w px. _reveal >= 0: solo esa cantidad de letras (máquina de escribir de los shows).
+function text_fx_draw(_x, _y, _str, _font, _scale, _col, _halign = fa_left, _valign = fa_top, _w = -1, _reveal = -1,
+                      _shadow_off = 1, _shadow_col = c_black) {
+    var _e = scribble(_str, (_reveal >= 0) ? "rev" : undefined).starting_format(font_get_name(_font), c_white)
+             .align(_halign, _valign).scale(_scale);
+    if (_w > 0) _e.wrap(_w);   // Scribble mide el ancho ya con la escala
+    if (_reveal >= 0) _e.reveal(_reveal);
+    if (_shadow_off != 0) { _e.blend(_shadow_col, 1); _e.draw(_x + _shadow_off, _y + _shadow_off); }
+    _e.blend(_col, 1);
+    _e.draw(_x, _y);
+}
+
+/// @desc El texto sin las marcas de Scribble (para medir o mostrarlo en otro lado, p. ej. el subtítulo de la tele).
+function text_fx_strip(_str) {
+    var _out = "", _in = false;
+    for (var i = 1; i <= string_length(_str); i++) {
+        var _c = string_char_at(_str, i);
+        if (_c == "[") _in = true;
+        else if (_c == "]" && _in) _in = false;
+        else if (!_in) _out += _c;
+    }
+    return _out;
+}

@@ -66,8 +66,7 @@ function ui_draw_logo(_text, _y_frac) {
     var _s = ui_scale();
     var _x = display_get_gui_width() / 2, _y = display_get_gui_height() * _y_frac;
     var _o = 3 * _s;
-    draw_text_transformed_colour(_x + _o, _y + _o, _text, _s, _s, 0, UI_LOGO_SHADOW, UI_LOGO_SHADOW, UI_LOGO_SHADOW, UI_LOGO_SHADOW, 1);
-    draw_text_transformed_colour(_x, _y, _text, _s, _s, 0, TV_COL_GOLD, TV_COL_GOLD, TV_COL_GOLD, TV_COL_GOLD, 1);
+    text_fx_draw(_x, _y, "[wave]" + _text + "[/wave]", fnt_title, _s, TV_COL_GOLD, fa_center, fa_top, -1, -1, _o, UI_LOGO_SHADOW);   // ondea suave (Scribble)
     draw_set_halign(fa_left);
 }
 

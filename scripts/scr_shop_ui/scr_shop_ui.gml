@@ -465,8 +465,8 @@ function shop_draw_program(_sh, _static) {
         ui_menu_draw_items(_t.menu, ui_menu_top(_t.menu));
     }
     // Globo de lo que dice, sobre su cabeza.
-    draw_set_font(fnt_body);
-    ui_draw_hint_at(_say, _g.vx, _g.vy - sprite_get_height(spr_merchant) * _g.vs * 0.92);
+    text_fx_draw(_g.vx, _g.vy - sprite_get_height(spr_merchant) * _g.vs * 0.92, _say, fnt_body, ui_scale(), MENU_COLOR,
+                 fa_center, fa_bottom, (_r[2] - _r[0]) * 0.8, -1, ui_scale());   // con efectos (Scribble)
     ui_draw_logo(text("shop.title"), (_r[1] + _rh * 0.03) / _gh);
     // Zócalos del anuncio: arriba a la izquierda "PUBLICIDAD"; arriba a la derecha "¡LLAME YA!" titilando.
     var _s = ui_scale();
@@ -478,9 +478,8 @@ function shop_draw_program(_sh, _static) {
     draw_rectangle_colour(_r[0], _r[1], _r[0] + _tw + _pad * 2, _r[1] + _th + _pad, c_red, c_red, c_red, c_red, false);
     draw_set_halign(fa_left);
     draw_text_transformed_colour(_r[0] + _pad, _r[1] + _pad / 2, _tag, _s, _s, 0, c_white, c_white, c_white, c_white, 1);
-    if ((_f div 20) mod 2 == 0) {
-        draw_set_halign(fa_right);
-        draw_text_transformed_colour(_r[2] - _pad, _r[1] + _pad / 2, text("shop.call_now"), _s, _s, 0, TV_COL_GOLD, TV_COL_GOLD, TV_COL_GOLD, TV_COL_GOLD, 1);
+    {   // "¡LLAME YA!" tiembla (marca [shake] en ui_es.json)
+        text_fx_draw(_r[2] - _pad, _r[1] + _pad / 2, text("shop.call_now"), fnt_body, _s, TV_COL_GOLD, fa_right, fa_top, -1, -1, 0);
     }
     // Abajo: placa del vendedor (como los zócalos del canal) y una cinta que corre con la letra chica.
     var _by = _r[3] - _th - _pad;
@@ -569,7 +568,7 @@ function shop_draw_buying_tags() {
         if (!player_is_shopping(player_index)) continue;
         var _gx = world_to_gui_x(x), _gy = world_to_gui_y(bbox_top) - 6 * _s;
         if (irandom(7) == 0) _gx += irandom_range(-3, 3) * _s;   // el cartel también tiembla un poco
-        ui_draw_hint_at(_txt, _gx, _gy);
+        text_fx_draw(_gx, _gy, "[wobble]" + _txt + "[/wobble]", fnt_body, _s, MENU_COLOR, fa_center, fa_bottom, -1, -1, _s);
     }
 }
 

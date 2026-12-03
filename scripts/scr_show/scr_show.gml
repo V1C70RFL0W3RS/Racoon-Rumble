@@ -193,11 +193,11 @@ function BeatSay(_who, _text, _scene = show_scene_studio, _tokens = undefined, _
     };
     static subtitle = function(_r) {
         var _sp = tv_speaker(who);
-        return (_sp == undefined) ? "" : _sp.short + ": " + string_copy(line, 1, floor(shown));
+        return (_sp == undefined) ? "" : _sp.short + ": " + string_copy(text_fx_strip(line), 1, floor(shown));   // sin las marcas de efectos
     };
     static draw = function(_r) {
         scene(self, _r, shown < string_length(line));
-        show_draw_dialogue(who, string_copy(line, 1, floor(shown)));
+        show_draw_dialogue(who, line, floor(shown));
     };
 }
 
@@ -510,7 +510,7 @@ function show_draw_studio(_speaker, _talking, _t) {
 }
 
 /// @desc Zócalo de diálogo: placa con el nombre y el rol de quien habla, y su texto debajo.
-function show_draw_dialogue(_who, _text) {
+function show_draw_dialogue(_who, _text, _shown = -1) {
     var _sp = tv_speaker(_who);
     if (_sp == undefined) return;
     var _y0 = SHOW_DIALOG_Y;
@@ -528,5 +528,5 @@ function show_draw_dialogue(_who, _text) {
     tv_text(10, _y0 - SHOW_NAMEPLATE_H + 1, _sp.name, TV_TEXT_SMALL, c_white, fa_left);
     tv_text(10 + _nw, _y0 - SHOW_NAMEPLATE_H + 1, _sp.role, TV_TEXT_SMALL, c_black, fa_left);
     // Texto, con salto de línea automático.
-    tv_text_ext(12, _y0 + 4, _text, TV_TEXT_SMALL, c_white, TV_W - 24, SHOW_LINE_H);
+    text_fx_draw(12, _y0 + 4, _text, fnt_title, TV_TEXT_SMALL, c_white, fa_left, fa_top, TV_W - 24, _shown);   // con efectos (Scribble) y máquina de escribir
 }
