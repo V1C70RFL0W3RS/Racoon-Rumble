@@ -393,8 +393,8 @@ function test_text_marks() {
 // =============================================================================
 
 function test_ui_scale_pc() {
-    selftest_eq("escala PC", ui_scale_compute(96, 1080, 20, false, 1), 1);
-    selftest_eq("escala PC al 200 %", ui_scale_compute(96, 1080, 20, false, 2), 2);
+    selftest_eq("escala PC 1080", ui_scale_compute(96, 1080, 20, false, 1), 2); selftest_eq("escala PC 720", ui_scale_compute(96, 720, 20, false, 1), 1);
+    selftest_eq("escala PC al 200 %", ui_scale_compute(96, 1080, 20, false, 2), 4);
 }
 function test_ui_scale_phone() {
     selftest_eq("escala celular 400 dpi", ui_scale_compute(400, 1080, 20, true, 1), 3);

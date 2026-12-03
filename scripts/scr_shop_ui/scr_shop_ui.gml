@@ -500,7 +500,11 @@ function shop_draw_program(_sh, _static) {
     if (_p != undefined) {
         var _info = text("shop.wallet", { nombre: _p.name, n: _p.coins });
         if (_sh.after_match) _info += "   ·   " + text("shop.turn_timer", { n: _sh.turn + 1, de: array_length(_sh.turns), s: max(0, ceil(_sh.timer / room_speed)) });
-        ui_draw_body(_info, (_by - _th * 1.3) / _gh, TV_COL_GOLD);
+        // Dentro de la cinta de abajo, a la derecha (con la letra grande de PC ya no entra arriba de los precios).
+        var _iw = string_width(_info) * _s + _pad * 2;
+        draw_rectangle_colour(_r[2] - _iw, _by, _r[2], _r[3], UI_PLATE_INK, UI_PLATE_INK, UI_PLATE_INK, UI_PLATE_INK, false);
+        draw_set_halign(fa_right);
+        draw_text_transformed_colour(_r[2] - _pad, _by + _pad / 2, _info, _s, _s, 0, TV_COL_GOLD, TV_COL_GOLD, TV_COL_GOLD, TV_COL_GOLD, 1);
     }
     gpu_set_colorwriteenable(true, true, true, true);
     draw_set_halign(fa_left);

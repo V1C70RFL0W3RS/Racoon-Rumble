@@ -20,6 +20,8 @@ function ui_scale_compute(_dpi, _gui_h, _font_h, _mobile, _ui_size) {
             ? floor(UI_BODY_TARGET_MM * _dpi / 25.4 / _font_h)
             : floor(_gui_h / UI_MOBILE_REF_H);
         _s = max(1, _s);
+    } else {
+        _s = max(1, floor(_gui_h / UI_PC_REF_H));   // PC: x2 desde 900 px de alto (antes quedaba chico en pantallas grandes)
     }
     return max(1, floor(_s * _ui_size));
 }
@@ -141,8 +143,17 @@ function screen_fade_from_black() {
 /// @desc Dibuja y avanza el fundido (llamar UNA vez por frame, en un Draw GUI que esté arriba de todo).
 function screen_fade_draw() {
     if (!variable_global_exists("screen_fade") || global.screen_fade <= 0) return;
-    draw_set_alpha(global.screen_fade);
-    draw_rectangle_colour(0, 0, display_get_gui_width(), display_get_gui_height(), c_black, c_black, c_black, c_black, false);
+    // Como una tele que se prende: la imagen se abre desde una raya del medio (y se aclara).
+    var _gw = display_get_gui_width(), _gh = display_get_gui_height();
+    var _k = 1 - global.screen_fade;                                // 0 = apagada, 1 = prendida
+    var _open = clamp(_k / 0.6, 0, 1);
+    var _band = _gh * _open * _open;
+    var _y1 = (_gh - _band) / 2, _y2 = _y1 + _band;
+    draw_rectangle_colour(0, 0, _gw, _y1, c_black, c_black, c_black, c_black, false);
+    draw_rectangle_colour(0, _y2, _gw, _gh, c_black, c_black, c_black, c_black, false);
+    if (_open < 1) draw_rectangle_colour(0, _y1 - 1, _gw, _y2 + 1, c_white, c_white, c_white, c_white, true);   // la raya
+    draw_set_alpha(global.screen_fade * 0.6);
+    draw_rectangle_colour(0, 0, _gw, _gh, c_black, c_black, c_black, c_black, false);
     draw_set_alpha(1);
     global.screen_fade = max(0, global.screen_fade - SCREEN_FADE_SPEED);
 }

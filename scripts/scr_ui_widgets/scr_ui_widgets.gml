@@ -207,6 +207,8 @@ function ui_draw_button_box(_rect, _focused, _label, _sc, _style = "", _pressed 
     draw_set_font(fnt_body);
     draw_set_halign(fa_center);
     draw_set_valign(fa_middle);
+    var _fit = (_x2 - _x1) * 0.8;   // con letra grande, que no se salga del botón
+    if (string_width(_label) * _sc > _fit) _sc = max(0.5, _fit / max(1, string_width(_label)));
     if (_focused) {
         var _dx = _b;   // la elegida se corre un poco, como una placa que entra al aire
         draw_rectangle_colour(_x1 + _dx, _y1, _x2 + _dx, _y2, TV_COL_TICKER, TV_COL_TICKER, TV_COL_TICKER, TV_COL_TICKER, false);
@@ -214,7 +216,7 @@ function ui_draw_button_box(_rect, _focused, _label, _sc, _style = "", _pressed 
         var _tw = string_width(_label) * _sc;
         var _cx = (_x1 + _x2) / 2 + _dx;
         var _a = (_y2 - _y1) * 0.22;   // tamaño de las flechas
-        var _g = _a * 1.2;             // separación del texto
+        var _g = _a * (1.2 + 0.35 * (1 + dsin(current_time * UI_FOCUS_BOB)));   // las flechas van y vienen
         draw_triangle_colour(_cx - _tw / 2 - _g - _a, _cy - _a, _cx - _tw / 2 - _g - _a, _cy + _a, _cx - _tw / 2 - _g, _cy,
                              TV_COL_BRAND, TV_COL_BRAND, TV_COL_BRAND, false);
         draw_triangle_colour(_cx + _tw / 2 + _g + _a, _cy - _a, _cx + _tw / 2 + _g + _a, _cy + _a, _cx + _tw / 2 + _g, _cy,
@@ -251,7 +253,7 @@ function ui_draw_plate(_rect, _focused, _label, _sc, _pressed, _it) {
     draw_rectangle_colour(_x1 + _b, _y1 + _b, _x2 - _b, _y2 - _b, _fill, _fill, _fill, _fill, false);
     if (_primary) draw_rectangle_colour(_x1 + _b, _y1 + _b, _x1 + 3 * _b, _y2 - _b, TV_COL_BRAND, TV_COL_BRAND, TV_COL_BRAND, TV_COL_BRAND, false);
     if (_focused && !_pressed) {   // foco con teclado / mando (con el dedo no hace falta, pero no molesta)
-        var _fc = _primary ? c_white : TV_COL_TICKER;
+        var _fc = merge_colour(_primary ? c_white : TV_COL_TICKER, c_white, 0.5 + 0.5 * dsin(current_time * UI_FOCUS_BOB));   // late
         for (var k = 0; k < _b; k++) draw_rectangle_colour(_x1 - _b + k, _y1 - _b + k, _x2 + _b - k, _y2 + _b - k, _fc, _fc, _fc, _fc, true);
     }
     // Ícono + texto, centrados juntos.
@@ -262,6 +264,8 @@ function ui_draw_plate(_rect, _focused, _label, _sc, _pressed, _it) {
     var _g = (_icon >= 0) ? round(_h * 0.18) : 0;
     draw_set_font(fnt_body);
     if (_primary) _sc = max(_sc, floor(_h / (string_height("M") * 1.6)));   // la placa principal (JUGAR) con letra más grande
+    var _room = (_x2 - _x1) - 6 * _b - _iw - _g;   // con letra grande, que no se salga de la placa (pestañas)
+    if (string_width(_label) * _sc > _room) _sc = max(0.5, _room / max(1, string_width(_label)));
     var _lw = string_width(_label) * _sc;
     var _sx = (_x1 + _x2) / 2 - (_iw + _g + _lw) / 2;
     var _cy = (_y1 + _y2) / 2;

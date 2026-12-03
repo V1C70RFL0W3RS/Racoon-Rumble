@@ -373,5 +373,45 @@
     "ticker": "Envíos a toda Trash City  ·  Pague con monedas  ·  Sin devoluciones  ·  Tel. 555-TACHO",
     "bye": "¡Gracias por su compra! ¡Llame ya!",
     "buying": "Comprando"
+  },
+  "desc": {
+    "menu": {
+      "play": "Hasta 4 vecinos en esta misma compu, con teclado o mandos",
+      "host": "Abrí una sala para que se unan otros en tu red",
+      "join": "Buscá una sala abierta en tu red local",
+      "options": "Sonido, pantalla, controles e idioma",
+      "credits": "Quién hizo el programa",
+      "quit": "Apagar la tele",
+      "profile": "Tu ficha: logros, estadísticas y gorros",
+      "shop": "Gastá tus monedas en gorros nuevos"
+    },
+    "options": {
+      "master": "Volumen de todo el juego",
+      "music": "Volumen de la música",
+      "sfx": "Volumen de golpes, disparos y menús",
+      "mode": "Ventana, sin bordes o pantalla completa",
+      "ui_size": "Agranda o achica menús y textos",
+      "margin": "Aleja los textos del borde (teles que recortan)",
+      "flashes": "Menos destellos y temblores de pantalla",
+      "ammo": "Muestra las balas que te quedan sobre el mapache",
+      "language": "Idioma de los textos",
+      "restore": "Mantené apretado para volver a los valores de fábrica"
+    },
+    "pause": {
+      "resume": "Volver a la partida",
+      "options": "Sonido, pantalla e idioma",
+      "controls": "Ver o cambiar las teclas",
+      "to_menu": "Termina la partida y vuelve al menú",
+      "close_room": "Termina la partida para todos",
+      "leave_room": "Te vas; los demás siguen jugando"
+    },
+    "controls": {
+      "open": "Elegí un control y cambiá sus teclas"
+    },
+    "profile": {
+      "title": "El título que se ve junto a tu nombre",
+      "change": "Jugar con otro perfil o crear uno nuevo",
+      "delete": "Mantené apretado para borrar este perfil"
+    }
   }
 }

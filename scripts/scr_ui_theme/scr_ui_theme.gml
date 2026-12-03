@@ -64,6 +64,7 @@ function ui_draw_logo(_text, _y_frac) {
     draw_set_font(fnt_title);
     draw_set_halign(fa_center);
     var _s = ui_scale();
+    _s = max(1, min(_s, display_get_gui_width() * UI_LOGO_MAX_W / max(1, string_width(_text))));   // no choca con las plaquitas de los costados
     var _x = display_get_gui_width() / 2, _y = display_get_gui_height() * _y_frac;
     var _o = 3 * _s;
     text_fx_draw(_x, _y, "[wave]" + _text + "[/wave]", fnt_title, _s, TV_COL_GOLD, fa_center, fa_top, -1, -1, _o, UI_LOGO_SHADOW);   // ondea suave (Scribble)

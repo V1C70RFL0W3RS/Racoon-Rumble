@@ -173,6 +173,7 @@ function menu_profile_draw(_s) {
     if ((_s[$ "notice"] ?? "") != "" && current_time < (_s[$ "notice_until"] ?? 0)) ui_draw_body(_s.notice, UI_PROFILE_NOTICE_Y, TV_COL_GOLD);
     if (_p == undefined) { menu_profile_draw_none(menu_profile_panel()); return; }
     var _r = menu_profile_panel();
+    ui_draw_panel(_r[0], _r[1], _r[2], _r[3]);
     switch (_s.tab) {
         case 0: menu_profile_draw_summary(_p, _r); break;
         case 1: menu_profile_draw_lines(menu_profile_stat_lines(_p), _r); break;
@@ -259,16 +260,53 @@ function menu_profile_draw_lines(_lines, _r) {
     }
 }
 
+/// @desc Logros como tarjetas: nombre, qué hay que hacer y una barra de progreso; dorada con ★ si ya está.
 function menu_profile_draw_achievements(_p, _r) {
-    var _lines = [];
-    for (var i = 0; i < array_length(global.achievements); i++) {
+    var _n = array_length(global.achievements);
+    if (_n == 0) return;
+    var _cols = 2, _gap = 6 * ui_scale();
+    var _rows = ceil(_n / _cols);
+    var _cw = ((_r[2] - _r[0]) - _gap * (_cols - 1)) / _cols;
+    var _ch = min(((_r[3] - _r[1]) - _gap * (_rows - 1)) / _rows, _cw * 0.4);
+    draw_set_font(fnt_body);
+    var _lh = string_height("M");
+    var _maxw = 0;
+    for (var i = 0; i < _n; i++) {
+        var _a = global.achievements[i];
+        _maxw = max(_maxw, string_width(text("ach." + _a.id + ".name")) * 1.15, string_width(text("ach." + _a.id + ".desc")));
+    }
+    var _sc = text_fit_scale(_maxw, 3.4, _lh, _cw - 16, _ch, ui_scale());   // nombre + descripción + barra
+    for (var i = 0; i < _n; i++) {
         var _a = global.achievements[i];
         var _done = achievement_done(_p, _a.id);
-        array_push(_lines, [text("profile.ach_line", { nombre: text("ach." + _a.id + ".name"), n: achievement_progress(_p, _a),
-                                                       meta: _a.goal, desc: text("ach." + _a.id + ".desc") }),
-                            _done ? TV_COL_GOLD : c_gray]);
+        var _prog = clamp(achievement_progress(_p, _a) / max(1, _a.goal), 0, 1);
+        var _x1 = _r[0] + (i mod _cols) * (_cw + _gap), _y1 = _r[1] + (i div _cols) * (_ch + _gap);
+        var _x2 = _x1 + _cw, _y2 = _y1 + _ch;
+        var _edge = _done ? TV_COL_GOLD : c_dkgray;
+        draw_set_alpha(0.85);
+        draw_rectangle_colour(_x1, _y1, _x2, _y2, UI_PLATE_INK, UI_PLATE_INK, UI_PLATE_INK, UI_PLATE_INK, false);
+        draw_set_alpha(1);
+        draw_rectangle_colour(_x1, _y1, _x2, _y2, _edge, _edge, _edge, _edge, true);
+        if (_done) draw_rectangle_colour(_x1 + 1, _y1 + 1, _x1 + 4 * ui_scale(), _y2 - 1, TV_COL_GOLD, TV_COL_GOLD, TV_COL_GOLD, TV_COL_GOLD, false);
+        var _tx = _x1 + 8 * ui_scale(), _ty = _y1 + (_ch - 3.4 * _lh * _sc) / 2;
+        var _name = (_done ? "* " : "") + text("ach." + _a.id + ".name");
+        _ty += menu_profile_text(_tx, _ty, _name, _done ? TV_COL_GOLD : c_white, fnt_body, _sc * 1.15 / ui_scale()) * 1.05;
+        _ty += menu_profile_text(_tx, _ty, text("ach." + _a.id + ".desc"), c_ltgray, fnt_body, _sc / ui_scale()) * 1.15;
+        // Barra de progreso con el número adentro.
+        var _bw = _x2 - _tx - 8 * ui_scale(), _bh = _lh * _sc * 0.9;
+        draw_rectangle_colour(_tx, _ty, _tx + _bw, _ty + _bh, c_black, c_black, c_black, c_black, false);
+        var _fc = _done ? TV_COL_GOLD : TV_COL_TICKER;
+        if (_prog > 0) draw_rectangle_colour(_tx, _ty, _tx + _bw * _prog, _ty + _bh, _fc, _fc, _fc, _fc, false);
+        draw_rectangle_colour(_tx, _ty, _tx + _bw, _ty + _bh, c_gray, c_gray, c_gray, c_gray, true);
+        draw_set_halign(fa_center);
+        draw_set_valign(fa_middle);
+        var _ns = _sc * 0.8;
+        var _num = string(min(achievement_progress(_p, _a), _a.goal)) + " / " + string(_a.goal);
+        draw_text_transformed_colour(_tx + _bw / 2 + 1, _ty + _bh / 2 + 1, _num, _ns, _ns, 0, c_black, c_black, c_black, c_black, 1);
+        draw_text_transformed_colour(_tx + _bw / 2, _ty + _bh / 2, _num, _ns, _ns, 0, c_white, c_white, c_white, c_white, 1);
+        draw_set_halign(fa_left);
+        draw_set_valign(fa_top);
     }
-    menu_profile_draw_lines(_lines, _r);
 }
 
 /// @desc La colección: los que tiene a color, los que no en silueta con "?", el puesto con un marco dorado.

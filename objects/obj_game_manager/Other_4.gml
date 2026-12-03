@@ -1,5 +1,8 @@
 /// @description Room Start Event
 
+if (!variable_global_exists("screen_fade")) global.screen_fade = 0;
+global.screen_fade = max(global.screen_fade, UI_ROOM_TV_ON);   // cada room entra como una tele que se prende
+
 var _spawn_points = [];
 with (obj_spawn_point) array_push(_spawn_points, id);
 

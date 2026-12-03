@@ -36,6 +36,7 @@ function ui_menu_create() {
 function ui_menu_push(_m, _screen) {
     if (!variable_struct_exists(_screen, "focus")) _screen.focus = 0;
     _screen.opened_at = current_time;   // para animar la apertura (p. ej. el menú de la tele)
+    global.ui_switch_at = current_time;  // cambio de canal entre pantallas (ui_menu_draw)
     _screen.focus = ui_menu_fix_focus(_screen, _screen.focus);
     array_push(_m.stack, _screen);
     _m.press_item = -1;
@@ -46,6 +47,9 @@ function ui_menu_pop(_m) {
     if (array_length(_m.stack) == 0) return;
     var _s = array_pop(_m.stack);
     _m.press_item = -1;
+    global.ui_switch_at = current_time;
+    var _under = ui_menu_top(_m);
+    if (_under != undefined) _under.opened_at = current_time;   // la de abajo vuelve a entrar
     if (variable_struct_exists(_s, "on_close")) _s.on_close();
 }
 
@@ -261,7 +265,7 @@ function ui_menu_rects(_m, _s) {
         // fit: una pantalla con su propia area que igual tiene que entrar (la ficha del perfil en el celular).
         if (_n > 0 && (!variable_struct_exists(_s, "area") || (_s[$ "style"] ?? "") == "osd" || (_s[$ "fit"] ?? false))) {
             var _gap = round(_rh * UI_ROW_GAP_MULT);
-            var _avail = _safe[1] + (_safe[3] - _safe[1]) * UI_PLATES_BOTTOM - _area[1];
+            var _avail = _safe[1] + (_safe[3] - _safe[1]) * (touch_enabled() ? UI_PLATES_BOTTOM : UI_MENU_BOTTOM_PC) - _area[1];   // en PC deja lugar a la descripción
             var _total = _n * _rh + (_n - 1) * _gap;
             var _min = round(global.ui_font_h * ui_scale() * 1.15);
             if (touch_enabled()) _min = max(_min, ui_touch_min_px());
@@ -272,7 +276,7 @@ function ui_menu_rects(_m, _s) {
 
     var _r = ui_layout_plates(_items, _area, _rh, round(_rh * UI_ROW_GAP_MULT));
     // Si no entran (celular bajo, letra grande), se achican las filas hasta lo mínimo tocable.
-    var _avail = _safe[1] + (_safe[3] - _safe[1]) * UI_PLATES_BOTTOM - _area[1];
+    var _avail = _safe[1] + (_safe[3] - _safe[1]) * (touch_enabled() ? UI_PLATES_BOTTOM : UI_MENU_BOTTOM_PC) - _area[1];   // en PC deja lugar a la descripción
     var _used = (array_length(_r) > 0) ? _r[array_length(_r) - 1][3] - _area[1] : 0;
     if (_used > _avail && _used > 0) {
         var _rh2 = max(ui_touch_min_px(), floor(_rh * _avail / _used));
@@ -501,10 +505,15 @@ function ui_menu_draw_items(_m, _s) {
     var _layout = ui_menu_layout(_s);
     var _style = _s[$ "style"] ?? ((_layout == "plates") ? "plate" : ((_layout == "lobby") ? "plate_lobby" : ""));
     var _held = device_mouse_check_button(0, mb_left);
+    var _age = current_time - (_s[$ "opened_at"] ?? 0);
     for (var i = 0; i < array_length(_vis); i++) {
         var _it = _s.items[_vis[i]];
         var _st = (_layout == "lobby" && (_it[$ "corner"] ?? false)) ? "round" : _style;
-        _it.draw(_it, _rects[i], _vis[i] == _s.focus, _sc, _st, _held && _vis[i] == _m.press_item);
+        // Entrada escalonada: cada botón llega deslizándose un poquito después del anterior (solo se dibuja corrido).
+        var _k = clamp((_age - i * UI_ENTER_STAGGER) / UI_ENTER_MS, 0, 1);
+        var _dx = (1 - _k) * (1 - _k) * (_rects[i][3] - _rects[i][1]) * UI_ENTER_DX;
+        var _r = [_rects[i][0] - _dx, _rects[i][1], _rects[i][2] - _dx, _rects[i][3]];
+        _it.draw(_it, _r, _vis[i] == _s.focus, _sc, _st, _held && _vis[i] == _m.press_item);
     }
 }
 
@@ -521,9 +530,102 @@ function ui_menu_draw(_m) {
 
     var _title = is_method(_s.title) ? _s.title() : _s.title;
     if (_title != "") ui_draw_logo(text(_title), 0.15);
-    if ((_s[$ "items_draw"] ?? "") != "owner") ui_menu_draw_items(_m, _s);
+    ui_menu_draw_crumbs(_m);
+    if ((_s[$ "items_draw"] ?? "") != "owner") {
+        if (ui_menu_layout(_s) != "lobby") ui_menu_draw_panel(ui_menu_rects(_m, _s));
+        ui_menu_draw_items(_m, _s);
+    }
+    ui_menu_draw_desc(_m, _s);
     // En el lobby táctil no hay ayuda: "tocá una opción" sobra y se encima con las noticias de la tele.
-    if (_m.device != "touch" || ui_menu_layout(_s) != "lobby") ui_draw_body(text("hint." + _m.device), UI_HINT_Y, c_ltgray);
+    if (_m.device != "touch" || ui_menu_layout(_s) != "lobby") ui_menu_draw_hint(text("hint." + _m.device));
     if (variable_struct_exists(_s, "draw_extra")) _s.draw_extra(_m);   // lo propio de la pantalla, encima
     if (variable_struct_exists(_s, "draw_overlay")) _s.draw_overlay(_m);   // encima de todo (p. ej. "presioná una tecla")
+    ui_menu_draw_switch();
+}
+
+// =============================================================================
+// LAVADO DE CARA: panel, migas, descripción, ayudas y cambio de canal
+// =============================================================================
+
+/// @desc Panel oscuro con borde dorado detrás de los botones (que la ciudad del fondo no tape el texto).
+function ui_menu_draw_panel(_rects) {
+    var _n = array_length(_rects);
+    if (_n == 0) return;
+    var _x1 = _rects[0][0], _y1 = _rects[0][1], _x2 = _rects[0][2], _y2 = _rects[0][3];
+    for (var i = 1; i < _n; i++) {
+        _x1 = min(_x1, _rects[i][0]); _y1 = min(_y1, _rects[i][1]);
+        _x2 = max(_x2, _rects[i][2]); _y2 = max(_y2, _rects[i][3]);
+    }
+    ui_draw_panel(_x1, _y1, _x2, _y2);
+}
+
+/// @desc Panel del canal: fondo oscuro semitransparente, borde negro y filete dorado. _pad = margen alrededor.
+function ui_draw_panel(_x1, _y1, _x2, _y2, _pad = -1) {
+    if (_pad < 0) _pad = UI_PANEL_PAD * ui_scale();
+    _x1 -= _pad; _y1 -= _pad; _x2 += _pad; _y2 += _pad;
+    draw_set_alpha(UI_PANEL_ALPHA);
+    draw_rectangle_colour(_x1, _y1, _x2, _y2, UI_PLATE_INK, UI_PLATE_INK, c_black, c_black, false);
+    draw_set_alpha(1);
+    var _b = max(1, ui_scale());
+    for (var i = 0; i < _b; i++) draw_rectangle_colour(_x1 - i, _y1 - i, _x2 + i, _y2 + i, c_black, c_black, c_black, c_black, true);
+    draw_rectangle_colour(_x1 + _b, _y1 + _b, _x2 - _b, _y2 - _b, TV_COL_GOLD, TV_COL_GOLD, TV_COL_GOLD, TV_COL_GOLD, true);
+}
+
+/// @desc Dónde estás: los títulos de las pantallas de abajo ("OPCIONES ›"), chiquitos arriba del título.
+function ui_menu_draw_crumbs(_m) {
+    var _parts = [];
+    for (var i = 0; i < array_length(_m.stack) - 1; i++) {
+        var _t = _m.stack[i].title;
+        _t = is_method(_t) ? _t() : _t;
+        if (_t != "" && _t != "menu.title") array_push(_parts, tv_upper(text(_t)));
+    }
+    if (array_length(_parts) == 0) return;
+    var _str = "";
+    for (var i = 0; i < array_length(_parts); i++) _str += _parts[i] + "  >  ";
+    ui_draw_body(_str, UI_CRUMBS_Y, c_ltgray);
+}
+
+/// @desc Una línea que explica la opción elegida (textos "desc.<etiqueta>" de ui_es.json; si no hay, nada).
+function ui_menu_draw_desc(_m, _s) {
+    if (_m.device == "touch") return;   // con el dedo no hay "opción elegida"
+    var _items = _s[$ "items"] ?? [];
+    if (_s.focus < 0 || _s.focus >= array_length(_items)) return;
+    var _lab = _items[_s.focus][$ "label"];
+    if (!is_string(_lab)) return;
+    var _key = "desc." + _lab;
+    var _d = text(_key);
+    if (_d == _key) return;
+    var _gw = display_get_gui_width(), _gh = display_get_gui_height(), _sc = ui_scale();
+    draw_set_font(fnt_body);
+    var _w = string_width(_d) * _sc, _h = string_height("M") * _sc;
+    var _y = _gh * UI_HINT_Y - _h * 1.8;   // justo arriba de la ayuda de teclas
+    draw_set_alpha(0.75);
+    draw_rectangle_colour(_gw / 2 - _w / 2 - 10 * _sc, _y - _h * 0.3, _gw / 2 + _w / 2 + 10 * _sc, _y + _h * 1.3, c_black, c_black, c_black, c_black, false);
+    draw_set_alpha(1);
+    text_fx_draw(_gw / 2, _y, _d, fnt_body, _sc, c_white, fa_center, fa_top, -1, -1, _sc);
+}
+
+/// @desc Ayuda de teclas abajo: en una franja oscura para que se lea sobre cualquier fondo.
+function ui_menu_draw_hint(_str) {
+    var _gw = display_get_gui_width(), _gh = display_get_gui_height(), _sc = ui_scale();
+    draw_set_font(fnt_body);
+    var _w = string_width(_str) * _sc, _h = string_height("M") * _sc;
+    var _y = _gh * UI_HINT_Y;
+    draw_set_alpha(0.6);
+    draw_rectangle_colour(_gw / 2 - _w / 2 - 8 * _sc, _y - _h * 0.2, _gw / 2 + _w / 2 + 8 * _sc, _y + _h * 1.2, c_black, c_black, c_black, c_black, false);
+    draw_set_alpha(1);
+    ui_draw_body(_str, UI_HINT_Y, TV_COL_GOLD);
+}
+
+/// @desc Cambio de canal al pasar de una pantalla a otra: un instante de estática y una raya que baja.
+function ui_menu_draw_switch() {
+    var _t = current_time - (global[$ "ui_switch_at"] ?? -100000);
+    if (_t >= UI_SWITCH_MS) return;
+    var _k = 1 - _t / UI_SWITCH_MS;
+    var _gw = display_get_gui_width(), _gh = display_get_gui_height();
+    shop_draw_static(0, 0, _gw, _gh, _k * 0.35);
+    var _y = _gh * (_t / UI_SWITCH_MS);
+    draw_set_alpha(0.25 * _k);
+    draw_rectangle_colour(0, _y, _gw, _y + _gh * 0.04, c_white, c_white, c_white, c_white, false);
+    draw_set_alpha(1);
 }

@@ -488,7 +488,7 @@ enum LOBBY_PHASE { WAIT, ZOOM, SHOW }
 #macro SHOW_STATIC_FRAMES   20     // estática del cierre (antes de que se apague la tele)
 #macro SHOW_POWER_OFF_FRAMES 36    // la tele se apaga (línea → punto)
 #macro SHOW_CUT_FRAMES      6      // "corte de cámara" entre escenas: un golpe de estática
-#macro SCREEN_FADE_SPEED    0.04   // fundido desde negro (≈ 25 frames)
+#macro SCREEN_FADE_SPEED    0.05   // fundido desde negro (≈ 25 frames)
 #macro SHOW_MUSIC_GAIN      0.5    // la cortina va bajita: las voces tienen que entenderse
 #macro SHOW_MUSIC_FADE_MS   700    // la música se desvanece en el cierre del show
 #macro SHOW_STAGE_SCALE     2      // el presentador en el escenario del estadio, al doble
@@ -703,13 +703,13 @@ enum DISPLAY_MODE { WINDOW, BORDERLESS, FULLSCREEN }
 #macro UI_DPI_MAX           800
 // --- Motor de menús (scr_ui_menu) ---
 #macro UI_MENU_TOP          0.30   // donde empiezan los botones (fracción del alto del rectángulo seguro)
-#macro UI_MENU_W_PC         0.40   // ancho de la columna de botones en PC (fracción del ancho seguro)
+#macro UI_MENU_W_PC         0.52   // ancho de la columna de botones en PC (fracción del ancho seguro)
 #macro UI_MENU_CAN_LID      45     // tacho del menú (spr_menu_trashcan): px desde abajo hasta la tapa (ahí se para el mapache)
 #macro UI_MENU_CAN_SCALE    0.66   // tacho del menú: su escala respecto de la del mapache
 #macro UI_PLAQUE_X          0.03   // plaquita del perfil en PC: a la izquierda (fracción del ancho seguro)
 #macro UI_PLAQUE_Y          0.13   // plaquita en PC: debajo de TC15 (fracción del alto seguro)
 #macro UI_PLAQUE_Y_PHONE    0.36   // plaquita en el celular: a la izquierda, debajo del logo (sobre las placas LAN)
-#macro UI_PLAQUE_W_PC       0.34   // plaquita en PC: ancho máximo (fracción del ancho seguro)
+#macro UI_PLAQUE_W_PC       0.26   // plaquita en PC: ancho máximo (fracción del ancho seguro)
 #macro PODIUM_REWARDS_W     0.6    // boleta del podio: ancho máximo (fracción de la GUI)
 #macro PODIUM_REWARDS_H     0.35   // boleta del podio: alto máximo
 #macro HOUSE_PICK_HOLD_FRAMES 2    // casa: frames sin input después de elegir perfil (Saltar no salta)
@@ -812,3 +812,17 @@ enum UI_ICON { PLAY, HOST, JOIN, OPTIONS, CREDITS, QUIT, BACK, PROFILE, SHOP }  
 #macro UI_LOBBY_MASCOT_H       0.30   // ...y alto del mapache (fracción del alto)
 #macro UI_LOBBY_SAY_EVERY      300    // cada cuánto dice algo (frames)...
 #macro UI_LOBBY_SAY_FRAMES     180    // ...y cuánto se ve el globo
+
+// Lavado de cara de los menús (scr_ui_menu / scr_ui_draw)
+#macro UI_PC_REF_H      450    // en PC la escala entera es alto/450: 1080p -> x2 (más grande y legible)
+#macro UI_ROOM_TV_ON    1      // cada room arranca con la tele "prendiéndose" (screen_fade_draw)
+#macro UI_PANEL_PAD     8      // margen del panel oscuro detrás de los botones (por la escala)
+#macro UI_PANEL_ALPHA   0.72
+#macro UI_CRUMBS_Y      0.065  // "OPCIONES  >" arriba del título
+#macro UI_ENTER_MS      220    // entrada de cada botón
+#macro UI_ENTER_STAGGER 45     // retraso entre botones
+#macro UI_ENTER_DX      1.5    // cuánto se corre al entrar (en altos de botón)
+#macro UI_SWITCH_MS     180    // estática al cambiar de pantalla
+#macro UI_FOCUS_BOB     0.36   // velocidad del latido del foco (grados por ms)
+#macro UI_MENU_BOTTOM_PC 0.76   // en PC los botones terminan aquí: abajo va la descripción de la opción
+#macro UI_LOGO_MAX_W    0.36   // el título no pasa de este ancho de pantalla
