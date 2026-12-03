@@ -253,6 +253,8 @@ enum HAT_RARITY { NONE, COMMON, RARE, LEGENDARY }   // rareza de un gorro (scr_h
 #macro SHOP_AD_RAY          $C040E0   // rayos que giran detrás del vendedor (BGR: rosa)
 #macro SHOP_TALK_MAX        90    // el vendedor mueve la boca a lo sumo estos frames por frase
 #macro SHOP_VOICE_EVERY     6     // un blip de voz cada tantos frames mientras habla
+#macro SHOP_FX_BURST_FPS    30    // destello de compra (tira de pixelfx a 30 fps)
+#macro SHOP_FX_CONFETTI_FPS 15    // confeti (la tira se importó con un cuadro de cada dos)
 #macro SHOP_GLITCH_JITTER   2     // casa: cuánto tiembla (px) el mapache de quien sigue comprando
 #macro SHOP_COUNTER_COL     $3A5A8C   // madera (BGR)
 #macro SHOP_COUNTER_DARK    $1E3050

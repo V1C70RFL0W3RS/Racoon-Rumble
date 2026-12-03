@@ -1256,6 +1256,9 @@ function selftest_smoke_screen(_m) {
                 lobby_set_profile(0, profile_player_info(profile_get(global.profiles.active)));
                 lobby_set_profile(1, profile_player_info(global.profiles.list[1]));
                 shop_open(true, undefined);
+                if (environment_get_variable("RR_SMOKE_SHOP") == "buy") {   // festejo de compra (sin tocar el perfil)
+                    call_later(60, time_source_units_frames, function() { array_push(global.shop.fx, { slot: 0, t: 0 }); });
+                }
             });
             break;
         case "hats":   // la casa con los 18 gorros cayendo en fila (para ver el arte)

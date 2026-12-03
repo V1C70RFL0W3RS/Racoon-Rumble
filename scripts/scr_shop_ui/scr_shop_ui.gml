@@ -103,7 +103,8 @@ function shop_turn_press(_t, _k) {
     var _res = shop_buy_slot(_p, _k);
     if (_res == "ok") {
         _t.msg = text("shop.bought", { gorro: hat_get_name(hat_index_of(_p.shop.stock[_k])) });
-        ui_sfx("confirm");
+        audio_play_sfx(snd_shop_buy, 0.05, SFX_PRIORITY_NORMAL, 1, false);   // monedas (rFXGen)
+        if (global.shop != undefined) array_push(global.shop.fx, { slot: _k, t: 0 });   // destello y confeti (pixelfx)
         shop_turn_after_buy(_t);
     } else {
         _t.msg = text("shop." + _res);
@@ -153,7 +154,7 @@ function shop_open_menu(_on_finish) {
 function shop_session(_turns, _after_match, _from_menu, _on_finish) {
     return { turns: _turns, turn: 0, timer: SHOP_TURN_SECONDS * room_speed, after_match: _after_match,
              from_menu: _from_menu, on_finish: _on_finish, say: irandom(99),
-             phase: "in", anim: 0, cut: 0, line: "", talk: 0, busy_sig: "-", surf: -1 };
+             phase: "in", anim: 0, cut: 0, line: "", talk: 0, busy_sig: "-", surf: -1, fx: [] };   // fx: festejos de compra
 }
 
 /// @desc Host o local, al votarse "Volver a la casa": se vuelve a la casa ENSEGUIDA y la teletienda se abre encima
@@ -460,6 +461,7 @@ function shop_draw_program(_sh, _static) {
             draw_text_transformed_colour(_cx, _g.counter_y + _ch * 0.3, _nm, _ns, _ns, 0, c_white, c_white, c_white, c_white, 1);
         }
         draw_set_halign(fa_left);
+        shop_draw_buy_fx(_sh, _g, _cw);
         ui_menu_draw_items(_t.menu, ui_menu_top(_t.menu));
     }
     // Globo de lo que dice, sobre su cabeza.
@@ -568,5 +570,20 @@ function shop_draw_buying_tags() {
         var _gx = world_to_gui_x(x), _gy = world_to_gui_y(bbox_top) - 6 * _s;
         if (irandom(7) == 0) _gx += irandom_range(-3, 3) * _s;   // el cartel también tiembla un poco
         ui_draw_hint_at(_txt, _gx, _gy);
+    }
+}
+
+/// @desc Festejo de una compra: destello dorado sobre el gorro y confeti sobre el mostrador (tiras de pixelfx,
+///       Doc/arte/importar_fx.py). Avanza solo mientras se dibuja; se borra al terminar el confeti.
+function shop_draw_buy_fx(_sh, _g, _cw) {
+    for (var i = array_length(_sh.fx) - 1; i >= 0; i--) {
+        var _e = _sh.fx[i];
+        _e.t++;
+        var _cx = _g.x1 + _cw * (_e.slot + 0.5);
+        var _fb = _e.t * SHOP_FX_BURST_FPS / game_get_speed(gamespeed_fps);
+        var _fc = _e.t * SHOP_FX_CONFETTI_FPS / game_get_speed(gamespeed_fps);
+        if (_fb < sprite_get_number(spr_fx_buy_burst)) draw_sprite_ext(spr_fx_buy_burst, _fb, _cx, _g.counter_y, _g.hs, _g.hs, 0, c_white, 1);
+        if (_fc < sprite_get_number(spr_fx_confetti)) draw_sprite_ext(spr_fx_confetti, _fc, (_g.x1 + _g.x2) / 2, _g.counter_y, max(1, _g.hs div 2), max(1, _g.hs div 2), 0, c_white, 1);   // chico y al centro: no tapa al vendedor
+        else array_delete(_sh.fx, i, 1);
     }
 }
