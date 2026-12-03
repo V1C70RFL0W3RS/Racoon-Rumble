@@ -605,20 +605,26 @@ function ui_menu_draw_desc(_m, _s) {
     text_fx_draw(_gw / 2, _y, _d, fnt_body, _sc, c_white, fa_center, fa_top, -1, -1, _sc);
 }
 
-/// @desc Ayuda de teclas, chiquita: arriba a la derecha, debajo de "EN VIVO" (en la casa, abajo como antes).
+/// @desc Ayuda de teclas abajo a la izquierda, una por renglón (en la casa, abajo al centro como antes).
 function ui_menu_draw_hint(_str, _lobby = false) {
     if (_lobby) { ui_draw_body(_str, UI_HINT_Y, c_ltgray); return; }
-    var _safe = ui_safe_rect(), _gh = display_get_gui_height(), _sc = max(1, ui_scale() - 1);
+    var _lines = string_split(_str, "   ", true);
+    var _safe = ui_safe_rect(), _gh = display_get_gui_height(), _sc = ui_scale();
     draw_set_font(fnt_body);
-    var _w = string_width(_str) * _sc, _h = string_height("M") * _sc, _pad = 4 * _sc;
-    var _x2 = _safe[2] - (_safe[2] - _safe[0]) * UI_HINT_X_MARGIN, _y = _gh * UI_HINT_TOP_Y;
+    var _lh = string_height("M") * _sc, _w = 0, _pad = 4 * _sc;
+    for (var i = 0; i < array_length(_lines); i++) _w = max(_w, string_width(string_trim(_lines[i])) * _sc);
+    var _x1 = _safe[0] + (_safe[2] - _safe[0]) * UI_HINT_X_MARGIN;
+    var _y2 = _gh * UI_HINT_BOTTOM_Y, _y1 = _y2 - _lh * array_length(_lines) - _pad * 2;
     draw_set_alpha(0.6);
-    draw_rectangle_colour(_x2 - _w - _pad * 2, _y, _x2, _y + _h + _pad, c_black, c_black, c_black, c_black, false);
+    draw_rectangle_colour(_x1, _y1, _x1 + _w + _pad * 2, _y2, c_black, c_black, c_black, c_black, false);
     draw_set_alpha(1);
-    draw_set_halign(fa_right);
-    draw_set_valign(fa_top);
-    draw_text_transformed_colour(_x2 - _pad, _y + _pad / 2, _str, _sc, _sc, 0, c_ltgray, c_ltgray, c_ltgray, c_ltgray, 1);
     draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+    for (var i = 0; i < array_length(_lines); i++) {
+        var _t = string_trim(_lines[i]);
+        draw_text_transformed_colour(_x1 + _pad + _sc, _y1 + _pad + i * _lh + _sc, _t, _sc, _sc, 0, c_black, c_black, c_black, c_black, 1);
+        draw_text_transformed_colour(_x1 + _pad, _y1 + _pad + i * _lh, _t, _sc, _sc, 0, c_ltgray, c_ltgray, c_ltgray, c_ltgray, 1);
+    }
 }
 
 /// @desc Cambio de canal al pasar de una pantalla a otra: un instante de estática y una raya que baja.

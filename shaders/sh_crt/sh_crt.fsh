@@ -15,10 +15,9 @@ void main()
     vec2 c = v_vTexcoord * 2.0 - 1.0;
     c *= 1.0 + u_strength * 0.06 * (c.yx * c.yx);
     vec2 uv = c * 0.5 + 0.5;
-    if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
-        gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0) * v_vColour;   // fuera de la pantalla curva
-        return;
-    }
+    // Las esquinas que la curva deja afuera se rellenan con el borde de la imagen (antes quedaban
+    // cuadraditos negros en las 4 esquinas de la tele; la viñeta ya las oscurece de forma pareja).
+    uv = clamp(uv, vec2(0.0), vec2(1.0));
 
     // Aberración de color: rojo y azul apenas corridos a los costados (poca: corre las letras).
     float off = u_strength * 0.4 / u_res.x;
