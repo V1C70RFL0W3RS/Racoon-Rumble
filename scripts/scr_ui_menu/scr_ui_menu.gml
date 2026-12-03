@@ -539,7 +539,7 @@ function ui_menu_draw(_m) {
     }
     ui_menu_draw_desc(_m, _s);
     // En el lobby táctil no hay ayuda: "tocá una opción" sobra y se encima con las noticias de la tele.
-    if (_m.device != "touch" || ui_menu_layout(_s) != "lobby") ui_menu_draw_hint(text("hint." + _m.device), ui_menu_layout(_s) == "lobby", _s[$ "hint_right"] ?? false);
+    if (!touch_enabled() && _m.device != "touch") ui_menu_draw_hint(text("hint." + _m.device), ui_menu_layout(_s) == "lobby", _s[$ "hint_right"] ?? false);
     if (variable_struct_exists(_s, "draw_extra")) _s.draw_extra(_m);   // lo propio de la pantalla, encima
     if (variable_struct_exists(_s, "draw_overlay")) _s.draw_overlay(_m);   // encima de todo (p. ej. "presioná una tecla")
     ui_menu_draw_switch();
@@ -589,7 +589,7 @@ function ui_menu_draw_crumbs(_m) {
 
 /// @desc Una línea que explica la opción elegida (textos "desc.<etiqueta>" de ui_es.json; si no hay, nada).
 function ui_menu_draw_desc(_m, _s) {
-    if (_m.device == "touch") return;   // con el dedo no hay "opción elegida"
+    if (_m.device == "touch" || touch_enabled()) return;   // celular: se toca, no hay "opción elegida"
     var _items = _s[$ "items"] ?? [];
     if (_s.focus < 0 || _s.focus >= array_length(_items)) return;
     var _lab = _items[_s.focus][$ "label"];

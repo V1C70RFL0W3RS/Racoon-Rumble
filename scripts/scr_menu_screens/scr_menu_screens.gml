@@ -108,8 +108,8 @@ function menu_screen_browse() {
         },
         on_back: function(_m) { menu_goto_main(_m); },
         draw_extra: function(_m) {
-            ui_draw_body(global.net.status, 0.22, c_orange);
-            ui_draw_body(text("browse.same_wifi"), UI_STATUS_LINE_Y, c_gray);
+            ui_draw_body(global.net.status, UI_BROWSE_STATUS_Y, c_orange);   // entre el título y el panel
+            ui_draw_small(text("browse.same_wifi"), UI_STATUS_LINE_Y, c_gray);   // chico: no choca con la ayuda de teclas
             ui_button_draw(ui_corner_button_rect(true), text("common.back_button"));
         },
     };
@@ -507,19 +507,6 @@ function menu_lobby_draw_center() {
     var _f = global.tv.frame;
     var _p = profile_active();
     racoon_draw_look((_p != undefined) ? _p.color : 0, (_p != undefined) ? profile_hat_index(_p) : 0, _cx, _ry, _s, ((_f div 90) mod 2 == 0) ? 0 : 1);
-    // Globo de texto: una frase cada tanto.
-    var _say = global.ui_text[$ "mascot"] ?? [];
-    if (array_length(_say) > 0 && (_f mod UI_LOBBY_SAY_EVERY) < UI_LOBBY_SAY_FRAMES) {
-        var _t = _say[(_f div UI_LOBBY_SAY_EVERY) mod array_length(_say)];
-        draw_set_font(fnt_body);
-        var _tw = string_width(_t) * _sc, _th = string_height(_t) * _sc;
-        var _bx = _cx + sprite_get_width(spr_player_run) * _s * 0.35, _byy = _ry - sprite_get_height(spr_player_run) * _s;
-        var _p = 6 * _sc;
-        draw_roundrect_colour(_bx, _byy - _th - 2 * _p, _bx + _tw + 2 * _p, _byy, c_white, c_white, false);
-        draw_set_halign(fa_left);
-        draw_set_valign(fa_top);
-        draw_text_transformed_colour(_bx + _p, _byy - _th - _p, _t, _sc, _sc, 0, c_black, c_black, c_black, c_black, 1);
-    }
     draw_set_halign(fa_left);
 }
 

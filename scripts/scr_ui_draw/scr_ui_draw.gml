@@ -337,6 +337,12 @@ function text_fx_strip(_str) {
     return _out;
 }
 
+/// @desc Texto chico centrado (una escala menos que el cuerpo), con sombra.
+function ui_draw_small(_str, _y_frac, _col) {
+    var _s = max(1, ui_scale() - 1);
+    text_fx_draw(display_get_gui_width() / 2, display_get_gui_height() * _y_frac, _str, fnt_body, _s, _col, fa_center, fa_top, -1, -1, _s);
+}
+
 /// @desc Escala para letra pixelada: entera si es 1 o más (con medias escalas los píxeles quedan dispares y se ve borroso).
 function ui_int_scale(_s) {
     return (_s >= 1) ? floor(_s) : _s;

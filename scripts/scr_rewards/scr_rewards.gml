@@ -130,7 +130,7 @@ function podium_rewards_draw() {
     var _gw = display_get_gui_width(), _gh = display_get_gui_height();
     var _lh = string_height("M") * 1.25;
     var _chip = string_height("M") * 0.7;   // ficha con el color del jugador (el texto va claro: se lee siempre)
-    var _sc = text_fit_scale(_maxw + _chip * 1.5, _n, _lh, _gw * PODIUM_REWARDS_W, _gh * PODIUM_REWARDS_H, max(1, ui_scale() * 0.8));
+    var _sc = ui_int_scale(text_fit_scale(_maxw + _chip * 1.5, _n, _lh, _gw * PODIUM_REWARDS_W, _gh * PODIUM_REWARDS_H, max(1, ui_scale() - 1)));   // letra nítida, sin tapar la pancarta
     var _x = _gw * 0.03, _y = _gh * 0.04;
     for (var i = 0; i < _n; i++) {
         var _yy = _y + i * _lh * _sc;
