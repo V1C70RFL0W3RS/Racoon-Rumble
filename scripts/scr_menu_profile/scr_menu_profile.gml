@@ -24,7 +24,7 @@ function profile_title_text(_profile) {
 // =============================================================================
 
 function menu_screen_profile() {
-    var _s = { id: "profile", title: "profile.screen", tab: 0, built: "", layout: "column", style: "plate", fit: true,
+    var _s = { id: "profile", title: "profile.screen", tab: 0, hint_right: true, built: "", layout: "column", style: "plate", fit: true,
                tabs: ["profile.tab_summary", "profile.tab_stats", "profile.tab_ach", "profile.tab_hats"] };
     _s.on_tab = method({ s: _s }, function(_m, _d) { s.tab = (s.tab + _d + 4) mod 4; s.focus = 0; s.refresh(s); });
     _s.area = function() {   // columna de botones a la derecha
@@ -284,10 +284,11 @@ function menu_profile_draw_achievements(_p, _r) {
         var _x2 = _x1 + _cw, _y2 = _y1 + _ch;
         var _edge = _done ? TV_COL_GOLD : c_dkgray;
         draw_set_alpha(0.85);
-        draw_rectangle_colour(_x1, _y1, _x2, _y2, UI_PLATE_INK, UI_PLATE_INK, UI_PLATE_INK, UI_PLATE_INK, false);
+        var _rr = UI_PANEL_ROUND * ui_scale();
+        ui_rrect(_x1, _y1, _x2, _y2, _rr, UI_PLATE_INK);
         draw_set_alpha(1);
-        draw_rectangle_colour(_x1, _y1, _x2, _y2, _edge, _edge, _edge, _edge, true);
-        if (_done) draw_rectangle_colour(_x1 + 1, _y1 + 1, _x1 + 4 * ui_scale(), _y2 - 1, TV_COL_GOLD, TV_COL_GOLD, TV_COL_GOLD, TV_COL_GOLD, false);
+        ui_rrect(_x1, _y1, _x2, _y2, _rr, _edge, true);
+        if (_done) ui_rrect(_x1 + 1, _y1 + 1, _x2 - 1, _y2 - 1, _rr, _edge, true);   // doble filete dorado
         var _tx = _x1 + 8 * ui_scale(), _ty = _y1 + (_ch - 3.4 * _lh * _sc) / 2;
         var _name = (_done ? "* " : "") + text("ach." + _a.id + ".name");
         _ty += menu_profile_text(_tx, _ty, _name, _done ? TV_COL_GOLD : c_white, fnt_body, _sc / ui_scale()) * 1.1;
@@ -433,7 +434,6 @@ function menu_profile_card_draw(_p, _g) {
     var _x1 = _g.x, _y1 = _g.y, _x2 = _g.x + _g.w, _y2 = _g.y + _g.h;
     var _sc = _g.sc;
     ui_draw_panel(_x1, _y1, _x2, _y2, 0);
-    draw_rectangle_colour(_x1, _y1, _x1 + _g.bar, _y2, TV_COL_TICKER, TV_COL_TICKER, TV_COL_TICKER, TV_COL_TICKER, false);
     // El mapache del jugador, parado sobre el borde de abajo (parpadea entre dos cuadros como en la ficha).
     racoon_draw_look(_p.color, profile_hat_index(_p), _x1 + _g.bar + _g.pad + _g.rw / 2, _y2 - _g.pad, _g.rs,
                      (global.tv.frame div 90) mod 2);

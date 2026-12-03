@@ -829,3 +829,7 @@ enum UI_ICON { PLAY, HOST, JOIN, OPTIONS, CREDITS, QUIT, BACK, PROFILE, SHOP }  
 #macro UI_DESC_Y        0.835  // descripción de la opción: abajo, sobre el zócalo de noticias
 #macro UI_HINT_BOTTOM_Y 0.86   // ayuda de teclas: abajo a la izquierda, arriba del zócalo de noticias
 #macro UI_HINT_X_MARGIN 0.03
+#macro UI_ROUND_K       0.22   // esquinas de los botones: radio = alto x esto
+#macro UI_PANEL_ROUND   6      // esquinas de los paneles (por la escala)
+#macro UI_TV_SCREEN_R   12     // esquinas de la pantalla dentro del marco de la tele (px del sprite del marco)
+#macro UI_TV_FRAME_COL  make_colour_rgb(52, 50, 56)   // color de spr_menu_tv_frame

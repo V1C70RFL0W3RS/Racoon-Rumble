@@ -6,6 +6,7 @@ varying vec4 v_vColour;
 uniform vec2  u_res;        // tamaño de la imagen del canal (320x180)
 uniform float u_time;       // segundos (para el parpadeo)
 uniform float u_strength;   // 0..1: cuánto efecto
+uniform float u_curve;      // 1 = tubo curvo; 0 = plano (menú: la imagen llena el marco justo)
 uniform vec3  u_edge;       // color de lo que la curva deja afuera (negro; en el menú, el del marco)
 
 void main()
@@ -14,7 +15,7 @@ void main()
     // DECISIÓN: se muestrea HACIA AFUERA (factor >= 1): toda la imagen entra en la pantalla y solo las
     // esquinas de la pantalla quedan negras. (Dividir por 1 + k la agrandaba y cortaba los bordes.)
     vec2 c = v_vTexcoord * 2.0 - 1.0;
-    c *= 1.0 + u_strength * 0.06 * (c.yx * c.yx);
+    c *= 1.0 + u_strength * u_curve * 0.06 * (c.yx * c.yx);
     vec2 uv = c * 0.5 + 0.5;
     if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
         // Fuera de la pantalla curva. En el menú se pinta del color del marco: así las esquinas quedan

@@ -537,7 +537,7 @@ function ui_menu_draw(_m) {
     }
     ui_menu_draw_desc(_m, _s);
     // En el lobby táctil no hay ayuda: "tocá una opción" sobra y se encima con las noticias de la tele.
-    if (_m.device != "touch" || ui_menu_layout(_s) != "lobby") ui_menu_draw_hint(text("hint." + _m.device), ui_menu_layout(_s) == "lobby");
+    if (_m.device != "touch" || ui_menu_layout(_s) != "lobby") ui_menu_draw_hint(text("hint." + _m.device), ui_menu_layout(_s) == "lobby", _s[$ "hint_right"] ?? false);
     if (variable_struct_exists(_s, "draw_extra")) _s.draw_extra(_m);   // lo propio de la pantalla, encima
     if (variable_struct_exists(_s, "draw_overlay")) _s.draw_overlay(_m);   // encima de todo (p. ej. "presioná una tecla")
     ui_menu_draw_switch();
@@ -563,12 +563,12 @@ function ui_menu_draw_panel(_rects) {
 function ui_draw_panel(_x1, _y1, _x2, _y2, _pad = -1) {
     if (_pad < 0) _pad = UI_PANEL_PAD * ui_scale();
     _x1 -= _pad; _y1 -= _pad; _x2 += _pad; _y2 += _pad;
+    var _b = max(1, ui_scale()), _r = UI_PANEL_ROUND * ui_scale();
     draw_set_alpha(UI_PANEL_ALPHA);
-    draw_rectangle_colour(_x1, _y1, _x2, _y2, UI_PLATE_INK, UI_PLATE_INK, c_black, c_black, false);
+    ui_rrect(_x1, _y1, _x2, _y2, _r, UI_PLATE_INK);
     draw_set_alpha(1);
-    var _b = max(1, ui_scale());
-    for (var i = 0; i < _b; i++) draw_rectangle_colour(_x1 - i, _y1 - i, _x2 + i, _y2 + i, c_black, c_black, c_black, c_black, true);
-    draw_rectangle_colour(_x1 + _b, _y1 + _b, _x2 - _b, _y2 - _b, TV_COL_GOLD, TV_COL_GOLD, TV_COL_GOLD, TV_COL_GOLD, true);
+    for (var i = 0; i < _b; i++) ui_rrect(_x1 - i, _y1 - i, _x2 + i, _y2 + i, _r + i, c_black, true);
+    ui_rrect(_x1 + _b, _y1 + _b, _x2 - _b, _y2 - _b, max(1, _r - _b), TV_COL_GOLD, true);
 }
 
 /// @desc Dónde estás: los títulos de las pantallas de abajo ("OPCIONES ›"), chiquitos arriba del título.
@@ -600,13 +600,13 @@ function ui_menu_draw_desc(_m, _s) {
     var _w = string_width(_d) * _sc, _h = string_height("M") * _sc;
     var _y = _gh * UI_DESC_Y;   // abajo, arriba del zócalo de noticias
     draw_set_alpha(0.75);
-    draw_rectangle_colour(_gw / 2 - _w / 2 - 10 * _sc, _y - _h * 0.3, _gw / 2 + _w / 2 + 10 * _sc, _y + _h * 1.3, c_black, c_black, c_black, c_black, false);
+    ui_rrect(_gw / 2 - _w / 2 - 10 * _sc, _y - _h * 0.3, _gw / 2 + _w / 2 + 10 * _sc, _y + _h * 1.3, _h * 0.5, c_black);
     draw_set_alpha(1);
     text_fx_draw(_gw / 2, _y, _d, fnt_body, _sc, c_white, fa_center, fa_top, -1, -1, _sc);
 }
 
 /// @desc Ayuda de teclas abajo a la izquierda, una por renglón (en la casa, abajo al centro como antes).
-function ui_menu_draw_hint(_str, _lobby = false) {
+function ui_menu_draw_hint(_str, _lobby = false, _right = false) {
     if (_lobby) { ui_draw_body(_str, UI_HINT_Y, c_ltgray); return; }
     var _lines = string_split(_str, "   ", true);
     var _safe = ui_safe_rect(), _gh = display_get_gui_height(), _sc = ui_scale();
@@ -614,9 +614,10 @@ function ui_menu_draw_hint(_str, _lobby = false) {
     var _lh = string_height("M") * _sc, _w = 0, _pad = 4 * _sc;
     for (var i = 0; i < array_length(_lines); i++) _w = max(_w, string_width(string_trim(_lines[i])) * _sc);
     var _x1 = _safe[0] + (_safe[2] - _safe[0]) * UI_HINT_X_MARGIN;
+    if (_right) _x1 = _safe[2] - (_safe[2] - _safe[0]) * UI_HINT_X_MARGIN - _w - _pad * 2;   // pantallas con panel a la izquierda (ficha)
     var _y2 = _gh * UI_HINT_BOTTOM_Y, _y1 = _y2 - _lh * array_length(_lines) - _pad * 2;
     draw_set_alpha(0.6);
-    draw_rectangle_colour(_x1, _y1, _x1 + _w + _pad * 2, _y2, c_black, c_black, c_black, c_black, false);
+    ui_rrect(_x1, _y1, _x1 + _w + _pad * 2, _y2, UI_PANEL_ROUND * ui_scale(), c_black);
     draw_set_alpha(1);
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);

@@ -66,12 +66,12 @@ function tv_render(_program, _info) {
 
 /// @desc Muestra la imagen del canal en un rectángulo, con el efecto de TV vieja.
 /// @param {Real} _strength 0..1 (0 = sin efecto).
-function tv_draw(_x, _y, _w, _h, _strength = TV_CRT_STRENGTH, _edge = c_black) {
-    tv_draw_surface(tv_surface(), _x, _y, _w, _h, _strength, _edge);
+function tv_draw(_x, _y, _w, _h, _strength = TV_CRT_STRENGTH, _edge = c_black, _curve = 1) {
+    tv_draw_surface(tv_surface(), _x, _y, _w, _h, _strength, _edge, _curve);
 }
 
 /// @desc Muestra CUALQUIER superficie con el efecto de TV vieja (la del canal, o la imagen del juego).
-function tv_draw_surface(_s, _x, _y, _w, _h, _strength = TV_CRT_STRENGTH, _edge = c_black) {
+function tv_draw_surface(_s, _x, _y, _w, _h, _strength = TV_CRT_STRENGTH, _edge = c_black, _curve = 1) {
     // DECISIÓN: la imagen del canal se muestra con filtro SUAVE (bilineal). En la TV del lobby se
     // achica un poco, y achicar "píxel a píxel" se salta filas enteras: las letras de 8 px quedaban
     // ilegibles. Solo la TV se filtra; el resto del juego sigue en pixel art nítido.
@@ -81,6 +81,7 @@ function tv_draw_surface(_s, _x, _y, _w, _h, _strength = TV_CRT_STRENGTH, _edge 
     shader_set_uniform_f(shader_get_uniform(sh_crt, "u_res"), TV_W, TV_H);
     shader_set_uniform_f(shader_get_uniform(sh_crt, "u_time"), global.tv.frame / 60);
     shader_set_uniform_f(shader_get_uniform(sh_crt, "u_strength"), _strength);
+    shader_set_uniform_f(shader_get_uniform(sh_crt, "u_curve"), _curve);
     shader_set_uniform_f(shader_get_uniform(sh_crt, "u_edge"), colour_get_red(_edge) / 255, colour_get_green(_edge) / 255, colour_get_blue(_edge) / 255);
     draw_surface_stretched(_s, _x, _y, _w, _h);
     shader_reset();

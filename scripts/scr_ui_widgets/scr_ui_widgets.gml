@@ -211,8 +211,9 @@ function ui_draw_button_box(_rect, _focused, _label, _sc, _style = "", _pressed 
     if (string_width(_label) * _sc > _fit) _sc = ui_int_scale(_fit / max(1, string_width(_label)));
     if (_focused) {
         var _dx = _b;   // la elegida se corre un poco, como una placa que entra al aire
-        draw_rectangle_colour(_x1 + _dx, _y1, _x2 + _dx, _y2, TV_COL_TICKER, TV_COL_TICKER, TV_COL_TICKER, TV_COL_TICKER, false);
-        draw_rectangle_colour(_x1 + _dx, _y1, _x1 + _dx + _b, _y2, TV_COL_BRAND, TV_COL_BRAND, TV_COL_BRAND, TV_COL_BRAND, false);
+        var _rr = ui_round_r(_y2 - _y1);
+        ui_rrect(_x1 + _dx, _y1, _x2 + _dx, _y2, _rr, TV_COL_BRAND);                       // borde naranja (asoma a la izquierda)
+        ui_rrect(_x1 + _dx + _b, _y1, _x2 + _dx, _y2, _rr, TV_COL_TICKER);
         var _tw = string_width(_label) * _sc;
         var _cx = (_x1 + _x2) / 2 + _dx;
         var _a = (_y2 - _y1) * 0.22;   // tamaño de las flechas
@@ -225,7 +226,7 @@ function ui_draw_button_box(_rect, _focused, _label, _sc, _style = "", _pressed 
     } else {
         if (touch_enabled()) {
             draw_set_alpha(UI_PLATE_TOUCH_ALPHA);
-            draw_rectangle_colour(_x1, _y1, _x2, _y2, c_black, c_black, c_black, c_black, false);
+            ui_rrect(_x1, _y1, _x2, _y2, ui_round_r(_y2 - _y1), c_black);
             draw_set_alpha(1);
         }
         var _cx = (_x1 + _x2) / 2;
@@ -248,13 +249,16 @@ function ui_draw_plate(_rect, _focused, _label, _sc, _pressed, _it) {
     var _y1 = _rect[1] + (_pressed ? _d : 0), _y2 = _y1 + _h;
     var _primary = _it[$ "primary"] ?? false;
     var _fill = _primary ? TV_COL_TICKER : UI_PLATE_FILL;
-    if (!_pressed) draw_rectangle_colour(_x1, _y1 + _d, _x2, _y2 + _d, UI_PLATE_INK, UI_PLATE_INK, UI_PLATE_INK, UI_PLATE_INK, false);
-    draw_rectangle_colour(_x1, _y1, _x2, _y2, UI_PLATE_INK, UI_PLATE_INK, UI_PLATE_INK, UI_PLATE_INK, false);
-    draw_rectangle_colour(_x1 + _b, _y1 + _b, _x2 - _b, _y2 - _b, _fill, _fill, _fill, _fill, false);
-    if (_primary) draw_rectangle_colour(_x1 + _b, _y1 + _b, _x1 + 3 * _b, _y2 - _b, TV_COL_BRAND, TV_COL_BRAND, TV_COL_BRAND, TV_COL_BRAND, false);
+    var _rr = ui_round_r(_h);
+    if (!_pressed) ui_rrect(_x1, _y1 + _d, _x2, _y2 + _d, _rr, UI_PLATE_INK);   // sombra
+    ui_rrect(_x1, _y1, _x2, _y2, _rr, UI_PLATE_INK);
+    if (_primary) {   // la principal: borde naranja a la izquierda, como los zócalos del canal
+        ui_rrect(_x1 + _b, _y1 + _b, _x2 - _b, _y2 - _b, max(1, _rr - _b), TV_COL_BRAND);
+        ui_rrect(_x1 + 3 * _b, _y1 + _b, _x2 - _b, _y2 - _b, max(1, _rr - _b), _fill);
+    } else ui_rrect(_x1 + _b, _y1 + _b, _x2 - _b, _y2 - _b, max(1, _rr - _b), _fill);
     if (_focused && !_pressed) {   // foco con teclado / mando (con el dedo no hace falta, pero no molesta)
         var _fc = merge_colour(_primary ? c_white : TV_COL_TICKER, c_white, 0.5 + 0.5 * dsin(current_time * UI_FOCUS_BOB));   // late
-        for (var k = 0; k < _b; k++) draw_rectangle_colour(_x1 - _b + k, _y1 - _b + k, _x2 + _b - k, _y2 + _b - k, _fc, _fc, _fc, _fc, true);
+        for (var k = 0; k < _b; k++) ui_rrect(_x1 - _b + k, _y1 - _b + k, _x2 + _b - k, _y2 + _b - k, _rr + _b - k, _fc, true);
     }
     // Ícono + texto, centrados juntos.
     var _txt = _primary ? c_black : c_white;
@@ -304,4 +308,15 @@ function ui_draw_round(_rect, _focused, _pressed, _it, _label = "") {
         draw_text_transformed_colour(_cx, _ty, _label, _sc, _sc, 0, c_white, c_white, c_white, c_white, 1);
         draw_set_halign(fa_left);
     }
+}
+
+/// @desc Radio de las esquinas redondeadas según el alto del botón (que no se vea todo cuadrado).
+function ui_round_r(_h) {
+    return max(3, round(_h * UI_ROUND_K));
+}
+
+/// @desc Rectángulo con esquinas redondeadas de un color (relleno, o solo el contorno).
+function ui_rrect(_x1, _y1, _x2, _y2, _r, _col, _outline = false) {
+    _r = min(_r, (_x2 - _x1) / 2, (_y2 - _y1) / 2);
+    draw_roundrect_colour_ext(_x1, _y1, _x2, _y2, _r * 2, _r * 2, _col, _col, _outline);
 }
