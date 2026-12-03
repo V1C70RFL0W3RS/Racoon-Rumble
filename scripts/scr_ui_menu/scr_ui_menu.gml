@@ -610,6 +610,19 @@ function ui_menu_draw_desc(_m, _s) {
 /// @desc Ayuda de teclas abajo a la izquierda, una por renglón (en la casa, abajo al centro como antes).
 function ui_menu_draw_hint(_str, _lobby = false, _right = false) {
     if (_lobby) { ui_draw_body(_str, UI_HINT_Y, c_ltgray); return; }
+    if (_right) {   // pantallas con paneles a los dos lados (la ficha): un renglón chico abajo, entre los paneles y el zócalo
+        var _gw = display_get_gui_width(), _gh2 = display_get_gui_height(), _s2 = max(1, ui_scale() - 1);
+        draw_set_font(fnt_body);
+        var _w2 = string_width(_str) * _s2, _h2 = string_height("M") * _s2, _y2b = _gh2 * UI_HINT_LINE_Y;
+        draw_set_alpha(0.6);
+        draw_rectangle_colour(_gw / 2 - _w2 / 2 - 6 * _s2, _y2b, _gw / 2 + _w2 / 2 + 6 * _s2, _y2b + _h2, c_black, c_black, c_black, c_black, false);
+        draw_set_alpha(1);
+        draw_set_halign(fa_center);
+        draw_set_valign(fa_top);
+        draw_text_transformed_colour(floor(_gw / 2), floor(_y2b), _str, _s2, _s2, 0, c_ltgray, c_ltgray, c_ltgray, c_ltgray, 1);
+        draw_set_halign(fa_left);
+        return;
+    }
     var _lines = string_split(_str, "   ", true);
     var _safe = ui_safe_rect(), _gh = display_get_gui_height(), _sc = ui_scale();
     draw_set_font(fnt_body);

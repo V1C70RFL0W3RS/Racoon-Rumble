@@ -183,11 +183,12 @@ function menu_profile_draw(_s) {
 }
 
 /// @desc Texto a la izquierda con sombra (escala de la interfaz).
-function menu_profile_text(_x, _y, _str, _col, _font = fnt_body, _mult = 1) {
+function menu_profile_text(_x, _y, _str, _col, _font = fnt_body, _mult = 1, _maxw = -1) {
     draw_set_font(_font);
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
     var _sc = ui_scale() * _mult;
+    if (_maxw > 0) _sc = min(_sc, _maxw / max(1, string_width(_str)));   // texto largo (nombre): se achica para entrar
     draw_text_transformed_colour(_x + 2, _y + 2, _str, _sc, _sc, 0, c_black, c_black, c_black, c_black, 0.7);
     draw_text_transformed_colour(_x, _y, _str, _sc, _sc, 0, _col, _col, _col, _col, 1);
     return string_height("M") * _sc;
@@ -214,9 +215,10 @@ function menu_profile_draw_summary(_p, _r) {
     var _ry = _r[1] + _h * 0.7;
     racoon_draw_look(_p.color, profile_hat_index(_p), _rx, _ry, _s, (global.tv.frame div 90) mod 2);
     var _tx = _rx + sprite_get_width(spr_player_run) * _s * 0.7, _y = _r[1] + _h * 0.1;
-    _y += menu_profile_text(_tx, _y, _p.name, TV_COL_GOLD, fnt_title, 1.25) * 1.3;
+    var _mw = _r[2] - _tx;   // lo que queda del panel a la derecha del mapache
+    _y += menu_profile_text(_tx, _y, _p.name, TV_COL_GOLD, fnt_title, 1.25, _mw) * 1.3;
     var _t = profile_title_text(_p);
-    if (_t != "") _y += menu_profile_text(_tx, _y, text("profile.title_quoted", { titulo: _t }), c_white) * 1.6;
+    if (_t != "") _y += menu_profile_text(_tx, _y, text("profile.title_quoted", { titulo: _t }), c_white, fnt_body, 1, _mw) * 1.6;
     else _y += menu_profile_text(_tx, _y, " ", c_white) * 1.6;
     var _tally = [
         text("profile.coins",    { n: _p.coins }),
@@ -224,7 +226,7 @@ function menu_profile_draw_summary(_p, _r) {
         text("profile.hats",     { n: array_length(_p.hats), total: hat_count() - 1 }),
         text("profile.achs",     { n: array_length(_p.achievements), total: array_length(global.achievements) }),
     ];
-    for (var i = 0; i < array_length(_tally); i++) _y += menu_profile_text(_tx, _y, _tally[i], c_white) * 1.25;
+    for (var i = 0; i < array_length(_tally); i++) _y += menu_profile_text(_tx, _y, _tally[i], c_white, fnt_body, 1, _mw) * 1.25;
 }
 
 /// @desc Líneas de la pestaña Estadísticas: [[texto, color], ...].
@@ -426,8 +428,11 @@ function menu_profile_card_geom(_p) {
         if (_w <= _maxw || _sc <= 1) break;
         _sc--;
     }
+    // Aun en x1 no entra (nombre ancho, números enormes): la ficha no crece más; cada renglón se achica (fit).
+    var _fit = _maxw - (_w - _tw);
+    _w = min(_w, _maxw);
     return { x: _safe[0] + _sw * UI_PLAQUE_X, y: _safe[1] + _sh * UI_PLAQUE_Y, w: _w, h: _h,
-             sc: _sc, pad: _pad, bar: _bar, rs: _rs, rw: _rw };
+             sc: _sc, pad: _pad, bar: _bar, rs: _rs, rw: _rw, fit: _fit };
 }
 
 function menu_profile_card_draw(_p, _g) {
@@ -448,13 +453,15 @@ function menu_profile_card_draw(_p, _g) {
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
     draw_set_font(fnt_title);
-    draw_text_transformed_colour(_tx + _sc, _y + _sc, _l[0], _sc, _sc, 0, c_black, c_black, c_black, c_black, 1);
-    draw_text_transformed_colour(_tx, _y, _l[0], _sc, _sc, 0, TV_COL_GOLD, TV_COL_GOLD, TV_COL_GOLD, TV_COL_GOLD, 1);
+    var _ns = min(_sc, _g.fit / max(1, string_width(_l[0])));   // nombre largo: se achica para no salirse
+    draw_text_transformed_colour(_tx + _sc, _y + _sc, _l[0], _ns, _ns, 0, c_black, c_black, c_black, c_black, 1);
+    draw_text_transformed_colour(_tx, _y, _l[0], _ns, _ns, 0, TV_COL_GOLD, TV_COL_GOLD, TV_COL_GOLD, TV_COL_GOLD, 1);
     _y += _th;
     draw_set_font(fnt_body);
     for (var i = 1; i < array_length(_l); i++) {
-        if (i == array_length(_l) - 1) { ui_stats_draw(_tx, _y, _p, _sc); break; }   // el último: monedas y trofeos
-        draw_text_transformed_colour(_tx, _y, _l[i], _sc, _sc, 0, c_ltgray, c_ltgray, c_ltgray, c_ltgray, 1);   // el título
+        if (i == array_length(_l) - 1) { ui_stats_draw(_tx, _y, _p, min(_sc, _g.fit / max(1, ui_stats_width(_p, 1)))); break; }   // monedas y trofeos
+        var _ls = min(_sc, _g.fit / max(1, string_width(_l[i])));
+        draw_text_transformed_colour(_tx, _y, _l[i], _ls, _ls, 0, c_ltgray, c_ltgray, c_ltgray, c_ltgray, 1);   // el título
         _y += _bh * 1.15;
     }
 }

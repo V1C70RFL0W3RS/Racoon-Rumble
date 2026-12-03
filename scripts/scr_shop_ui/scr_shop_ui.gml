@@ -501,10 +501,15 @@ function shop_draw_program(_sh, _static) {
         var _info = text("shop.wallet", { nombre: _p.name, n: _p.coins });
         if (_sh.after_match) _info += "   ·   " + text("shop.turn_timer", { n: _sh.turn + 1, de: array_length(_sh.turns), s: max(0, ceil(_sh.timer / room_speed)) });
         // Dentro de la cinta de abajo, a la derecha (con la letra grande de PC ya no entra arriba de los precios).
-        var _iw = string_width(_info) * _s + _pad * 2;
+        // Nombre largo / muchas monedas: se achica para no tapar la placa del vendedor.
+        var _room = (_r[2] - _r[0]) - _nw - _rlw - _pad * 2;
+        var _is = min(_s, _room / max(1, string_width(_info)));
+        var _iw = string_width(_info) * _is + _pad * 2;
         draw_rectangle_colour(_r[2] - _iw, _by, _r[2], _r[3], UI_PLATE_INK, UI_PLATE_INK, UI_PLATE_INK, UI_PLATE_INK, false);
         draw_set_halign(fa_right);
-        draw_text_transformed_colour(_r[2] - _pad, _by + _pad / 2, _info, _s, _s, 0, TV_COL_GOLD, TV_COL_GOLD, TV_COL_GOLD, TV_COL_GOLD, 1);
+        draw_set_valign(fa_middle);
+        draw_text_transformed_colour(_r[2] - _pad, (_by + _r[3]) / 2, _info, _is, _is, 0, TV_COL_GOLD, TV_COL_GOLD, TV_COL_GOLD, TV_COL_GOLD, 1);
+        draw_set_valign(fa_top);
     }
     gpu_set_colorwriteenable(true, true, true, true);
     draw_set_halign(fa_left);

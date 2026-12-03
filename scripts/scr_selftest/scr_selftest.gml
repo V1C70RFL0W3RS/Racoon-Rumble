@@ -1783,6 +1783,9 @@ function selftest_demo_profiles() {
     _st.killed_by = { VICTOR: 21, ABEL: 9 };
     profile_create("VICTOR");
     profile_set_active(_p.id);
+    if (environment_get_variable("RR_SMOKE_LONG") == "1") {   // peor caso: nombre ancho de 12, números enormes
+        _p.name = "WWWWWWWWWWWW"; _p.coins = 9999999; _p.trophies = 99999; _p.title = "leyenda";
+    }
 }
 function test_menu_rects_fit_column() {
     var _mk = function(_fit) {
