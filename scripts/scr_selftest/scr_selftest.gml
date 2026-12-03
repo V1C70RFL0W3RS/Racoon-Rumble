@@ -1124,6 +1124,7 @@ function selftest_smoke_screen(_m) {
     if (!selftest_smoke()) return;
     switch (environment_get_variable("RR_SMOKE_SCREEN")) {
         case "credits": ui_menu_push(_m, menu_screen_credits()); break;
+        case "browse": ui_menu_push(_m, menu_screen_browse()); global.net.status = "Buscando partidas en la red..."; break;
         case "options": ui_menu_push(_m, menu_screen_options()); break;
         case "controls": ui_menu_push(_m, menu_screen_controls()); break;
         case "click_options": case "click_credits":   // el menú real "toca" ⚙ / ★ (sin mouse): ¿abre?

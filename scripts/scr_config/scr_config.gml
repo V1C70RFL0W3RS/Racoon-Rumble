@@ -834,7 +834,7 @@ enum UI_ICON { PLAY, HOST, JOIN, OPTIONS, CREDITS, QUIT, BACK, PROFILE, SHOP }  
 #macro UI_TV_SCREEN_R   12     // esquinas de la pantalla dentro del marco de la tele (px del sprite del marco)
 #macro UI_TV_FRAME_COL  make_colour_rgb(52, 50, 56)   // color de spr_menu_tv_frame
 #macro UI_HINT_LINE_Y   0.848  // ayuda en un renglón (la ficha): entre los paneles y el zócalo de noticias
-#macro UI_BROWSE_STATUS_Y 0.205 // "Buscando partidas...": entre el título y el panel
+#macro UI_BROWSE_TITLE_Y 0.15  // donde empieza el título de las pantallas (ui_menu_draw: ui_draw_logo)
 #macro UI_TV_STRETCH_MIN 0.85  // menú: si a la imagen 16:9 le sobra menos que esto del marco, se estira y lo llena
 // Intro al abrir el juego (scr_boot_intro): cuarto oscuro, la cámara se acerca a la tele. En ms
 #macro BOOT_INTRO_WAIT_FRAMES 10  // en negro unos cuadros antes de arrancar el reloj

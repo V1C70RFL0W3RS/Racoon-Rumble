@@ -108,7 +108,7 @@ function menu_screen_browse() {
         },
         on_back: function(_m) { menu_goto_main(_m); },
         draw_extra: function(_m) {
-            ui_draw_body(global.net.status, UI_BROWSE_STATUS_Y, c_orange);   // entre el título y el panel
+            menu_browse_draw_status(_m);   // entre el título y el panel, sin tocar el panel
             ui_draw_small(text("browse.same_wifi"), UI_STATUS_LINE_Y, c_gray);   // chico: no choca con la ayuda de teclas
             ui_button_draw(ui_corner_button_rect(true), text("common.back_button"));
         },
@@ -618,4 +618,26 @@ function menu_keyboard_ok(_m) {
     var _k = ui_menu_top(_m);
     var _err = _k.on_ok(_m, profile_name_clean(_k.value));
     _k.error = is_string(_err) ? _err : "";   // on_ok sin respuesta = todo bien
+}
+
+/// @desc "Buscando partidas...": apoyado justo encima del panel de botones (medido de los rectángulos reales),
+///       con letra más chica si no entra entre el título y el panel.
+function menu_browse_draw_status(_m) {
+    var _gh = display_get_gui_height(), _sc = ui_scale();
+    var _r = ui_menu_rects(_m, ui_menu_top(_m));
+    var _top = _gh * UI_MENU_TOP;
+    for (var i = 0; i < array_length(_r); i++) _top = min(_top, _r[i][1]);
+    _top -= UI_PANEL_PAD * _sc + max(1, _sc) + 3 * _sc;   // borde del panel y un respiro
+    draw_set_font(fnt_body);
+    var _str = global.net.status;
+    draw_set_font(fnt_title);   // debajo del título (mismo tamaño que en ui_draw_logo)
+    var _tt = tv_upper(text("browse.title"));
+    var _ts = max(1, min(ui_scale(), floor(display_get_gui_width() * UI_LOGO_MAX_W / max(1, string_width(_tt)))));
+    var _min_y = _gh * UI_BROWSE_TITLE_Y + string_height(_tt) * _ts + 2 * _ts;
+    draw_set_font(fnt_body);
+    while (_sc > 1 && _top - string_height(_str) * _sc < _min_y) _sc--;
+    draw_set_halign(fa_center); draw_set_valign(fa_bottom);
+    draw_set_colour(c_orange);
+    draw_text_transformed(floor(display_get_gui_width() / 2), floor(_top), _str, _sc, _sc, 0);
+    draw_set_colour(c_white); draw_set_halign(fa_left); draw_set_valign(fa_top);
 }
