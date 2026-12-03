@@ -1,3 +1,7 @@
+// Scribble busca su fuente de respaldo por nombre (asset_get_index): con "quitar recursos sin usar" activado,
+// GameMaker la borraba al compilar y el juego no arrancaba. Nombrarla aquí la marca como usada.
+global.scribble_keep_font = scribble_fallback_font;
+
 /// @file scr_ui_draw
 /// Funciones reutilizables para dibujar texto de UI en Draw GUI.
 /// Todo texto de este juego pasa por acá — evita repetir
