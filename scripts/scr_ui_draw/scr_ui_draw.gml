@@ -341,3 +341,8 @@ function text_fx_strip(_str) {
 function ui_int_scale(_s) {
     return (_s >= 1) ? floor(_s) : _s;
 }
+
+/// @desc Rectángulo de un color (relleno o contorno). _r se ignora: el usuario prefirió las esquinas rectas.
+function ui_rrect(_x1, _y1, _x2, _y2, _r, _col, _outline = false) {
+    draw_rectangle_colour(_x1, _y1, _x2, _y2, _col, _col, _col, _col, _outline);
+}

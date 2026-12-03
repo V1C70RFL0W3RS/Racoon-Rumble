@@ -84,20 +84,14 @@ function menu_theme_draw(_program, _info = {}, _dim = false) {
     var _b = UI_TV_FRAME_BORDER * _fs;
     draw_rectangle_colour(0, 0, _w, _h, c_black, c_black, c_black, c_black, false);
     tv_render(_program, _info);
-    // La imagen llena justo el hueco del marco (sin franjas) y plana: el tubo curvo no coincidía con el marco recto.
-    var _in = [_b, _b, _w - _b, _h - _b];
-    var _r = ui_tv_fit(_in, TV_W, TV_H);
-    // Casi 16:9 (PC): se estira apenas y llena el hueco. Celular ancho: franjas del color del marco.
-    if ((_r[2] - _r[0]) / (_in[2] - _in[0]) > 0.92 && (_r[3] - _r[1]) / (_in[3] - _in[1]) > 0.92) _r = _in;
-    else draw_rectangle_colour(_in[0], _in[1], _in[2], _in[3], UI_TV_FRAME_COL, UI_TV_FRAME_COL, UI_TV_FRAME_COL, UI_TV_FRAME_COL, false);
-    tv_draw(_r[0], _r[1], _r[2] - _r[0], _r[3] - _r[1], TV_CRT_STRENGTH, c_black, 0);
+    var _r = ui_tv_fit([_b, _b, _w - _b, _h - _b], TV_W, TV_H);
+    tv_draw(_r[0], _r[1], _r[2] - _r[0], _r[3] - _r[1]);
     if (_dim) {
         draw_set_alpha(UI_TV_DIM_ALPHA);
         draw_rectangle_colour(_r[0], _r[1], _r[2], _r[3], c_black, c_black, c_black, c_black, false);
         draw_set_alpha(1);
     }
     ui_draw_nine(spr_menu_tv_frame, 0, [0, 0, _w, _h], UI_TV_FRAME_BORDER, _fs, 1, false);
-    ui_tv_round_corners(_r[0], _r[1], _r[2], _r[3], UI_TV_SCREEN_R * _fs);
 }
 
 /// @desc Programa del canal: Trash City de noche (reflectores, ventanas que se prenden, un mapache que cruza).
@@ -312,20 +306,3 @@ function ui_osd_row(_rect, _focused, _label, _sc) {
     draw_set_valign(fa_top);
 }
 
-/// @desc Pantalla de la tele con esquinas redondeadas: tapa cada esquina interior del marco con su color.
-function ui_tv_round_corners(_x1, _y1, _x2, _y2, _rad) {
-    var _col = UI_TV_FRAME_COL, _edge = make_colour_rgb(20, 16, 24);   // colores de spr_menu_tv_frame
-    var _cs = [[_x1, _y1, 1, 1], [_x2, _y1, -1, 1], [_x1, _y2, 1, -1], [_x2, _y2, -1, -1]];
-    var _steps = 12;
-    for (var c = 0; c < 4; c++) {
-        var _cx = _cs[c][0], _cy = _cs[c][1], _sx = _cs[c][2], _sy = _cs[c][3];
-        var _ox = _cx + _sx * _rad, _oy = _cy + _sy * _rad;
-        for (var i = 0; i < _steps; i++) {
-            var _a1 = 90 * i / _steps, _a2 = 90 * (i + 1) / _steps;
-            var _px1 = _ox - _sx * _rad * dcos(_a1), _py1 = _oy - _sy * _rad * dsin(_a1);
-            var _px2 = _ox - _sx * _rad * dcos(_a2), _py2 = _oy - _sy * _rad * dsin(_a2);
-            draw_triangle_colour(_cx, _cy, _px1, _py1, _px2, _py2, _col, _col, _col, false);
-            draw_line_width_colour(_px1, _py1, _px2, _py2, 2, _edge, _edge);
-        }
-    }
-}
