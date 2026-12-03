@@ -1813,7 +1813,7 @@ function selftest_demo_profiles() {
 function test_menu_rects_fit_column() {
     var _mk = function(_fit) {
         var _items = [];
-        repeat (7) array_push(_items, ui_button("common.back", function(_m) { }));
+        repeat (7) array_push(_items, ui_button("common.on", function(_m) { }));
         return { title: "", layout: "column", style: "plate", items: _items, fit: _fit, focus: 0,
                  area: function() { var _r = ui_safe_rect(); var _y = _r[1] + (_r[3] - _r[1]) * 0.6; return [_r[0], _y, _r[0] + 200, _y]; } };
     };

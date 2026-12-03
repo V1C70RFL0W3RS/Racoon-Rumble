@@ -24,7 +24,9 @@ global.match = {}; // se va completando a medida que avanza cada fase del flujo
 global.shop = undefined;   // teletienda abierta (scr_shop_ui)
 lobby_reset();
 debug_shortcuts_init();   // atajos de prueba del menú (solo DEBUG_SHORTCUTS)
-if (DEBUG_SELFTEST) selftest_run();   // autopruebas (scr_selftest): resultado en la ventana Output
+// DECISIÓN: solo en la PC. En el celular las pruebas no se ven (no hay Output) y el táctil cambia los menús
+// (Volver va a la esquina): un apk de prueba no debe frenarse por una autoprueba.
+if (DEBUG_SELFTEST && os_type == os_windows) selftest_run();   // autopruebas (scr_selftest): resultado en la ventana Output
 room_goto(rm_menu);
 
 // Ventana (solo PC): settings_init ya la aplicó (scr_window) con el modo guardado. F11 / Alt+Enter = pantalla completa.
