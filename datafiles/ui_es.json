@@ -224,6 +224,7 @@
     "hats": "Gorros: {n}/{total}",
     "achs": "Logros: {n}/{total}",
     "enemy": "Peor enemigo: {nombre}",
+    "ach_tap": "Tocá un logro para ver qué hay que hacer",
     "nobody": "Nadie",
     "ach_line": "{nombre}  {n}/{meta}  ({desc})",
     "stat": {

@@ -103,14 +103,12 @@ function menu_screen_browse() {
             _s.items = _items;
         },
         custom_step: function(_m, _nav) {
-            if (ui_button_tapped(ui_corner_button_rect(true))) { menu_goto_main(_m); return true; }
             return false;   // el resto lo maneja el motor
         },
         on_back: function(_m) { menu_goto_main(_m); },
         draw_extra: function(_m) {
             menu_browse_draw_status(_m);   // entre el título y el panel, sin tocar el panel
             ui_draw_small(text("browse.same_wifi"), UI_STATUS_LINE_Y, c_gray);   // chico: no choca con la ayuda de teclas
-            ui_button_draw(ui_corner_button_rect(true), text("common.back_button"));
         },
     };
 }

@@ -727,7 +727,8 @@ enum DISPLAY_MODE { WINDOW, BORDERLESS, FULLSCREEN }
 #macro UI_PLATES_TOP        0.26   // primera placa (fracción del alto seguro)
 #macro UI_PLATES_BOTTOM     0.84   // y la última no pasa de aquí (arriba de las ayudas y del zócalo)
 #macro UI_ROW_TEXT_MULT     1.8    // alto de un botón = alto del texto × esto...
-#macro UI_TOUCH_MIN_MM      10     // ...y con dedo, nunca menos de tantos mm
+#macro UI_ROW_TEXT_MULT_PHONE 1.8   // en el celular (las filas igual miden al menos UI_TOUCH_MIN_MM)
+#macro UI_TOUCH_MIN_MM      8      // ...y con dedo, nunca menos de tantos mm (48 dp de Android ≈ 7,6 mm; antes 10 comía media pantalla)
 #macro UI_ROW_GAP_MULT      0.25   // separación entre botones (fracción del alto del botón)
 #macro UI_DEVICE_DECAY_MS   5000   // un dispositivo de menos prioridad toma las ayudas tras tanto tiempo sin uso del otro
 #macro UI_BTN_TEXT          make_colour_rgb(230, 224, 255)   // texto de las opciones sin foco
@@ -838,6 +839,9 @@ enum UI_ICON { PLAY, HOST, JOIN, OPTIONS, CREDITS, QUIT, BACK, PROFILE, SHOP }  
 #macro UI_HINT_LINE_Y   0.848  // ayuda en un renglón (la ficha): entre los paneles y el zócalo de noticias
 #macro UI_BROWSE_TITLE_Y 0.15  // donde empieza el título de las pantallas (ui_menu_draw: ui_draw_logo)
 #macro UI_TV_STRETCH_MIN 0.74
+#macro UI_BACK_CORNER_Y  0.10   // celular: Volver arriba a la izquierda, debajo del logo TC15 (fracción del alto)
+#macro UI_BACK_CORNER_W  2.6    // ...y su ancho, en altos del botón
+#macro UI_PHONE_H_MM     68     // alto típico de un celular acostado (si el DPI que da el sistema no tiene sentido)
 #macro UI_TOUCH_FIT_DP   40     // celular: lo menos que mide un botón cuando la lista no entra (48 dp si entra)
 #macro UI_ROW_GAP_TIGHT  0.08   // ...y la separación entre filas en ese caso  // menú: si a la imagen 16:9 le sobra menos que esto del marco, se estira y lo llena
 // Intro al abrir el juego (scr_boot_intro): cuarto oscuro, la cámara se acerca a la tele. En ms

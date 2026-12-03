@@ -20,10 +20,12 @@ function ui_scale() {
 function ui_scale_compute(_dpi, _gui_h, _font_h, _mobile, _ui_size) {
     var _s = 1;
     if (_mobile) {
+        // Celular: al medio paso más cercano (x1,5, x2,5...). Con floor, 1,9 quedaba en x1 y la letra salía la mitad
+        // de lo que piden las guías. La fuente no tiene antialias: a x1,5 se sigue viendo nítida.
         _s = (_dpi >= UI_DPI_MIN && _dpi <= UI_DPI_MAX)
-            ? floor(UI_BODY_TARGET_MM * _dpi / 25.4 / _font_h)
-            : floor(_gui_h / UI_MOBILE_REF_H);
-        _s = max(1, _s);
+            ? UI_BODY_TARGET_MM * _dpi / 25.4 / _font_h
+            : _gui_h / UI_MOBILE_REF_H;
+        return max(1, round(_s * _ui_size * 2) / 2);
     } else {
         _s = max(1, floor(_gui_h / UI_PC_REF_H));   // PC: x2 desde 900 px de alto (antes quedaba chico en pantallas grandes)
     }
@@ -355,12 +357,21 @@ function ui_rrect(_x1, _y1, _x2, _y2, _r, _col, _outline = false) {
 
 /// @desc DPI de la pantalla. Las capturas de prueba de celular (RR_SMOKE_PHONE) lo fingen para ver el tamaño real.
 function ui_dpi() {
-    return global[$ "smoke_dpi"] ?? display_get_dpi_y();
+    var _d = global[$ "smoke_dpi"] ?? display_get_dpi_y();
+    // Algunos Android devuelven un DPI "nominal" (96, 160...): con eso el alto de la pantalla en mm sale absurdo y
+    // la letra queda diminuta. Si no tiene sentido para un celular acostado, se calcula con un alto típico.
+    if (touch_is_mobile()) {
+        var _h = display_get_gui_height();
+        var _mm = (_d > 0) ? _h / _d * 25.4 : 0;
+        if (_mm < 40 || _mm > 160) _d = _h / UI_PHONE_H_MM * 25.4;
+    }
+    return _d;
 }
 
 /// @desc Escala para bloques de texto que tienen que entrar en un panel: entera desde x2; entre x1 y x2 se permite
 ///       x1,5 (con la fuente sin antialias se sigue viendo nítida y en el celular la diferencia es grande).
 function ui_text_scale(_s) {
+    if (touch_is_mobile() && _s >= 1) return floor(_s * 2) / 2;   // celular: de a medio paso (x2,5, x3,5...)
     if (_s >= 2) return floor(_s);
     if (_s >= 1.5) return 1.5;
     return (_s >= 1) ? 1 : _s;

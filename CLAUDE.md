@@ -72,6 +72,7 @@ Juego party 2D (universidad) para **PC y Android** hecho en **GameMaker LTS 2026
 - Celular más ancho que 16:9: `camera_aspect()` (scr_camera) da el formato de la pantalla; la cámara ve más
   mundo a los lados y la application_surface toma ese formato (sin franjas). La tele (menús, shows, podio) se
   estira a lo ancho con `tv_screen_rect` hasta `UI_TV_STRETCH_MIN`.
+- Celular cómodo (guías Apple/Material/Fortnite): botones ≥ 48dp (`UI_TOUCH_MIN_MM` 8), letra a medios pasos (x1,5) según `ui_dpi()` (con guarda si Android da un DPI absurdo), todo entra en el marco (si no cabe, se achica la fila hasta 40dp) y el ítem `common.back` pasa a un botón Volver en la esquina superior izquierda en táctil.
 - Ventana: el mayor 16:9 entero de 320x180 que entra en el monitor (`window_best_scale`), sin estirarse. Con
   Windows al 125%, un monitor 1920x1080 da 1280x720.
 

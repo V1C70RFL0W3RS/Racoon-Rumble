@@ -74,6 +74,7 @@ function ui_menu_visible(_s) {
     var _out = [];
     for (var i = 0; i < array_length(_s.items); i++) {
         var _it = _s.items[i];
+        if (_it[$ "label"] == "common.back" && ui_menu_back_in_corner(_s)) continue;   // celular: va en la esquina
         if (!variable_struct_exists(_it, "visible") || _it.visible()) array_push(_out, i);
     }
     return _out;
@@ -231,7 +232,7 @@ function ui_layout_plates(_items, _area, _row_h, _gap) {
 
 /// @desc Alto de un botón en la GUI: el texto × UI_ROW_TEXT_MULT y, con dedo, al menos UI_TOUCH_MIN_MM.
 function ui_menu_row_h() {
-    var _h = global.ui_font_h * ui_scale() * UI_ROW_TEXT_MULT;
+    var _h = global.ui_font_h * ui_scale() * (touch_is_mobile() ? UI_ROW_TEXT_MULT_PHONE : UI_ROW_TEXT_MULT);   // celular: la letra ya es grande, la fila no tanto (mínimo 48 dp igual)
     var _dpi = ui_dpi();
     if (touch_enabled() && _dpi >= UI_DPI_MIN && _dpi <= UI_DPI_MAX) _h = max(_h, UI_TOUCH_MIN_MM * _dpi / 25.4);
     return round(_h);
@@ -281,7 +282,8 @@ function ui_menu_rects(_m, _s) {
                 _rh = max(_min, floor(_rh * _avail / _total));
                 if (_n * _rh + (_n - 1) * round(_rh * UI_ROW_GAP_MULT) > _avail) {   // ni así: filas más juntas
                     var _g2 = max(1, round(_rh * UI_ROW_GAP_TIGHT));
-                    _rh = max(_min, floor((_avail - (_n - 1) * _g2) / _n));
+                    // y si igual no entra, entrar manda (nunca se sale del marco de la tele): lo justo para la letra
+                    _rh = max(min(_min, floor((_avail - (_n - 1) * _g2) / _n)), round(global.ui_font_h * ui_scale() * 1.3));
                     return ui_layout_compute(_n, _area, _rh, _g2);
                 }
             }
@@ -295,6 +297,7 @@ function ui_menu_rects(_m, _s) {
     var _used = (array_length(_r) > 0) ? _r[array_length(_r) - 1][3] - _area[1] : 0;
     if (_used > _avail && _used > 0) {
         var _rh2 = max(ui_touch_fit_px(), floor(_rh * _avail / _used));
+        if (_used * _rh2 / _rh > _avail) _rh2 = max(round(global.ui_font_h * ui_scale() * 1.3), floor(_rh * _avail / _used));   // entrar manda
         _r = ui_layout_plates(_items, _area, _rh2, round(_rh2 * UI_ROW_GAP_MULT));
     }
     return _r;
@@ -381,6 +384,8 @@ function ui_menu_step(_m, _nav = ui_menu_read_nav(_m)) {
     }
     if (variable_struct_exists(_s, "refresh")) _s.refresh(_s);
     if (variable_struct_exists(_s, "custom_step") && _s.custom_step(_m, _nav)) return;
+    var _cb = ui_menu_corner_back(_s);   // celular: Volver de la esquina
+    if (_cb != undefined && ui_button_tapped(ui_menu_back_rect())) { ui_sfx("back"); _cb.act(_m); return; }
     if (_nav.tab != 0 && variable_struct_exists(_s, "on_tab")) {   // Q/E o LB/RB: pestañas desde cualquier fila
         _s.on_tab(_m, _nav.tab);
         ui_menu_feedback(_s, "move");
@@ -556,6 +561,9 @@ function ui_menu_draw(_m) {
     // En el lobby táctil no hay ayuda: "tocá una opción" sobra y se encima con las noticias de la tele.
     if (!touch_enabled() && _m.device != "touch") ui_menu_draw_hint(text("hint." + _m.device), ui_menu_layout(_s) == "lobby", _s[$ "hint_right"] ?? false);
     if (variable_struct_exists(_s, "draw_extra")) _s.draw_extra(_m);   // lo propio de la pantalla, encima
+    if (ui_menu_corner_back(_s) != undefined) {
+        ui_draw_plate(ui_menu_back_rect(), false, text("common.back"), ui_scale(), false, { icon: UI_ICON.BACK });
+    }
     if (variable_struct_exists(_s, "draw_overlay")) _s.draw_overlay(_m);   // encima de todo (p. ej. "presioná una tecla")
     ui_menu_draw_switch();
 }
@@ -676,4 +684,32 @@ function ui_menu_draw_switch() {
 function ui_touch_fit_px() {
     var _dpi = ui_dpi();
     return (_dpi >= UI_DPI_MIN && _dpi <= UI_DPI_MAX) ? round(UI_TOUCH_FIT_DP * _dpi / 160) : 26;
+}
+
+// =============================================================================
+// CELULAR: "Volver" en la esquina de arriba a la izquierda (como en Android e iPhone), no como una fila más.
+// Así cada lista tiene una fila menos (entra con botones más grandes) y Volver está siempre en el mismo lugar.
+// =============================================================================
+
+/// @desc ¿El Volver de esta pantalla va en la esquina? Solo con táctil, y no en el lobby ni en el control remoto.
+function ui_menu_back_in_corner(_s) {
+    return touch_enabled() && (_s[$ "style"] ?? "") != "osd" && ui_menu_layout(_s) != "lobby";
+}
+
+/// @desc El botón Volver de la pantalla (si va en la esquina), o undefined.
+function ui_menu_corner_back(_s) {
+    if (!ui_menu_back_in_corner(_s)) return undefined;
+    for (var i = 0; i < array_length(_s.items); i++) {
+        var _it = _s.items[i];
+        if (_it[$ "label"] == "common.back" && variable_struct_exists(_it, "act")) return _it;
+    }
+    return undefined;
+}
+
+/// @desc Dónde va: arriba a la izquierda, debajo del logo del canal; del alto que se toca cómodo (48 dp).
+function ui_menu_back_rect() {
+    var _safe = ui_safe_rect();
+    var _h = ui_touch_min_px(), _w = _h * UI_BACK_CORNER_W;
+    var _x = _safe[0], _y = display_get_gui_height() * UI_BACK_CORNER_Y;
+    return [_x, _y, _x + _w, _y + _h];
 }

@@ -403,8 +403,8 @@ function test_ui_scale_pc() {
     selftest_eq("escala PC al 200 %", ui_scale_compute(96, 1080, 20, false, 2), 4);
 }
 function test_ui_scale_phone() {
-    selftest_eq("escala celular 400 dpi", ui_scale_compute(400, 1080, 20, true, 1), 3);
-    selftest_eq("escala celular al 150 %", ui_scale_compute(400, 1080, 20, true, 1.5), 4);
+    selftest_eq("escala celular 400 dpi (medio paso más cercano)", ui_scale_compute(400, 1080, 20, true, 1), 3.5);
+    selftest_eq("escala celular al 150 %", ui_scale_compute(400, 1080, 20, true, 1.5), 5.5);
 }
 function test_ui_scale_bad_dpi() {
     selftest_eq("dpi 0 = respaldo por alto", ui_scale_compute(0, 1080, 20, true, 1), 3);
@@ -1127,6 +1127,7 @@ function selftest_smoke_screen(_m) {
         global.smoke_mobile = true; global.smoke_dpi = 257;
         global.settings.touch_controls = true;
         call_later(3, time_source_units_frames, function() { window_set_size(1600, 720); global.settings.touch_controls = true; });
+        call_later(30, time_source_units_frames, function() { show_debug_message("SMOKE PHONE gui " + string(display_get_gui_height()) + " font_h " + string(global.ui_font_h) + " dpi " + string(ui_dpi()) + " escala " + string(ui_scale()) + " fila " + string(ui_menu_row_h()) + " toque " + string(ui_touch_min_px())); });
     }
     switch (environment_get_variable("RR_SMOKE_SCREEN")) {
         case "credits": ui_menu_push(_m, menu_screen_credits()); break;
@@ -1713,7 +1714,7 @@ function test_profile_screen_tabs() {
     selftest_check("perfil: Borrar también con un solo perfil", array_contains(_l, "profile.delete"));
     var _s = ui_menu_top(_m);
     _s.on_tab(_m, 1);
-    selftest_eq("perfil: estadísticas = solo las pestañas (Volver va en la esquina)", array_length(selftest_visible_labels(_m)), 1);
+    selftest_eq("perfil: estadísticas = pestañas y volver", array_length(selftest_visible_labels(_m)), 2);
     _s.on_tab(_m, -2);
     selftest_eq("perfil: pestañas dan la vuelta", _s.tab, 3);
 }

@@ -143,7 +143,9 @@ function debug_shortcuts_draw() {
     if (!DEBUG_SHORTCUTS) return;
     var _sc = global.debug_sc;
     if (!_sc.open) {
-        ui_button_draw(ui_corner_button_rect(), "[ATAJOS] F4");
+        // Datos de la pantalla (para ajustar el celular): tamaño de la GUI, DPI del sistema / usado y escala.
+        ui_button_draw(ui_corner_button_rect(), "[ATAJOS] F4   " + string(display_get_gui_width()) + "x" + string(display_get_gui_height())
+                       + " dpi " + string(round(display_get_dpi_y())) + "/" + string(round(ui_dpi())) + " x" + string(ui_scale()));
         return;
     }
     var _w = display_get_gui_width();

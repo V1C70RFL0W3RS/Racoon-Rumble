@@ -60,23 +60,22 @@ function menu_screen_profile() {
                 }));
             }
         }
-        // En Estadísticas, Logros y Gorros, Volver va en la esquina (así el panel tiene más alto).
-        if (_sc.tab == 0) array_push(_items, ui_button("common.back", function(_m) { ui_menu_pop(_m); }, { icon: UI_ICON.BACK }));
+        array_push(_items, ui_button("common.back", function(_m) { ui_menu_pop(_m); }, { icon: UI_ICON.BACK }));
         _sc.items = _items;
         // El foco se queda donde estaba; si ese botón ya no se ve (Borrar con un solo perfil), el de arriba.
         var _f = clamp(_sc[$ "focus"] ?? 0, 0, array_length(_items) - 1);
         while (_f > 0 && variable_struct_exists(_items[_f], "visible") && !_items[_f].visible()) _f--;
         _sc.focus = _f;
     };
-    _s.custom_step = function(_m, _nav) {
-        if (ui_menu_top(_m).tab != 0 && ui_button_tapped(ui_corner_button_rect(true))) { ui_menu_pop(_m); return true; }
+    _s.custom_step = function(_m, _nav) {   // Logros: tocar una tarjeta muestra qué hay que hacer
+        var _s2 = ui_menu_top(_m);
+        if (_s2.tab == 2 && _nav.ptr_pressed && profile_active() != undefined) {
+            var _i = menu_profile_ach_at(menu_profile_panel(_m, _s2), _nav.ptr_x, _nav.ptr_y);
+            if (_i >= 0) { _s2.ach_sel = _i; ui_sfx("move"); }
+        }
         return false;   // el resto lo maneja el motor
     };
-    _s.draw_extra = function(_m) {
-        var _top = ui_menu_top(_m);
-        menu_profile_draw(_m, _top);
-        if (_top.tab != 0) ui_button_draw(ui_corner_button_rect(true), text("common.back_button"));
-    };
+    _s.draw_extra = function(_m) { menu_profile_draw(_m, ui_menu_top(_m)); };
     _s.refresh(_s);
     return _s;
 }
@@ -195,7 +194,7 @@ function menu_profile_draw(_m, _s) {
     switch (_s.tab) {
         case 0: menu_profile_draw_summary(_p, _r); break;
         case 1: menu_profile_draw_lines(menu_profile_stat_lines(_p), _r); break;
-        case 2: menu_profile_draw_achievements(_p, _r); break;
+        case 2: menu_profile_draw_achievements(_p, _r, _s[$ "ach_sel"] ?? -1); break;
         case 3: menu_profile_draw_hats(_p, _r); break;
     }
 }
@@ -269,10 +268,12 @@ function menu_profile_draw_lines(_lines, _r) {
     var _maxw = 0;
     for (var i = 0; i < _n; i++) _maxw = max(_maxw, string_width(_lines[i][0]));
     var _w = _r[2] - _r[0], _h = _r[3] - _r[1];
-    var _s1 = text_fit_scale(_maxw, _n, _lh, _w, _h, ui_scale());
-    var _s2 = text_fit_scale(_maxw, ceil(_n / 2), _lh, _w / 2 - 8, _h, ui_scale());
-    var _cols = (_s2 > _s1) ? 2 : 1;
-    var _sc = ui_text_scale(max(_s1, _s2));
+    var _best = 0, _cols = 1;   // en 1, 2 o 3 columnas: la que deje la letra más grande
+    for (var c = 1; c <= 3; c++) {
+        var _sc0 = text_fit_scale(_maxw, ceil(_n / c), _lh, _w / c - 8 * ui_scale(), _h, ui_scale());
+        if (_sc0 > _best + 0.01) { _best = _sc0; _cols = c; }
+    }
+    var _sc = ui_text_scale(_best);
     var _per_col = ceil(_n / _cols);
     for (var i = 0; i < _n; i++) {
         menu_profile_text(_r[0] + (i div _per_col) * (_w / _cols), _r[1] + (i mod _per_col) * _lh * _sc,
@@ -280,56 +281,89 @@ function menu_profile_draw_lines(_lines, _r) {
     }
 }
 
-/// @desc Logros como tarjetas: nombre, qué hay que hacer con el progreso ("3 / 10") y una barra fina; dorada con *
-///       si ya está. En 2 o 3 columnas, la que deje la letra más grande.
-function menu_profile_draw_achievements(_p, _r) {
+/// @desc Dónde va cada tarjeta de logro dentro de _r (lo usan el dibujo y el toque): columnas, filas, tamaño, letra.
+///       compact (celular, si así la letra sale más grande): la tarjeta lleva solo nombre y progreso, y la descripción
+///       del logro tocado va en un renglón abajo del panel.
+function menu_profile_ach_geom(_r) {
     var _n = array_length(global.achievements);
-    if (_n == 0) return;
     draw_set_font(fnt_body);
-    var _lh = string_height("M");
-    var _lines = 2.7;   // nombre + descripción + barra fina
-    var _gap = 6 * ui_scale();
-    var _maxw = 0;
+    var _lh = string_height("M"), _gap = (touch_enabled() ? 3 : 6) * ui_scale();   // celular: tarjetas más juntas, letra más grande
+    var _mw_full = 0, _mw_short = 0;
     for (var i = 0; i < _n; i++) {
         var _a = global.achievements[i];
-        _maxw = max(_maxw, string_width("* " + text("ach." + _a.id + ".name")),
-                    string_width(text("ach." + _a.id + ".desc") + "   " + string(_a.goal) + " / " + string(_a.goal)));
+        var _num = "   " + string(_a.goal) + " / " + string(_a.goal);
+        _mw_full = max(_mw_full, string_width("* " + text("ach." + _a.id + ".name")), string_width(text("ach." + _a.id + ".desc") + _num));
+        _mw_short = max(_mw_short, string_width("* " + text("ach." + _a.id + ".name") + _num));
     }
-    var _best = 0, _cols = 2;
-    for (var c = 2; c <= 3; c++) {
-        var _cw0 = ((_r[2] - _r[0]) - _gap * (c - 1)) / c;
-        var _rows0 = ceil(_n / c);
-        var _ch0 = ((_r[3] - _r[1]) - _gap * (_rows0 - 1)) / _rows0;
-        var _s0 = text_fit_scale(_maxw, _lines, _lh, _cw0 - 12 * ui_scale(), _ch0, ui_scale());
-        if (_s0 > _best + 0.01) { _best = _s0; _cols = c; }
+    var _g = { n: _n, gap: _gap, lh: _lh, compact: false, sc: 0, cols: 2, desc_h: 0 };
+    for (var k = 0; k < 2; k++) {   // k = 0: tarjeta completa (2,7 renglones); k = 1: compacta (1,5) + renglón abajo
+        if (k == 1 && !touch_enabled()) break;
+        var _lines = (k == 0) ? 2.7 : 1.2, _mw = (k == 0) ? _mw_full : _mw_short;
+        for (var c = 2; c <= 3; c++) {
+            var _rows = ceil(_n / c);
+            var _hh = (_r[3] - _r[1]) - ((k == 1) ? _lh * ui_scale() * 1.2 : 0);
+            var _cw0 = ((_r[2] - _r[0]) - _gap * (c - 1)) / c;
+            var _ch0 = (_hh - _gap * (_rows - 1)) / _rows;
+            var _s0 = ui_text_scale(text_fit_scale(_mw, _lines, _lh, _cw0 - 12 * ui_scale(), _ch0, ui_scale()));
+            if (_s0 > _g.sc) { _g.sc = _s0; _g.cols = c; _g.compact = (k == 1); _g.lines = _lines; }
+        }
     }
-    var _rows = ceil(_n / _cols);
-    var _cw = ((_r[2] - _r[0]) - _gap * (_cols - 1)) / _cols;
-    var _ch = ((_r[3] - _r[1]) - _gap * (_rows - 1)) / _rows;
-    var _sc = ui_text_scale(_best);
+    _g.rows = ceil(_n / _g.cols);
+    _g.desc_h = _g.compact ? _lh * ui_scale() * 1.2 : 0;
+    _g.cw = ((_r[2] - _r[0]) - _gap * (_g.cols - 1)) / _g.cols;
+    _g.ch = ((_r[3] - _r[1]) - _g.desc_h - _gap * (_g.rows - 1)) / _g.rows;
+    return _g;
+}
+
+/// @desc Qué tarjeta de logro está debajo de (_x, _y), o -1.
+function menu_profile_ach_at(_r, _x, _y) {
+    var _g = menu_profile_ach_geom(_r);
+    for (var i = 0; i < _g.n; i++) {
+        var _x1 = _r[0] + (i mod _g.cols) * (_g.cw + _g.gap), _y1 = _r[1] + (i div _g.cols) * (_g.ch + _g.gap);
+        if (point_in_rectangle(_x, _y, _x1, _y1, _x1 + _g.cw, _y1 + _g.ch)) return i;
+    }
+    return -1;
+}
+
+/// @desc Logros como tarjetas: nombre, qué hay que hacer con el progreso ("3 / 10") y una barra fina; dorada con *
+///       si ya está. _sel = el tocado (en modo compacto, su descripción va abajo).
+function menu_profile_draw_achievements(_p, _r, _sel = -1) {
+    var _n = array_length(global.achievements);
+    if (_n == 0) return;
+    var _g = menu_profile_ach_geom(_r);
+    var _sc = _g.sc, _lh = _g.lh, _cw = _g.cw, _ch = _g.ch, _gap = _g.gap, _cols = _g.cols;
     for (var i = 0; i < _n; i++) {
         var _a = global.achievements[i];
         var _done = achievement_done(_p, _a.id);
         var _prog = clamp(achievement_progress(_p, _a) / max(1, _a.goal), 0, 1);
         var _x1 = _r[0] + (i mod _cols) * (_cw + _gap), _y1 = _r[1] + (i div _cols) * (_ch + _gap);
         var _x2 = _x1 + _cw, _y2 = _y1 + _ch;
-        var _edge = _done ? TV_COL_GOLD : c_dkgray;
+        var _edge = (i == _sel) ? TV_COL_TICKER : (_done ? TV_COL_GOLD : c_dkgray);
         draw_set_alpha(0.85);
         var _rr = UI_PANEL_ROUND * ui_scale();
         ui_rrect(_x1, _y1, _x2, _y2, _rr, UI_PLATE_INK);
         draw_set_alpha(1);
         ui_rrect(_x1, _y1, _x2, _y2, _rr, _edge, true);
         if (_done) draw_rectangle_colour(_x1 + 1, _y1 + 1, _x1 + 3 * ui_scale(), _y2 - 1, TV_COL_GOLD, TV_COL_GOLD, TV_COL_GOLD, TV_COL_GOLD, false);
-        var _tx = _x1 + 6 * ui_scale(), _ty = _y1 + (_ch - _lines * _lh * _sc) / 2;
-        var _name = (_done ? "* " : "") + text("ach." + _a.id + ".name");
-        _ty += menu_profile_text(_tx, _ty, _name, _done ? TV_COL_GOLD : c_white, fnt_body, _sc / ui_scale());
+        var _tx = _x1 + 6 * ui_scale(), _ty = _y1 + (_ch - _g.lines * _lh * _sc) / 2;
         var _num = string(min(achievement_progress(_p, _a), _a.goal)) + " / " + string(_a.goal);
-        _ty += menu_profile_text(_tx, _ty, text("ach." + _a.id + ".desc") + "   " + _num, c_ltgray, fnt_body, _sc / ui_scale()) * 1.1;
+        var _name = (_done ? "* " : "") + text("ach." + _a.id + ".name");
+        if (_g.compact) {
+            _ty += menu_profile_text(_tx, _ty, _name + "   " + _num, _done ? TV_COL_GOLD : c_white, fnt_body, _sc / ui_scale()) * 1.05;
+        } else {
+            _ty += menu_profile_text(_tx, _ty, _name, _done ? TV_COL_GOLD : c_white, fnt_body, _sc / ui_scale());
+            _ty += menu_profile_text(_tx, _ty, text("ach." + _a.id + ".desc") + "   " + _num, c_ltgray, fnt_body, _sc / ui_scale()) * 1.1;
+        }
         // Barra fina de progreso.
-        var _bw = _x2 - _tx - 6 * ui_scale(), _bh = max(2, round(_lh * _sc * 0.4));
+        var _bw = _x2 - _tx - 6 * ui_scale(), _bh = max(2, round(_lh * _sc * (_g.compact ? 0.18 : 0.3)));
         var _fc = _done ? TV_COL_GOLD : TV_COL_TICKER;
         draw_rectangle_colour(_tx, _ty, _tx + _bw, _ty + _bh, c_black, c_black, c_black, c_black, false);
         if (_prog > 0) draw_rectangle_colour(_tx, _ty, _tx + _bw * _prog, _ty + _bh, _fc, _fc, _fc, _fc, false);
+    }
+    if (_g.compact) {   // la descripción del tocado (o cómo verla)
+        var _str = (_sel >= 0 && _sel < _n) ? text("ach." + global.achievements[_sel].id + ".name") + ": " + text("ach." + global.achievements[_sel].id + ".desc")
+                                            : text("profile.ach_tap");
+        menu_profile_text(_r[0], _r[3] - _g.desc_h, _str, (_sel >= 0) ? TV_COL_GOLD : c_ltgray, fnt_body, 1, _r[2] - _r[0]);
     }
     draw_set_halign(fa_left);
     draw_set_valign(fa_top);
