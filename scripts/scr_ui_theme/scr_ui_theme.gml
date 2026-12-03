@@ -29,7 +29,7 @@ function ui_sfx(_key) {
 
 /// @desc Dibuja un sprite como NINE-SLICE en _rect [x1, y1, x2, y2]: las esquinas a escala _s, los bordes y el centro
 ///       estirados. _b = borde en px del sprite. (Sin depender de la opción Nine Slice del IDE.)
-function ui_draw_nine(_spr, _frame, _rect, _b, _s, _alpha = 1) {
+function ui_draw_nine(_spr, _frame, _rect, _b, _s, _alpha = 1, _center = true) {
     var _sw = sprite_get_width(_spr), _sh = sprite_get_height(_spr);
     var _d = _b * _s;
     var _x = [_rect[0], _rect[0] + _d, _rect[2] - _d];
@@ -42,6 +42,7 @@ function ui_draw_nine(_spr, _frame, _rect, _b, _s, _alpha = 1) {
     var _ph = [_b, _sh - 2 * _b, _b];
     for (var j = 0; j < 3; j++) {
         for (var i = 0; i < 3; i++) {
+            if (!_center && i == 1 && j == 1) continue;   // centro hueco: estirado x75 sangraba el borde (cuadraditos en las esquinas)
             draw_sprite_part_ext(_spr, _frame, _sx[i], _sy[j], _pw[i], _ph[j], _x[i], _y[j],
                                  _dw[i] / _pw[i], _dh[j] / _ph[j], c_white, _alpha);
         }
@@ -84,13 +85,13 @@ function menu_theme_draw(_program, _info = {}, _dim = false) {
     draw_rectangle_colour(0, 0, _w, _h, c_black, c_black, c_black, c_black, false);
     tv_render(_program, _info);
     var _r = ui_tv_fit([_b, _b, _w - _b, _h - _b], TV_W, TV_H);
-    tv_draw(_r[0], _r[1], _r[2] - _r[0], _r[3] - _r[1]);
+    tv_draw(_r[0], _r[1], _r[2] - _r[0], _r[3] - _r[1], TV_CRT_STRENGTH, make_colour_rgb(52, 50, 56));   // esquinas del color del marco
     if (_dim) {
         draw_set_alpha(UI_TV_DIM_ALPHA);
         draw_rectangle_colour(_r[0], _r[1], _r[2], _r[3], c_black, c_black, c_black, c_black, false);
         draw_set_alpha(1);
     }
-    ui_draw_nine(spr_menu_tv_frame, 0, [0, 0, _w, _h], UI_TV_FRAME_BORDER, _fs);
+    ui_draw_nine(spr_menu_tv_frame, 0, [0, 0, _w, _h], UI_TV_FRAME_BORDER, _fs, 1, false);
 }
 
 /// @desc Programa del canal: Trash City de noche (reflectores, ventanas que se prenden, un mapache que cruza).

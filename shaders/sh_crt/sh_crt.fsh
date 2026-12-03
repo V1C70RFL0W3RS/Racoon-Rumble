@@ -6,6 +6,7 @@ varying vec4 v_vColour;
 uniform vec2  u_res;        // tamaño de la imagen del canal (320x180)
 uniform float u_time;       // segundos (para el parpadeo)
 uniform float u_strength;   // 0..1: cuánto efecto
+uniform vec3  u_edge;       // color de lo que la curva deja afuera (negro; en el menú, el del marco)
 
 void main()
 {
@@ -15,9 +16,12 @@ void main()
     vec2 c = v_vTexcoord * 2.0 - 1.0;
     c *= 1.0 + u_strength * 0.06 * (c.yx * c.yx);
     vec2 uv = c * 0.5 + 0.5;
-    // Las esquinas que la curva deja afuera se rellenan con el borde de la imagen (antes quedaban
-    // cuadraditos negros en las 4 esquinas de la tele; la viñeta ya las oscurece de forma pareja).
-    uv = clamp(uv, vec2(0.0), vec2(1.0));
+    if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
+        // Fuera de la pantalla curva. En el menú se pinta del color del marco: así las esquinas quedan
+        // como el borde redondeado de una tele vieja (en negro se veían cuadraditos).
+        gl_FragColor = vec4(u_edge, 1.0) * v_vColour;
+        return;
+    }
 
     // Aberración de color: rojo y azul apenas corridos a los costados (poca: corre las letras).
     float off = u_strength * 0.4 / u_res.x;
