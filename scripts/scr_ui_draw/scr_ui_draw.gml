@@ -288,8 +288,8 @@ function ui_list_draw(_list) {
 /// @desc Botón de texto en una esquina de arriba (GUI), p. ej. "[ VOLVER ]". Devuelve su rectángulo
 ///       [x1, y1, x2, y2]; con ui_button_tapped se sabe si lo tocaron.
 function ui_corner_button_rect(_right = false) {
-    var _h = max(32 * ui_scale(), display_get_gui_height() * 0.06);
-    var _w = _h * 5;
+    var _h = max(32 * ui_scale(), display_get_gui_height() * 0.06, touch_enabled() ? ui_touch_min_px() : 0);   // con dedo, tocable
+    var _w = _h * (touch_enabled() ? 3 : 5);
     var _x = _right ? display_get_gui_width() - 12 - _w : 12;
     return [_x, 12, _x + _w, 12 + _h];
 }
@@ -356,4 +356,12 @@ function ui_rrect(_x1, _y1, _x2, _y2, _r, _col, _outline = false) {
 /// @desc DPI de la pantalla. Las capturas de prueba de celular (RR_SMOKE_PHONE) lo fingen para ver el tamaño real.
 function ui_dpi() {
     return global[$ "smoke_dpi"] ?? display_get_dpi_y();
+}
+
+/// @desc Escala para bloques de texto que tienen que entrar en un panel: entera desde x2; entre x1 y x2 se permite
+///       x1,5 (con la fuente sin antialias se sigue viendo nítida y en el celular la diferencia es grande).
+function ui_text_scale(_s) {
+    if (_s >= 2) return floor(_s);
+    if (_s >= 1.5) return 1.5;
+    return (_s >= 1) ? 1 : _s;
 }

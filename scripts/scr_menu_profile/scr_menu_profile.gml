@@ -27,11 +27,14 @@ function menu_screen_profile() {
     var _s = { id: "profile", title: "profile.screen", tab: 0, hint_right: true, built: "", layout: "column", style: "plate", fit: true,
                tabs: ["profile.tab_summary", "profile.tab_stats", "profile.tab_ach", "profile.tab_hats"] };
     _s.on_tab = method({ s: _s }, function(_m, _d) { s.tab = (s.tab + _d + 4) mod 4; s.focus = 0; s.refresh(s); });
-    _s.area = function() {   // columna de botones a la derecha
+    // Resumen: columna de botones a la derecha. Estadísticas, Logros y Gorros: pestañas y Volver arriba a todo el
+    // ancho, y el contenido en un panel ancho debajo (así la letra entra más grande, sobre todo en el celular).
+    _s.area = method({ s: _s }, function() {
         var _safe = ui_safe_rect();
         var _w = _safe[2] - _safe[0], _h = _safe[3] - _safe[1];
-        return [_safe[0] + _w * UI_PROFILE_COL_X, _safe[1] + _h * UI_PROFILE_TOP, _safe[2] - _w * 0.03, _safe[1] + _h * UI_PROFILE_TOP];
-    };
+        var _x1 = (s.tab == 0) ? _safe[0] + _w * UI_PROFILE_COL_X : _safe[0] + _w * 0.06;
+        return [_x1, _safe[1] + _h * UI_PROFILE_TOP, _safe[2] - _w * 0.03, _safe[1] + _h * UI_PROFILE_TOP];
+    });
     // Se rearma si cambia la pestaña o el perfil (nombre, cantidad de perfiles...).
     _s.refresh = function(_sc) {
         var _p = profile_active();
@@ -57,14 +60,23 @@ function menu_screen_profile() {
                 }));
             }
         }
-        array_push(_items, ui_button("common.back", function(_m) { ui_menu_pop(_m); }, { icon: UI_ICON.BACK }));
+        // En Estadísticas, Logros y Gorros, Volver va en la esquina (así el panel tiene más alto).
+        if (_sc.tab == 0) array_push(_items, ui_button("common.back", function(_m) { ui_menu_pop(_m); }, { icon: UI_ICON.BACK }));
         _sc.items = _items;
         // El foco se queda donde estaba; si ese botón ya no se ve (Borrar con un solo perfil), el de arriba.
         var _f = clamp(_sc[$ "focus"] ?? 0, 0, array_length(_items) - 1);
         while (_f > 0 && variable_struct_exists(_items[_f], "visible") && !_items[_f].visible()) _f--;
         _sc.focus = _f;
     };
-    _s.draw_extra = function(_m) { menu_profile_draw(ui_menu_top(_m)); };
+    _s.custom_step = function(_m, _nav) {
+        if (ui_menu_top(_m).tab != 0 && ui_button_tapped(ui_corner_button_rect(true))) { ui_menu_pop(_m); return true; }
+        return false;   // el resto lo maneja el motor
+    };
+    _s.draw_extra = function(_m) {
+        var _top = ui_menu_top(_m);
+        menu_profile_draw(_m, _top);
+        if (_top.tab != 0) ui_button_draw(ui_corner_button_rect(true), text("common.back_button"));
+    };
     _s.refresh(_s);
     return _s;
 }
@@ -162,17 +174,23 @@ function menu_screen_profile_pick() {
 // =============================================================================
 
 /// @desc Panel izquierdo: [x1, y1, x2, y2] en la GUI.
-function menu_profile_panel() {
+function menu_profile_panel(_m = undefined, _s = undefined) {
     var _safe = ui_safe_rect();
     var _w = _safe[2] - _safe[0], _h = _safe[3] - _safe[1];
-    return [_safe[0] + _w * 0.06, _safe[1] + _h * UI_PROFILE_TOP, _safe[0] + _w * (UI_PROFILE_COL_X - 0.03), _safe[1] + _h * UI_PLATES_BOTTOM];
+    var _bottom = _safe[1] + _h * UI_PLATES_BOTTOM;
+    if (_s != undefined && _s.tab != 0) {   // a todo el ancho, debajo de las pestañas y Volver
+        var _rs = ui_menu_rects(_m, _s), _y = _safe[1] + _h * UI_PROFILE_TOP;
+        for (var i = 0; i < array_length(_rs); i++) _y = max(_y, _rs[i][3]);
+        return [_safe[0] + _w * 0.06, _y + UI_PANEL_PAD * ui_scale() * 3, _safe[2] - _w * 0.03, _bottom];
+    }
+    return [_safe[0] + _w * 0.06, _safe[1] + _h * UI_PROFILE_TOP, _safe[0] + _w * (UI_PROFILE_COL_X - 0.03), _bottom];
 }
 
-function menu_profile_draw(_s) {
+function menu_profile_draw(_m, _s) {
     var _p = profile_active();
     if ((_s[$ "notice"] ?? "") != "" && current_time < (_s[$ "notice_until"] ?? 0)) ui_draw_body(_s.notice, UI_PROFILE_NOTICE_Y, TV_COL_GOLD);
     if (_p == undefined) { menu_profile_draw_none(menu_profile_panel()); return; }
-    var _r = menu_profile_panel();
+    var _r = menu_profile_panel(_m, _s);
     ui_draw_panel(_r[0], _r[1], _r[2], _r[3]);
     switch (_s.tab) {
         case 0: menu_profile_draw_summary(_p, _r); break;
@@ -254,7 +272,7 @@ function menu_profile_draw_lines(_lines, _r) {
     var _s1 = text_fit_scale(_maxw, _n, _lh, _w, _h, ui_scale());
     var _s2 = text_fit_scale(_maxw, ceil(_n / 2), _lh, _w / 2 - 8, _h, ui_scale());
     var _cols = (_s2 > _s1) ? 2 : 1;
-    var _sc = ui_int_scale(max(_s1, _s2));
+    var _sc = ui_text_scale(max(_s1, _s2));
     var _per_col = ceil(_n / _cols);
     for (var i = 0; i < _n; i++) {
         menu_profile_text(_r[0] + (i div _per_col) * (_w / _cols), _r[1] + (i mod _per_col) * _lh * _sc,
@@ -262,22 +280,33 @@ function menu_profile_draw_lines(_lines, _r) {
     }
 }
 
-/// @desc Logros como tarjetas: nombre, qué hay que hacer y una barra de progreso; dorada con ★ si ya está.
+/// @desc Logros como tarjetas: nombre, qué hay que hacer con el progreso ("3 / 10") y una barra fina; dorada con *
+///       si ya está. En 2 o 3 columnas, la que deje la letra más grande.
 function menu_profile_draw_achievements(_p, _r) {
     var _n = array_length(global.achievements);
     if (_n == 0) return;
-    var _cols = 2, _gap = 6 * ui_scale();
-    var _rows = ceil(_n / _cols);
-    var _cw = ((_r[2] - _r[0]) - _gap * (_cols - 1)) / _cols;
-    var _ch = min(((_r[3] - _r[1]) - _gap * (_rows - 1)) / _rows, _cw * 0.4);
     draw_set_font(fnt_body);
     var _lh = string_height("M");
+    var _lines = 2.7;   // nombre + descripción + barra fina
+    var _gap = 6 * ui_scale();
     var _maxw = 0;
     for (var i = 0; i < _n; i++) {
         var _a = global.achievements[i];
-        _maxw = max(_maxw, string_width(text("ach." + _a.id + ".name")) * 1.15, string_width(text("ach." + _a.id + ".desc")));
+        _maxw = max(_maxw, string_width("* " + text("ach." + _a.id + ".name")),
+                    string_width(text("ach." + _a.id + ".desc") + "   " + string(_a.goal) + " / " + string(_a.goal)));
     }
-    var _sc = ui_int_scale(text_fit_scale(_maxw, 3.4, _lh, _cw - 16, _ch, ui_scale()));   // nombre + descripción + barra
+    var _best = 0, _cols = 2;
+    for (var c = 2; c <= 3; c++) {
+        var _cw0 = ((_r[2] - _r[0]) - _gap * (c - 1)) / c;
+        var _rows0 = ceil(_n / c);
+        var _ch0 = ((_r[3] - _r[1]) - _gap * (_rows0 - 1)) / _rows0;
+        var _s0 = text_fit_scale(_maxw, _lines, _lh, _cw0 - 12 * ui_scale(), _ch0, ui_scale());
+        if (_s0 > _best + 0.01) { _best = _s0; _cols = c; }
+    }
+    var _rows = ceil(_n / _cols);
+    var _cw = ((_r[2] - _r[0]) - _gap * (_cols - 1)) / _cols;
+    var _ch = ((_r[3] - _r[1]) - _gap * (_rows - 1)) / _rows;
+    var _sc = ui_text_scale(_best);
     for (var i = 0; i < _n; i++) {
         var _a = global.achievements[i];
         var _done = achievement_done(_p, _a.id);
@@ -290,26 +319,20 @@ function menu_profile_draw_achievements(_p, _r) {
         ui_rrect(_x1, _y1, _x2, _y2, _rr, UI_PLATE_INK);
         draw_set_alpha(1);
         ui_rrect(_x1, _y1, _x2, _y2, _rr, _edge, true);
-        if (_done) draw_rectangle_colour(_x1 + 1, _y1 + 1, _x1 + 4 * ui_scale(), _y2 - 1, TV_COL_GOLD, TV_COL_GOLD, TV_COL_GOLD, TV_COL_GOLD, false);
-        var _tx = _x1 + 8 * ui_scale(), _ty = _y1 + (_ch - 3.4 * _lh * _sc) / 2;
+        if (_done) draw_rectangle_colour(_x1 + 1, _y1 + 1, _x1 + 3 * ui_scale(), _y2 - 1, TV_COL_GOLD, TV_COL_GOLD, TV_COL_GOLD, TV_COL_GOLD, false);
+        var _tx = _x1 + 6 * ui_scale(), _ty = _y1 + (_ch - _lines * _lh * _sc) / 2;
         var _name = (_done ? "* " : "") + text("ach." + _a.id + ".name");
-        _ty += menu_profile_text(_tx, _ty, _name, _done ? TV_COL_GOLD : c_white, fnt_body, _sc / ui_scale()) * 1.1;
-        _ty += menu_profile_text(_tx, _ty, text("ach." + _a.id + ".desc"), c_ltgray, fnt_body, _sc / ui_scale()) * 1.15;
-        // Barra de progreso con el número adentro.
-        var _bw = _x2 - _tx - 8 * ui_scale(), _bh = _lh * _sc * 0.9;
-        draw_rectangle_colour(_tx, _ty, _tx + _bw, _ty + _bh, c_black, c_black, c_black, c_black, false);
-        var _fc = _done ? TV_COL_GOLD : TV_COL_TICKER;
-        if (_prog > 0) draw_rectangle_colour(_tx, _ty, _tx + _bw * _prog, _ty + _bh, _fc, _fc, _fc, _fc, false);
-        draw_rectangle_colour(_tx, _ty, _tx + _bw, _ty + _bh, c_gray, c_gray, c_gray, c_gray, true);
-        draw_set_halign(fa_center);
-        draw_set_valign(fa_middle);
-        var _ns = _sc;
+        _ty += menu_profile_text(_tx, _ty, _name, _done ? TV_COL_GOLD : c_white, fnt_body, _sc / ui_scale());
         var _num = string(min(achievement_progress(_p, _a), _a.goal)) + " / " + string(_a.goal);
-        draw_text_transformed_colour(_tx + _bw / 2 + 1, _ty + _bh / 2 + 1, _num, _ns, _ns, 0, c_black, c_black, c_black, c_black, 1);
-        draw_text_transformed_colour(_tx + _bw / 2, _ty + _bh / 2, _num, _ns, _ns, 0, c_white, c_white, c_white, c_white, 1);
-        draw_set_halign(fa_left);
-        draw_set_valign(fa_top);
+        _ty += menu_profile_text(_tx, _ty, text("ach." + _a.id + ".desc") + "   " + _num, c_ltgray, fnt_body, _sc / ui_scale()) * 1.1;
+        // Barra fina de progreso.
+        var _bw = _x2 - _tx - 6 * ui_scale(), _bh = max(2, round(_lh * _sc * 0.4));
+        var _fc = _done ? TV_COL_GOLD : TV_COL_TICKER;
+        draw_rectangle_colour(_tx, _ty, _tx + _bw, _ty + _bh, c_black, c_black, c_black, c_black, false);
+        if (_prog > 0) draw_rectangle_colour(_tx, _ty, _tx + _bw * _prog, _ty + _bh, _fc, _fc, _fc, _fc, false);
     }
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
 }
 
 /// @desc La colección: los que tiene a color, los que no en silueta con "?", el puesto con un marco dorado.

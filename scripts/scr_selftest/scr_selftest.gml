@@ -1192,6 +1192,16 @@ function selftest_smoke_screen(_m) {
             call_later(40, time_source_units_frames, function() { with (obj_menu_controller) selftest_smoke_click(menu, "keyboard.ok", true); });
             call_later(41, time_source_units_frames, function() { with (obj_menu_controller) { selftest_smoke_click(menu, "keyboard.ok", false); show_debug_message("DBG después de OK arriba " + string(ui_menu_top(menu)[$ "id"]) + " perfiles " + string(profiles_count())); } });
             break;
+        case "profile_tab": {   // la ficha en la pestaña RR_SMOKE_TAB (0 resumen, 1 estadísticas, 2 logros, 3 gorros)
+            selftest_demo_profiles();
+            while (array_length(_m.stack) > 1) ui_menu_pop(_m);
+            ui_menu_push(_m, menu_screen_profile());
+            var _ps = ui_menu_top(_m);
+            _ps.tab = real(environment_get_variable("RR_SMOKE_TAB"));
+            _ps.built = "";
+            _ps.refresh(_ps);
+            break;
+        }
         case "profile_click":   // la ficha: "toca" Cambiar perfil y después VICTOR por el motor (como el mouse)
             selftest_demo_profiles();
             while (array_length(_m.stack) > 1) ui_menu_pop(_m);
@@ -1703,7 +1713,7 @@ function test_profile_screen_tabs() {
     selftest_check("perfil: Borrar también con un solo perfil", array_contains(_l, "profile.delete"));
     var _s = ui_menu_top(_m);
     _s.on_tab(_m, 1);
-    selftest_eq("perfil: estadísticas = pestañas y volver", array_length(selftest_visible_labels(_m)), 2);
+    selftest_eq("perfil: estadísticas = solo las pestañas (Volver va en la esquina)", array_length(selftest_visible_labels(_m)), 1);
     _s.on_tab(_m, -2);
     selftest_eq("perfil: pestañas dan la vuelta", _s.tab, 3);
 }

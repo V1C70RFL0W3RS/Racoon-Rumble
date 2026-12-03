@@ -360,13 +360,15 @@ function touch_editor_tools() {
 function touch_editor_tool_rects() {
     var _safe = ui_safe_rect();
     var _n = array_length(touch_editor_tools());
+    // En dos filas: en una sola, ocho botones salían tan angostos que la letra quedaba diminuta.
+    var _cols = ceil(_n / 2);
     var _g = round((_safe[2] - _safe[0]) * 0.008);
-    var _w = ((_safe[2] - _safe[0]) - _g * (_n - 1)) / _n;
+    var _w = ((_safe[2] - _safe[0]) - _g * (_cols - 1)) / _cols;
     var _h = ui_menu_row_h();
     var _out = [];
     for (var i = 0; i < _n; i++) {
-        var _x = _safe[0] + i * (_w + _g);
-        array_push(_out, [_x, _safe[1], _x + _w, _safe[1] + _h]);
+        var _x = _safe[0] + (i mod _cols) * (_w + _g), _y = _safe[1] + (i div _cols) * (_h + _g);
+        array_push(_out, [_x, _y, _x + _w, _y + _h]);
     }
     return _out;
 }
@@ -446,14 +448,17 @@ function menu_screen_touch_editor() {
             for (var q = 0; q < 3; q++) draw_circle_colour(_cx, _cy, _r * TOUCH_HIT_SCALE - q, _ring, _ring, true);
         }
         // Barra de herramientas.
-        var _tools = touch_editor_tools(), _rects = touch_editor_tool_rects(), _scl = ui_scale();
+        var _tools = touch_editor_tools(), _rects = touch_editor_tool_rects();
+        // Letra según el alto del botón (los botones del celular miden en mm: con ui_scale salía diminuta).
+        var _scl = max(ui_scale(), ui_text_scale((_rects[0][3] - _rects[0][1]) * 0.42 / max(1, global.ui_font_h)));
         for (var i = 0; i < array_length(_rects); i++) {
             var _primary = (_tools[i][0] == "touch_edit.save");
             ui_draw_plate(_rects[i], false, text(_tools[i][0]), _scl, false, { primary: _primary });
         }
         var _tl = text("touch_edit.size", { n: round(_s2.work.items[$ _s2.sel].s * 100) }) + "    "
                 + text("touch_edit.alpha", { n: round(_s2.work.alpha * 100) });
-        ui_draw_body(_tl, 0.18, TV_COL_TICKER);
+        var _rl = _rects[array_length(_rects) - 1];   // debajo de la barra de herramientas
+        ui_draw_body(_tl, _rl[3] / display_get_gui_height() + 0.03, TV_COL_TICKER);
     };
     return _s;
 }

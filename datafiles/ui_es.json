@@ -223,7 +223,7 @@
     "trophies": "Trofeos: {n}",
     "hats": "Gorros: {n}/{total}",
     "achs": "Logros: {n}/{total}",
-    "enemy": "Tu peor enemigo: {nombre}",
+    "enemy": "Peor enemigo: {nombre}",
     "nobody": "Nadie",
     "ach_line": "{nombre}  {n}/{meta}  ({desc})",
     "stat": {
@@ -235,11 +235,11 @@
       "stomps": "Pisotones: {n}",
       "crushes": "Cajazos: {n}",
       "multi_kills": "Dobles bajas: {n}",
-      "ragdolls": "Veces que te hiciste el muerto: {n}",
-      "fake_wins": "Rondas ganadas haciéndote el muerto: {n}",
+      "ragdolls": "Te hiciste el muerto: {n}",
+      "fake_wins": "Ganaste fingiendo: {n}",
       "falls": "Caídas del mapa: {n}",
-      "self_kills": "Veces que te mataste solo: {n}",
-      "coins_earned": "Monedas ganadas en total: {n}"
+      "self_kills": "Te mataste solo: {n}",
+      "coins_earned": "Monedas en total: {n}"
     },
     "first": "Crea tu perfil",
     "plaque": "Monedas {monedas}  ·  Trofeos {trofeos}",
