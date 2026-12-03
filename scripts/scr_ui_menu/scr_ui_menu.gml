@@ -193,6 +193,14 @@ function ui_layout_grid_fit(_items, _area, _cols, _row_h, _gap_mult, _bottom, _m
     if (_used > _avail && _used > 0) {
         var _rh = max(_min_h, floor(_row_h * _avail / _used));
         _r = ui_layout_grid(_items, _area, _cols, _rh, round(_rh * _gap_mult));
+        _n = array_length(_r);
+        if (_n > 0 && _r[_n - 1][3] > _bottom) {   // ni así: filas más juntas
+            var _rows = ceil(_n / max(1, _cols));
+            var _g2 = max(1, round(_rh * UI_ROW_GAP_TIGHT));
+            // con piso propio (teletienda: la cinta de abajo) entrar manda: lo justo para que se lea la letra
+            _rh = max(round(global.ui_font_h * ui_scale() * 1.3), floor((_avail - (_rows - 1) * _g2) / max(1, _rows)));
+            _r = ui_layout_grid(_items, _area, _cols, _rh, _g2);
+        }
     }
     return _r;
 }
@@ -224,7 +232,7 @@ function ui_layout_plates(_items, _area, _row_h, _gap) {
 /// @desc Alto de un botón en la GUI: el texto × UI_ROW_TEXT_MULT y, con dedo, al menos UI_TOUCH_MIN_MM.
 function ui_menu_row_h() {
     var _h = global.ui_font_h * ui_scale() * UI_ROW_TEXT_MULT;
-    var _dpi = display_get_dpi_y();
+    var _dpi = ui_dpi();
     if (touch_enabled() && _dpi >= UI_DPI_MIN && _dpi <= UI_DPI_MAX) _h = max(_h, UI_TOUCH_MIN_MM * _dpi / 25.4);
     return round(_h);
 }
@@ -249,7 +257,7 @@ function ui_menu_rects(_m, _s) {
     for (var i = 0; i < array_length(_vis); i++) array_push(_items, _s.items[_vis[i]]);
     if (ui_menu_layout(_s) == "grid") {
         var _bottom = is_method(_s[$ "bottom"]) ? _s.bottom() : _safe[1] + (_safe[3] - _safe[1]) * UI_PLATES_BOTTOM;   // pantalla con su propio piso (teletienda)
-        return ui_layout_grid_fit(_items, _area, _s[$ "cols"] ?? 2, _rh, UI_ROW_GAP_MULT, _bottom, ui_touch_min_px());
+        return ui_layout_grid_fit(_items, _area, _s[$ "cols"] ?? 2, _rh, UI_ROW_GAP_MULT, _bottom, ui_touch_fit_px());
     }
     if (ui_menu_layout(_s) == "lobby") {
         var _sh = _safe[3] - _safe[1];
@@ -268,8 +276,15 @@ function ui_menu_rects(_m, _s) {
             var _avail = _safe[1] + (_safe[3] - _safe[1]) * (touch_enabled() ? UI_PLATES_BOTTOM : UI_MENU_BOTTOM_PC) - _area[1];   // en PC deja lugar a la descripción
             var _total = _n * _rh + (_n - 1) * _gap;
             var _min = round(global.ui_font_h * ui_scale() * 1.15);
-            if (touch_enabled()) _min = max(_min, ui_touch_min_px());
-            if (_total > _avail) _rh = max(_min, floor(_rh * _avail / _total));
+            if (touch_enabled()) _min = max(_min, ui_touch_fit_px());
+            if (_total > _avail) {
+                _rh = max(_min, floor(_rh * _avail / _total));
+                if (_n * _rh + (_n - 1) * round(_rh * UI_ROW_GAP_MULT) > _avail) {   // ni así: filas más juntas
+                    var _g2 = max(1, round(_rh * UI_ROW_GAP_TIGHT));
+                    _rh = max(_min, floor((_avail - (_n - 1) * _g2) / _n));
+                    return ui_layout_compute(_n, _area, _rh, _g2);
+                }
+            }
         }
         return ui_layout_compute(_n, _area, _rh, round(_rh * UI_ROW_GAP_MULT));
     }
@@ -279,7 +294,7 @@ function ui_menu_rects(_m, _s) {
     var _avail = _safe[1] + (_safe[3] - _safe[1]) * (touch_enabled() ? UI_PLATES_BOTTOM : UI_MENU_BOTTOM_PC) - _area[1];   // en PC deja lugar a la descripción
     var _used = (array_length(_r) > 0) ? _r[array_length(_r) - 1][3] - _area[1] : 0;
     if (_used > _avail && _used > 0) {
-        var _rh2 = max(ui_touch_min_px(), floor(_rh * _avail / _used));
+        var _rh2 = max(ui_touch_fit_px(), floor(_rh * _avail / _used));
         _r = ui_layout_plates(_items, _area, _rh2, round(_rh2 * UI_ROW_GAP_MULT));
     }
     return _r;
@@ -287,7 +302,7 @@ function ui_menu_rects(_m, _s) {
 
 /// @desc Lo mínimo que se puede tocar con comodidad, en px de la GUI (48 dp de Android; sin DPI válido, 30 px).
 function ui_touch_min_px() {
-    var _dpi = display_get_dpi_y();
+    var _dpi = ui_dpi();
     return (_dpi >= UI_DPI_MIN && _dpi <= UI_DPI_MAX) ? round(48 * _dpi / 160) : 30;
 }
 
@@ -654,4 +669,11 @@ function ui_menu_draw_switch() {
     draw_set_alpha(0.25 * _k);
     draw_rectangle_colour(0, _y, _gw, _y + _gh * 0.04, c_white, c_white, c_white, c_white, false);
     draw_set_alpha(1);
+}
+
+/// @desc Lo menos que se achica un botón para que una lista larga entre en el celular (40 dp, ~6,4 mm: se sigue
+///       tocando bien). Sin DPI válido, 26 px.
+function ui_touch_fit_px() {
+    var _dpi = ui_dpi();
+    return (_dpi >= UI_DPI_MIN && _dpi <= UI_DPI_MAX) ? round(UI_TOUCH_FIT_DP * _dpi / 160) : 26;
 }

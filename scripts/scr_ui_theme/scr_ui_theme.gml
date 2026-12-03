@@ -86,10 +86,7 @@ function menu_theme_draw(_program, _info = {}, _dim = false) {
     draw_rectangle_colour(0, 0, _w, _h, c_black, c_black, c_black, c_black, false);
     tv_render(_program, _info);
     var _in = [_b, _b, _w - _b, _h - _b];
-    var _r = ui_tv_fit(_in, TV_W, TV_H);
-    // La imagen llena el hueco del marco aunque la ventana no sea justo 16:9 (sin franjas a los costados): se estira
-    // un poco. Solo en pantallas muy distintas (celular muy alargado) queda centrada con márgenes.
-    if ((_r[2] - _r[0]) / (_in[2] - _in[0]) > UI_TV_STRETCH_MIN && (_r[3] - _r[1]) / (_in[3] - _in[1]) > UI_TV_STRETCH_MIN) _r = _in;
+    var _r = tv_screen_rect(_in);
     tv_draw(_r[0], _r[1], _r[2] - _r[0], _r[3] - _r[1]);
     if (_dim) {
         draw_set_alpha(UI_TV_DIM_ALPHA);
@@ -311,3 +308,12 @@ function ui_osd_row(_rect, _focused, _label, _sc) {
     draw_set_valign(fa_top);
 }
 
+
+/// @desc Dónde va la imagen del canal (16:9) dentro de _in: lo llena aunque no sea justo 16:9 (se estira un poco,
+///       sin franjas a los costados; p. ej. un celular 20:9). Solo si es muy distinto queda centrada con márgenes.
+function tv_screen_rect(_in) {
+    var _r = ui_tv_fit(_in, TV_W, TV_H);
+    if ((_r[2] - _r[0]) / max(1, _in[2] - _in[0]) > UI_TV_STRETCH_MIN
+        && (_r[3] - _r[1]) / max(1, _in[3] - _in[1]) > UI_TV_STRETCH_MIN) return _in;
+    return _r;
+}

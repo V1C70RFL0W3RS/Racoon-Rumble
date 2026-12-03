@@ -22,7 +22,7 @@ enum TOUCH_MODE {
 
 /// @desc ¿Este dispositivo es un celular/tablet? Ahí los botones están siempre.
 function touch_is_mobile() {
-    return os_type == os_android || os_type == os_ios;
+    return os_type == os_android || os_type == os_ios || (global[$ "smoke_mobile"] ?? false);   // o una captura de prueba de celular
 }
 
 /// @desc Crea global.touch. Una vez, en el Create de obj_game_manager (después de los ajustes).
@@ -370,7 +370,7 @@ function touch_edit_btn(_key) {
 
 /// @desc Radio mínimo (TOUCH_MIN_MM de diámetro) en px de la GUI; sin DPI válido, 0.
 function touch_min_radius() {
-    var _dpi = display_get_dpi_y();
+    var _dpi = ui_dpi();
     return (_dpi >= UI_DPI_MIN && _dpi <= UI_DPI_MAX) ? TOUCH_MIN_MM / 2 * _dpi / 25.4 : 0;
 }
 

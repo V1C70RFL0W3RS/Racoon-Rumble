@@ -2,10 +2,10 @@
 var _gw = display_get_gui_width();
 var _gh = display_get_gui_height();
 draw_rectangle_colour(0, 0, _gw, _gh, c_black, c_black, c_black, c_black, false);
-var _h  = min(_gh, _gw * TV_H / TV_W);
-var _w  = _h * TV_W / TV_H;
-var _x0 = (_gw - _w) / 2;
-var _y0 = (_gh - _h) / 2;
+var _r  = tv_screen_rect([0, 0, _gw, _gh]);   // en un celular 20:9 se estira un poco a lo ancho: sin franjas
+var _w  = _r[2] - _r[0], _h = _r[3] - _r[1];
+var _x0 = _r[0];
+var _y0 = _r[1];
 tv_render(show_runner_draw, runner);
 tv_draw(_x0, _y0, _w, _h);
 

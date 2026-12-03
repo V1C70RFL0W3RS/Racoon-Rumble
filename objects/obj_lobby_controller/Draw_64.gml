@@ -21,8 +21,10 @@ if (start_timer < LOBBY_START_FRAMES) {
 
 lobby_draw_host_info();   // LAN: la IP del host, para que los demás se unan
 var _n = lobby_count_present();   // sin los que se fueron
-ui_draw_body("Jugadores: " + string(_n) + " / " + string(lobby_get_max_players()), 0.1);
-ui_draw_body("Unirse: ESPACIO (teclado) o A (mando)   ·   Irse: mantener RETROCESO o SELECT", 0.16);
+// En el celular no hay teclado ni mando: sin esa ayuda, y "Jugadores" baja para no quedar debajo del botón de pausa.
+var _touch = touch_enabled();
+ui_draw_body("Jugadores: " + string(_n) + " / " + string(lobby_get_max_players()), _touch ? 0.16 : 0.1);
+if (!_touch) ui_draw_body("Unirse: ESPACIO (teclado) o A (mando)   ·   Irse: mantener RETROCESO o SELECT", 0.16);
 ui_draw_body((_n < LOBBY_MIN_PLAYERS)
     ? "Hacen falta al menos " + string(LOBBY_MIN_PLAYERS) + " jugadores"
     : "Siéntense todos en el sofá para empezar", 0.9);

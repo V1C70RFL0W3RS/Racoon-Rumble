@@ -509,8 +509,10 @@ function shop_draw_program(_sh, _static) {
         // Nombre largo / muchas monedas: se achica para no tapar la placa del vendedor.
         var _room = (_r[2] - _r[0]) - _nw - _rlw - _pad * 2;
         var _is = min(_s, _room / max(1, string_width(_info)));
-        var _iw = string_width(_info) * _is + _pad * 2;
+        var _iw = string_width(_info) * _is + _pad * 3;
         draw_rectangle_colour(_r[2] - _iw, _by, _r[2], _r[3], UI_PLATE_INK, UI_PLATE_INK, UI_PLATE_INK, UI_PLATE_INK, false);
+        var _lw = max(1, round(_s));   // un filete dorado separa las monedas de la cinta que corre
+        draw_rectangle_colour(_r[2] - _iw, _by, _r[2] - _iw + _lw, _r[3], TV_COL_GOLD, TV_COL_GOLD, TV_COL_GOLD, TV_COL_GOLD, false);
         draw_set_halign(fa_right);
         draw_set_valign(fa_middle);
         draw_text_transformed_colour(_r[2] - _pad, (_by + _r[3]) / 2, _info, _is, _is, 0, TV_COL_GOLD, TV_COL_GOLD, TV_COL_GOLD, TV_COL_GOLD, 1);

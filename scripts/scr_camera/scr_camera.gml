@@ -5,6 +5,8 @@
 /// @desc Lleva la cámara, suavemente, hasta encuadrar el rectángulo (_x, _y, _w, _h) en _frames.
 ///       Conviene que el rectángulo sea 16:9 (la TV lo es): si no, se encuadra por el alto.
 function camera_zoom_to(_x, _y, _w, _h, _frames) {
+    var _wa = _h * CAMERA_ASPECT;   // pantalla más ancha que el rectángulo: se agranda a los costados, sin deformar
+    if (_wa > _w) { _x -= (_wa - _w) / 2; _w = _wa; }
     with (obj_camera_controller) {
         zoom = {
             x0: camera_get_view_x(cam), y0: camera_get_view_y(cam),
@@ -39,5 +41,26 @@ function camera_zoom_update(_cam_ctrl) {
         view_h = lerp(_z.h0, _z.h1, _p);
         camera_set_view_size(cam, view_w, view_h);
         camera_set_view_pos(cam, lerp(_z.x0, _z.x1, _p), lerp(_z.y0, _z.y1, _p));
+    }
+}
+
+/// @desc Pantalla más ancha que 16:9 (celular): la imagen del juego toma el ancho de la pantalla, así GameMaker no
+///       le pone franjas negras a los costados. La cámara ve más mundo a los lados con el mismo alto (los mapaches
+///       se ven del mismo tamaño). Se llama en Room Start y en cada Step de obj_camera_controller.
+function camera_aspect() {
+    var _w = window_get_width(), _h = window_get_height();
+    if (_w <= 0 || _h <= 0) return CAMERA_ASPECT_BASE;
+    if (room == rm_podium && PODIUM_ON_TV) return CAMERA_ASPECT_BASE;   // el podio se ve EN la tele (16:9)
+    return clamp(_w / _h, CAMERA_ASPECT_BASE, CAMERA_ASPECT_MAX);
+}
+
+/// @desc El puerto de la vista y la application_surface con el mismo formato que la pantalla.
+function camera_fit_port() {
+    var _hp = view_hport[0];
+    var _wp = round(_hp * CAMERA_ASPECT);
+    if (view_wport[0] != _wp) view_wport[0] = _wp;
+    if (surface_exists(application_surface)
+        && (surface_get_width(application_surface) != _wp || surface_get_height(application_surface) != _hp)) {
+        surface_resize(application_surface, _wp, _hp);
     }
 }

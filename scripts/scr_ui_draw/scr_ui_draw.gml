@@ -11,7 +11,7 @@ global.scribble_keep_font = scribble_fallback_font;
 ///       de Opciones. En el celular se mide en MILÍMETROS: el texto de cuerpo debe medir UI_BODY_TARGET_MM en la
 ///       pantalla, sea cual sea su densidad de píxeles (ver ui_scale_compute).
 function ui_scale() {
-    return ui_scale_compute(display_get_dpi_y(), display_get_gui_height(), global.ui_font_h,
+    return ui_scale_compute(ui_dpi(), display_get_gui_height(), global.ui_font_h,
                             touch_is_mobile(), global.settings.ui_size);
 }
 
@@ -351,4 +351,9 @@ function ui_int_scale(_s) {
 /// @desc Rectángulo de un color (relleno o contorno). _r se ignora: el usuario prefirió las esquinas rectas.
 function ui_rrect(_x1, _y1, _x2, _y2, _r, _col, _outline = false) {
     draw_rectangle_colour(_x1, _y1, _x2, _y2, _col, _col, _col, _col, _outline);
+}
+
+/// @desc DPI de la pantalla. Las capturas de prueba de celular (RR_SMOKE_PHONE) lo fingen para ver el tamaño real.
+function ui_dpi() {
+    return global[$ "smoke_dpi"] ?? display_get_dpi_y();
 }

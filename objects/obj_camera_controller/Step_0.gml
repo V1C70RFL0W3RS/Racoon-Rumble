@@ -1,3 +1,4 @@
+camera_fit_port();   // la pantalla puede cambiar (rotar, ventana): sin franjas (scr_camera)
 // Zoom dirigido (camera_zoom_to): manda sobre todo lo demás mientras dura.
 if (zoom != undefined) { camera_zoom_update(id); exit; }
 if (fixed) exit;   // cámara fija (lobby): la ubicó Room Start y no se mueve

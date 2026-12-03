@@ -1122,6 +1122,12 @@ function test_lobby_corner_click_opens() {
 // =============================================================================
 function selftest_smoke_screen(_m) {
     if (!selftest_smoke()) return;
+    if (environment_get_variable("RR_SMOKE_PHONE") == "1") {   // cualquier pantalla como en un celular 20:9 (táctil)
+        // POCO M8 Pro (2712x1220, ~435 dpi) achicado a la ventana 1600x720: 435 * 720 / 1220 ≈ 257 dpi
+        global.smoke_mobile = true; global.smoke_dpi = 257;
+        global.settings.touch_controls = true;
+        call_later(3, time_source_units_frames, function() { window_set_size(1600, 720); global.settings.touch_controls = true; });
+    }
     switch (environment_get_variable("RR_SMOKE_SCREEN")) {
         case "credits": ui_menu_push(_m, menu_screen_credits()); break;
         case "browse": ui_menu_push(_m, menu_screen_browse()); global.net.status = "Buscando partidas en la red..."; break;
@@ -1614,7 +1620,7 @@ function test_layout_grid_fit() {
     var _r = ui_layout_grid_fit(_items, [0, 0, 210, 0], 2, 100, 0.5, 130, 20);
     selftest_check("grilla: se achica para entrar", _r[3][3] <= 130);
     _r = ui_layout_grid_fit(_items, [0, 0, 210, 0], 2, 100, 0.5, 130, 80);
-    selftest_eq("grilla: no baja del mínimo tocable", _r[0][3] - _r[0][1], 80);
+    selftest_check("grilla: con piso propio, entrar manda sobre el mínimo tocable", _r[3][3] <= 130);
 }
 function test_profile_random_avoid() {
     var _ok = true;

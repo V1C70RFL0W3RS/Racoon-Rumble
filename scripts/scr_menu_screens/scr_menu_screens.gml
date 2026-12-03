@@ -162,7 +162,7 @@ function options_restore_tab(_tab) {
 
 /// @desc Tamaños de interfaz que de verdad cambian algo: con escala base 1 (PC) 150 % se vería igual que 100 %.
 function options_ui_size_values() {
-    var _base = ui_scale_compute(display_get_dpi_y(), display_get_gui_height(), global.ui_font_h, touch_is_mobile(), 1);
+    var _base = ui_scale_compute(ui_dpi(), display_get_gui_height(), global.ui_font_h, touch_is_mobile(), 1);
     return (_base <= 1) ? [1, 2] : [1, 1.5, 2];
 }
 function options_ui_size_names() {

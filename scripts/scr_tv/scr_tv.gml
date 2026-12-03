@@ -105,10 +105,9 @@ function tv_present_world() {
     var _ww = window_get_width();
     var _wh = window_get_height();
     draw_rectangle_colour(0, 0, _ww, _wh, c_black, c_black, c_black, c_black, false);
-    var _h = min(_wh, _ww * TV_H / TV_W);
-    var _w = _h * TV_W / TV_H;
+    var _r = tv_screen_rect([0, 0, _ww, _wh]);
     gpu_set_blendenable(false);
-    tv_draw_surface(_as, (_ww - _w) / 2, (_wh - _h) / 2, _w, _h);
+    tv_draw_surface(_as, _r[0], _r[1], _r[2] - _r[0], _r[3] - _r[1]);
     gpu_set_blendenable(true);
 }
 

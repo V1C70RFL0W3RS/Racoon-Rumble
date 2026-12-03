@@ -1,6 +1,7 @@
 // Cada room tiene su propia cámara nueva; hay que volver a tomarla.
 cam = view_camera[0];
-view_w = CAMERA_VIEW_W;
+camera_fit_port();   // pantalla de celular más ancha: sin franjas (scr_camera)
+view_w = CAMERA_VIEW_H * CAMERA_ASPECT;
 view_h = CAMERA_VIEW_H;
 snap_next = true;
 zoom = undefined;   // un zoom dirigido no sobrevive al cambio de room
@@ -12,8 +13,14 @@ center_y = room_height / 2;
 // Si la room no es 16:9, se muestra un poco de fuera de la room en vez de recortarla.
 fixed = array_contains(CAMERA_FIXED_ROOMS, room);
 if (fixed) {
-    view_h = max(room_height, room_width / CAMERA_ASPECT);
-    view_w = view_h * CAMERA_ASPECT;
+    if (room_width / room_height < CAMERA_ASPECT) {   // pantalla más ancha que la room (celular): se ve entera a lo
+        view_w = room_width;                           // ancho y se recorta arriba (el piso queda a la vista)
+        view_h = view_w / CAMERA_ASPECT;
+        center_y = room_height - view_h / 2;
+    } else {
+        view_h = max(room_height, room_width / CAMERA_ASPECT);
+        view_w = view_h * CAMERA_ASPECT;
+    }
 }
 
 camera_set_view_size(cam, view_w, view_h);

@@ -115,7 +115,7 @@ function ui_tabs(_names, _get, _set) {
     var _w = ui_widget("tabs", "", function(_it, _nav, _rect) {
             var _n = array_length(_it.names);
             if (_nav.clicked) {   // tocó una pestaña: esa
-                _it.set_tab(ui_tabs_index_at(_rect, _n, _nav.ptr_x));
+                _it.set_tab(ui_tabs_index_at(_rect, _it.names, _nav.ptr_x));
                 return;
             }
             var _d = (_nav.dx != 0) ? _nav.dx : (_nav.tab != 0 ? _nav.tab : (_nav.confirm ? 1 : 0));
@@ -158,16 +158,27 @@ function ui_hold_button(_label, _act) {
     return _w;
 }
 
-/// @desc Geometría de las pestañas en placas (la comparten el dibujo y el toque): separación y ancho de cada una.
-function ui_tabs_geom(_rect, _n) {
+/// @desc Geometría de las pestañas en placas (la comparten el dibujo y el toque): separación y, para cada una,
+///       x y ancho. El ancho va según el largo del nombre, así todas entran con la MISMA letra ("Estadísticas" ya
+///       no sale diminuta al lado de "Logros").
+function ui_tabs_geom(_rect, _names) {
+    var _n = array_length(_names);
     var _g = round((_rect[3] - _rect[1]) * 0.15);
-    return { gap: _g, w: ((_rect[2] - _rect[0]) - _g * (_n - 1)) / _n };
+    var _avail = (_rect[2] - _rect[0]) - _g * (_n - 1);
+    draw_set_font(fnt_body);
+    var _pad = string_width("MM"), _tw = array_create(_n, 0), _sum = 0;
+    for (var i = 0; i < _n; i++) { _tw[i] = string_width(text(_names[i])) + _pad; _sum += _tw[i]; }
+    var _xs = array_create(_n, 0), _ws = array_create(_n, 0), _x = _rect[0];
+    for (var i = 0; i < _n; i++) { _ws[i] = _avail * _tw[i] / max(1, _sum); _xs[i] = _x; _x += _ws[i] + _g; }
+    return { gap: _g, xs: _xs, ws: _ws };
 }
 
 /// @desc Qué pestaña está debajo de _x (la más cercana si cae en una separación).
-function ui_tabs_index_at(_rect, _n, _x) {
-    var _ge = ui_tabs_geom(_rect, _n);
-    return clamp(floor((_x - _rect[0] + _ge.gap / 2) / (_ge.w + _ge.gap)), 0, _n - 1);
+function ui_tabs_index_at(_rect, _names, _x) {
+    var _ge = ui_tabs_geom(_rect, _names);
+    var _n = array_length(_names);
+    for (var i = 0; i < _n - 1; i++) if (_x < _ge.xs[i] + _ge.ws[i] + _ge.gap / 2) return i;
+    return _n - 1;
 }
 
 /// @desc Dibuja las pestañas: en placas, una placa por pestaña (la actual amarilla); en el menú de la tele, una fila
@@ -178,11 +189,10 @@ function ui_draw_tabs(_it, _rect, _focused, _sc, _st) {
         ui_draw_button_box(_rect, _focused, "<  " + tv_upper(text(_it.names[_cur])) + "  >   (" + string(_cur + 1) + "/" + string(_n) + ")", _sc, _st);
         return;
     }
-    var _ge = ui_tabs_geom(_rect, _n);
-    var _g = _ge.gap, _w = _ge.w;
+    var _ge = ui_tabs_geom(_rect, _it.names);
     for (var i = 0; i < _n; i++) {
-        var _x = _rect[0] + i * (_w + _g);
-        ui_draw_plate([_x, _rect[1], _x + _w, _rect[3]], _focused && i == _cur, text(_it.names[i]), _sc, false,
+        var _x = _ge.xs[i];
+        ui_draw_plate([_x, _rect[1], _x + _ge.ws[i], _rect[3]], _focused && i == _cur, text(_it.names[i]), _sc, false,
                       { primary: i == _cur });
     }
 }
