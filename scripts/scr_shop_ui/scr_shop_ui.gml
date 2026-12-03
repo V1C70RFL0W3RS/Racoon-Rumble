@@ -42,6 +42,11 @@ function menu_screen_shop_turn(_t) {
         var _g = shop_stage();
         return [_g.x1, _g.tags_y, _g.x2, _g.tags_y];
     };
+    _s.bottom = function() {   // los botones terminan arriba de la cinta del vendedor (si no, LISTO quedaba tapado)
+        var _r = shop_ad_rect(), _sc = ui_scale();
+        draw_set_font(fnt_body);
+        return _r[3] - string_height("M") * _sc - 6 * _sc - 4 * _sc;
+    };
     _s.refresh = function(_sc) {   // moverse a otro gorro cancela la pregunta "¿Comprar?"
         if (_sc.focus != _sc.last_focus) { _sc.turn.armed = -1; _sc.last_focus = _sc.focus; }
     };

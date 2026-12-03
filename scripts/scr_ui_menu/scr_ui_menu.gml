@@ -248,8 +248,8 @@ function ui_menu_rects(_m, _s) {
     var _items = [];
     for (var i = 0; i < array_length(_vis); i++) array_push(_items, _s.items[_vis[i]]);
     if (ui_menu_layout(_s) == "grid") {
-        return ui_layout_grid_fit(_items, _area, _s[$ "cols"] ?? 2, _rh, UI_ROW_GAP_MULT,
-                                  _safe[1] + (_safe[3] - _safe[1]) * UI_PLATES_BOTTOM, ui_touch_min_px());
+        var _bottom = is_method(_s[$ "bottom"]) ? _s.bottom() : _safe[1] + (_safe[3] - _safe[1]) * UI_PLATES_BOTTOM;   // pantalla con su propio piso (teletienda)
+        return ui_layout_grid_fit(_items, _area, _s[$ "cols"] ?? 2, _rh, UI_ROW_GAP_MULT, _bottom, ui_touch_min_px());
     }
     if (ui_menu_layout(_s) == "lobby") {
         var _sh = _safe[3] - _safe[1];
