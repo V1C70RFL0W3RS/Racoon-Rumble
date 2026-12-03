@@ -10,7 +10,7 @@
       "option_android_minimum_sdk":"21",
       "option_android_orient_portrait_flipped":"false",
       "option_android_orient_portrait":"false",
-      "option_android_icon_adaptive_generate":"true",
+      "option_android_icon_adaptive_generate":"false",
     },
   },
   "name":"Android",

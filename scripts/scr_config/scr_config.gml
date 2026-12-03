@@ -840,6 +840,7 @@ enum UI_ICON { PLAY, HOST, JOIN, OPTIONS, CREDITS, QUIT, BACK, PROFILE, SHOP }  
 #macro UI_BROWSE_TITLE_Y 0.15  // donde empieza el título de las pantallas (ui_menu_draw: ui_draw_logo)
 #macro UI_TV_STRETCH_MIN 0.74
 #macro UI_BACK_CORNER_Y  0.10   // celular: Volver arriba a la izquierda, debajo del logo TC15 (fracción del alto)
+#macro UI_BACK_CORNER_PAD 6     // celular: separación del Volver con el borde de la pantalla de la tele (px x escala)
 #macro UI_BACK_CORNER_W  2.6    // ...y su ancho, en altos del botón
 #macro UI_PHONE_H_MM     68     // alto típico de un celular acostado (si el DPI que da el sistema no tiene sentido)
 #macro UI_TOUCH_FIT_DP   40     // celular: lo menos que mide un botón cuando la lista no entra (48 dp si entra)

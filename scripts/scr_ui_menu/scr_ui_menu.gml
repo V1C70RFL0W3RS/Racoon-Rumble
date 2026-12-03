@@ -710,6 +710,8 @@ function ui_menu_corner_back(_s) {
 function ui_menu_back_rect() {
     var _safe = ui_safe_rect();
     var _h = ui_touch_min_px(), _w = _h * UI_BACK_CORNER_W;
-    var _x = _safe[0], _y = display_get_gui_height() * UI_BACK_CORNER_Y;
+    var _scr = menu_theme_screen_rect(), _pad = UI_BACK_CORNER_PAD * ui_scale();
+    // DECISIÓN: dentro de la pantalla de la tele (no del borde del celular), así no pisa el marco.
+    var _x = max(_safe[0], _scr[0] + _pad), _y = max(_scr[1] + _pad, display_get_gui_height() * UI_BACK_CORNER_Y);
     return [_x, _y, _x + _w, _y + _h];
 }

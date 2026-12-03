@@ -82,11 +82,9 @@ function ui_draw_logo(_text, _y_frac) {
 function menu_theme_draw(_program, _info = {}, _dim = false) {
     var _w = display_get_gui_width(), _h = display_get_gui_height();
     var _fs = max(1, floor(_h / UI_TV_FRAME_REF_H));
-    var _b = UI_TV_FRAME_BORDER * _fs;
     draw_rectangle_colour(0, 0, _w, _h, c_black, c_black, c_black, c_black, false);
     tv_render(_program, _info);
-    var _in = [_b, _b, _w - _b, _h - _b];
-    var _r = tv_screen_rect(_in);
+    var _r = menu_theme_screen_rect();
     tv_draw(_r[0], _r[1], _r[2] - _r[0], _r[3] - _r[1]);
     if (_dim) {
         draw_set_alpha(UI_TV_DIM_ALPHA);
@@ -94,6 +92,14 @@ function menu_theme_draw(_program, _info = {}, _dim = false) {
         draw_set_alpha(1);
     }
     ui_draw_nine(spr_menu_tv_frame, 0, [0, 0, _w, _h], UI_TV_FRAME_BORDER, _fs, 1, false);
+}
+
+/// @desc Rectángulo GUI de la pantalla de la tele del menú (dentro del marco): lo que se dibuje encima del menú
+///       (como el Volver de la esquina) va acá adentro para no tapar el marco.
+function menu_theme_screen_rect() {
+    var _w = display_get_gui_width(), _h = display_get_gui_height();
+    var _b = UI_TV_FRAME_BORDER * max(1, floor(_h / UI_TV_FRAME_REF_H));
+    return tv_screen_rect([_b, _b, _w - _b, _h - _b]);
 }
 
 /// @desc Programa del canal: Trash City de noche (reflectores, ventanas que se prenden, un mapache que cruza).
