@@ -303,14 +303,16 @@ function selftest_list() {
         test_shop_strip_guest,
         test_shop_session_local,
         test_shop_session_timeout,
-        test_shop_session_waits_clients,
+        test_shop_busy_blocks_and_flags,
+        test_shop_lan_busy_from_client,
+        test_shop_ad_phases,
         test_menu_shop_button,
         test_profiles_bad_stock_sanitized,
         test_shop_buy_free_hat_refused,
         test_shop_press_no_arm_when_cant,
         test_shop_back_from_menu_exits,
         test_net_profile_from_shop_hat,
-        test_shop_host_wait_cap,
+        test_shop_open_clears_old_flags,
         // Errores que encontró el usuario (perfiles)
         test_keyboard_suggestion_replaced,
         test_keyboard_full_warns,
@@ -1240,6 +1242,21 @@ function selftest_smoke_screen(_m) {
             lobby_set_profile(1, profile_player_info(global.profiles.list[1]));
             shop_open(true, undefined);
             shop_current_turn().msg = text("shop.bought", { gorro: hat_get_name(hat_index_of("chef")) });
+            break;
+        case "shop_house":   // la casa después de la partida: dos jugadores comprando (estática y "Comprando...")
+            selftest_demo_profiles();
+            while (array_length(_m.stack) > 1) ui_menu_pop(_m);
+            room_goto(rm_lobby);
+            call_later(20, time_source_units_frames, function() {
+                var _devs = [["keyboard", 0], ["keyboard2", 0]];
+                for (var i = 0; i < 2; i++) {
+                    if (!lobby_add_player(_devs[i][0], _devs[i][1])) continue;
+                    with (obj_lobby_controller) lobby_tube_enqueue(i);
+                }
+                lobby_set_profile(0, profile_player_info(profile_get(global.profiles.active)));
+                lobby_set_profile(1, profile_player_info(global.profiles.list[1]));
+                shop_open(true, undefined);
+            });
             break;
         case "hats":   // la casa con los 18 gorros cayendo en fila (para ver el arte)
             room_goto(rm_lobby);
@@ -2346,6 +2363,7 @@ function test_shop_session_local() {
     lobby_set_profile(0, profile_player_info(profile_get(_a)));
     lobby_set_profile(1, profile_player_info(profile_get(_b)));
     shop_open(true, function() { global.selftest_shop_end = true; });
+    selftest_shop_skip_in();
     selftest_eq("teletienda: un turno por jugador con perfil", array_length(global.shop.turns), 2);
     selftest_eq("teletienda: atiende al primero, con su control", [shop_current_turn().pid, shop_current_turn().menu.owner], [_a, ["keyboard", 0]]);
     shop_current_turn().done = true;
@@ -2353,7 +2371,9 @@ function test_shop_session_local() {
     selftest_eq("teletienda: pasa al siguiente", [shop_current_turn().pid, global.selftest_shop_end], [_b, false]);
     shop_current_turn().done = true;
     shop_step();
-    selftest_eq("teletienda: pasaron todos = se termina", [global.selftest_shop_end, global.shop], [true, undefined]);
+    selftest_eq("teletienda: pasaron todos = el anuncio sale", [global.shop.phase, global.selftest_shop_end], ["out", false]);
+    selftest_shop_skip_out();
+    selftest_eq("teletienda: terminó de salir = se cierra", [global.selftest_shop_end, global.shop], [true, undefined]);
     global.match.players_joined = _old;
 }
 function test_shop_session_timeout() {
@@ -2362,22 +2382,11 @@ function test_shop_session_timeout() {
     global.match.players_joined = [selftest_player("keyboard", 0, 0)];
     lobby_set_profile(0, profile_player_info(profile_get(profile_create("A"))));
     shop_open(true, function() { global.selftest_shop_end = true; });
+    selftest_shop_skip_in();
     global.shop.timer = 1;
     shop_step();
+    selftest_shop_skip_out();
     selftest_eq("teletienda: se acaba el tiempo del turno = pasa (y se termina)", global.selftest_shop_end, true);
-    global.match.players_joined = _old;
-}
-function test_shop_session_waits_clients() {
-    var _old = global.match.players_joined;
-    global.selftest_shop_end = false;
-    global.match.players_joined = [selftest_player("keyboard", 0, 0)];
-    shop_open(true, function() { global.selftest_shop_end = true; });
-    global.shop.waiting = [5];   // un equipo LAN todavía compra (este equipo no tiene turnos: invitado)
-    shop_step();
-    selftest_eq("teletienda LAN: espera a los clientes", global.selftest_shop_end, false);
-    net_host_shop_done(5);
-    shop_step();
-    selftest_eq("teletienda LAN: el cliente terminó", global.selftest_shop_end, true);
     global.match.players_joined = _old;
 }
 function test_menu_shop_button() {
@@ -2386,8 +2395,10 @@ function test_menu_shop_button() {
     ui_menu_push(_m, menu_screen_main());
     selftest_press_label(_m, "menu.shop");
     selftest_eq("menú: Teletienda abre la tienda", [ui_menu_top(_m)[$ "id"], array_length(global.shop.turns)], ["shop", 1]);
+    selftest_shop_skip_in();
     shop_current_turn().done = true;
     ui_menu_step(_m, selftest_nav({}));
+    for (var i = 0; i < SHOP_AD_OUT_FRAMES + 1; i++) ui_menu_step(_m, selftest_nav({}));
     selftest_eq("menú: LISTO vuelve", [ui_menu_top(_m)[$ "id"], global.shop], ["main", undefined]);
 }
 function test_profiles_bad_stock_sanitized() {
@@ -2421,23 +2432,75 @@ function test_shop_back_from_menu_exits() {
     selftest_eq("tienda del menú: atrás sale", _t.done, true);
     global.shop = undefined;
 }
+/// @desc Teletienda: pasa la entrada del anuncio (sin atender a nadie todavía).
+function selftest_shop_skip_in() {
+    for (var i = 0; i < SHOP_AD_IN_FRAMES && global.shop != undefined && global.shop.phase == "in"; i++) shop_step();
+}
+/// @desc Teletienda: deja salir el anuncio hasta que se cierra.
+function selftest_shop_skip_out() {
+    for (var i = 0; i < SHOP_AD_OUT_FRAMES + 1 && global.shop != undefined; i++) shop_step();
+}
+function test_shop_ad_phases() {
+    var _old = global.match.players_joined;
+    global.match.players_joined = [selftest_player("keyboard", 0, 0)];
+    lobby_set_profile(0, profile_player_info(profile_get(profile_create("A"))));
+    shop_open(true, undefined);
+    var _t = shop_current_turn();
+    _t.fresh = false;
+    _t.done = true;   // apretar LISTO mientras el anuncio entra no hace nada
+    shop_step();
+    selftest_eq("anuncio: mientras entra no atiende", [global.shop.phase, global.shop.turn], ["in", 0]);
+    selftest_shop_skip_in();
+    selftest_eq("anuncio: después de entrar, al aire", global.shop.phase, "on");
+    shop_cancel();
+    global.match.players_joined = _old;
+}
+function test_shop_busy_blocks_and_flags() {
+    var _old = global.match.players_joined;
+    var _a = profile_create("A"), _b = profile_create("B");
+    global.match.players_joined = [selftest_player("keyboard", 0, 0), selftest_player("gamepad", 0, 1), selftest_player("gamepad", 1, 2)];
+    lobby_set_profile(0, profile_player_info(profile_get(_a)));
+    lobby_set_profile(1, profile_player_info(profile_get(_b)));   // el 3 es invitado: no compra
+    shop_open(true, undefined);
+    var _pj = global.match.players_joined;
+    selftest_eq("comprando: los que tienen turno (el que atiende y el que espera)", [_pj[0].shopping, _pj[1].shopping, _pj[2][$ "shopping"] ?? false], [true, true, false]);
+    selftest_eq("comprando: no mueven su mapache", [player_input_blocked(0), player_input_blocked(1), player_input_blocked(2)], [true, true, false]);
+    selftest_shop_skip_in();
+    shop_current_turn().done = true;
+    shop_step();
+    selftest_eq("comprando: el que terminó ya se mueve", [_pj[0].shopping, player_input_blocked(0), _pj[1].shopping], [false, false, true]);
+    shop_current_turn().done = true;
+    shop_step();
+    selftest_shop_skip_out();
+    selftest_eq("comprando: al cerrarse, nadie", [_pj[1].shopping, player_input_blocked(1), global.shop], [false, false, undefined]);
+    global.match.players_joined = _old;
+}
+function test_shop_lan_busy_from_client() {
+    var _old = global.match.players_joined;
+    global.match.players_joined = [selftest_player("keyboard", 0, 0), selftest_player("net", net_key_make(5, 0), 1), selftest_player("net", net_key_make(5, 1), 2)];
+    net_host_receive_shop_busy(5, { t: "shop_busy", locals: [1] });
+    var _pj = global.match.players_joined;
+    selftest_eq("LAN: el equipo avisa quién sigue comprando", [_pj[1][$ "shopping"] ?? false, _pj[2][$ "shopping"] ?? false], [false, true]);
+    net_host_receive_shop_busy(5, { t: "shop_busy", locals: "basura" });
+    selftest_eq("LAN: un aviso roto = nadie compra", _pj[2].shopping, false);
+    global.match.players_joined = _old;
+}
+function test_shop_open_clears_old_flags() {
+    // Una marca "comprando" vieja no queda pegada: al abrir, se anota de nuevo quién compra.
+    var _old = global.match.players_joined;
+    global.match.players_joined = [selftest_player("keyboard", 0, 0)];
+    global.match.players_joined[0].shopping = true;   // de la vez anterior
+    shop_open(true, undefined);
+    selftest_eq("casa: invitado sin turno = no queda comprando", global.match.players_joined[0].shopping, false);
+    shop_cancel();
+    global.match.players_joined = _old;
+}
 function test_net_profile_from_shop_hat() {
     var _old = global.match.players_joined;
     global.match.players_joined = [selftest_player("net", 7, 0)];
     net_host_apply_profile(0, { name: "VICTOR", title: "", color: 3, hat: "cono", hats: ["cono"], from_shop: true }, false);
     var _e = global.match.players_joined[0];
     selftest_eq("LAN: lo comprado en la tienda se lo pone (el color no)", [_e.hat_index, _e.color_index], [hat_index_of("cono"), 0]);
-    global.match.players_joined = _old;
-}
-function test_shop_host_wait_cap() {
-    var _old = global.match.players_joined;
-    global.selftest_shop_end = false;
-    global.match.players_joined = [selftest_player("keyboard", 0, 0)];
-    shop_open(true, function() { global.selftest_shop_end = true; });
-    global.shop.waiting = [5];
-    global.shop.wait_timer = 1;
-    shop_step();
-    selftest_eq("teletienda LAN: el host no espera para siempre", global.selftest_shop_end, true);
     global.match.players_joined = _old;
 }
 function test_keyboard_suggestion_replaced() {

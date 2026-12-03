@@ -354,17 +354,24 @@
     "empty": "SIN STOCK",
     "bought": "¡Tuyo: {gorro}!",
     "no_money": "No te alcanza",
-    "waiting": "Esperando a los demás...",
     "vendor": [
       "¡Ofertas de Trash City, recién salidas del tacho!",
       "¡Gorros con olor a nuevo... casi!",
       "¡Lleve dos, pague dos!",
-      "¡Calidad de vereda garantizada!"
+      "¡Calidad de vereda garantizada!",
+      "¡Pero espere... hay más!",
+      "¡Llame ya! Las operadoras... soy yo."
     ],
     "price": "{precio} monedas",
     "offer": "¡Oferta para {nombre}!",
     "wallet": "{nombre}: {n} monedas",
     "turn_timer": "Turno {n} de {de}  ·  {s} s",
-    "live": "EN VIVO"
+    "ad_tag": "PUBLICIDAD",
+    "call_now": "¡LLAME YA!",
+    "vendor_name": "MICHI MILLONES",
+    "vendor_role": "VENDEDOR",
+    "ticker": "Envíos a toda Trash City  ·  Pague con monedas  ·  Sin devoluciones  ·  Tel. 555-TACHO",
+    "bye": "¡Gracias por su compra! ¡Llame ya!",
+    "buying": "Comprando"
   }
 }

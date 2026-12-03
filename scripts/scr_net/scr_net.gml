@@ -228,6 +228,7 @@ function net_host_send_players() {
             title: _pj[i][$ "title"] ?? "",
             lost:  _pj[i][$ "pad_lost"] ?? false,   // mando desconectado: todos ven el aviso
             cut:   lobby_conn_lost(_pj[i]),         // su equipo se cortó: todos ven el aviso
+            shop:  _pj[i][$ "shopping"] ?? false,   // sigue en la teletienda: todos lo ven con estática (scr_shop_ui)
         });
     }
     net_host_broadcast_tcp({ t: "players", list: _list, where: net_where(), settings: global.match.lobby_settings });
@@ -252,7 +253,6 @@ function net_host_drop(_socket) {
     if (!struct_exists(_n.clients, _name)) return;
     struct_remove(_n.clients, _name);
     network_destroy(_socket);
-    net_host_shop_done(_socket);   // si estaba en la teletienda, no se lo espera
     _n.players_dirty = true;
 
     var _pj = global.match.players_joined;
@@ -510,7 +510,7 @@ function net_host_receive(_socket, _m) {
             break;
         case "ping": break;   // solo el latido (heard ya se actualizó)
         case "profile": net_host_receive_profile(_socket, _m); break;
-        case "shop_done": net_host_shop_done(_socket); break;   // ese equipo terminó de comprar (scr_shop_ui)
+        case "shop_busy": net_host_receive_shop_busy(_socket, _m); break;   // quiénes de ese equipo siguen comprando (scr_shop_ui)
     }
 }
 
@@ -764,7 +764,7 @@ function net_client_lost(_why) {
     _n.status = _why;
     global.match.players_joined = [];
     house_pick_reset();   // selectores y teclado de la casa de esta sesión
-    global.shop = undefined;   // y la teletienda de después de la partida (scr_shop_ui)
+    shop_cancel();   // y la teletienda de después de la partida (scr_shop_ui)
     if (room != rm_menu) room_goto(rm_menu);   // el menú muestra el motivo en la búsqueda
 }
 
@@ -862,7 +862,7 @@ function net_client_receive(_m) {
                 array_push(_mirror, { device_type: "net", device_index: _e.key, color_index: _e.color,
                                       hat_index: _e.hat, nick: _e.nick, name: _e[$ "name"] ?? "", title: _e[$ "title"] ?? "",
                                       ready: false, pad_lost: _e[$ "lost"] ?? false,
-                                      conn_lost: _e[$ "cut"] ?? false });   // (no "left": el cliente no compacta su copia)
+                                      conn_lost: _e[$ "cut"] ?? false, shopping: _e[$ "shop"] ?? false });   // (no "left": el cliente no compacta su copia)
             }
             global.match.players_joined = _mirror;
             global.match.lobby_settings = _m.settings;   // la PC del host, el sofá y la TV del cliente lo usan
@@ -894,7 +894,7 @@ function net_client_receive(_m) {
             var _target = asset_get_index(_m.name);
             if (room_exists(_target) && room != _target) {
                 if (_target != rm_lobby) house_pick_reset();   // la partida empezó: nadie queda eligiendo
-                global.shop = undefined;   // el host terminó la teletienda (o cambió de room)
+                if (_target != rm_lobby) shop_cancel();   // empezó otra cosa: la teletienda se cierra (en la casa sigue)
                 room_goto(_target);
                 _n.show_beats = {};
                 _n.show_runners = {};

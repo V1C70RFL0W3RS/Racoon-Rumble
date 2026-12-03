@@ -26,4 +26,5 @@ ui_draw_body("Unirse: ESPACIO (teclado) o A (mando)   ·   Irse: mantener RETROC
 ui_draw_body((_n < LOBBY_MIN_PLAYERS)
     ? "Hacen falta al menos " + string(LOBBY_MIN_PLAYERS) + " jugadores"
     : "Siéntense todos en el sofá para empezar", 0.9);
+shop_draw_buying_tags();   // "Comprando..." sobre los que siguen en la teletienda (scr_shop_ui)
 house_pick_draw_menu();   // menú "¿Quién juega?" al unirse (y su teclado), encima de todo (scr_lobby_profiles)

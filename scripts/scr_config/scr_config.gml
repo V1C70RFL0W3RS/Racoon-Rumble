@@ -235,15 +235,25 @@ enum HAT_RARITY { NONE, COMMON, RARE, LEGENDARY }   // rareza de un gorro (scr_h
 #macro HAT_PRICE_RARE       120
 #macro HAT_PRICE_LEGENDARY  200
 #macro SHOP_SLOTS           3     // teletienda: gorros que ofrece el vendedor
-#macro SHOP_WAIT_EXTRA      10    // teletienda LAN: el host espera a lo sumo los turnos de un equipo lleno + esto (s)
 #macro SHOP_SAY_FRAMES      150   // teletienda: cada cuánto alterna el vendedor entre la oferta y una frase
 #macro SHOP_TURN_SECONDS    20    // teletienda después de la partida: tiempo de cada turno
-#macro SHOP_VENDOR_COLOR    5     // color de la paleta del vendedor
 #macro SHOP_BOX_PRICE       40    // caja sorpresa (Etapa 2: premio de la ruleta con ticket; no se vende en la teletienda)
-#macro SHOP_COUNTER_X1      0.18  // teletienda: el mostrador va de aquí a 1 - esto (fracción del ancho)
-#macro SHOP_COUNTER_Y       0.52  // teletienda: arriba del mostrador (donde se apoyan los gorros)
+#macro SHOP_COUNTER_X1      0.16  // teletienda: el mostrador va de aquí a 1 - esto (fracción del ancho del anuncio)
+#macro SHOP_COUNTER_Y       0.56  // teletienda: arriba del mostrador (donde se apoyan los gorros), fracción del anuncio
 #macro SHOP_COUNTER_H       0.12  // teletienda: alto del mostrador
-#macro SHOP_VENDOR_H        0.30  // teletienda: alto del vendedor
+#macro SHOP_VENDOR_H        0.40  // teletienda: alto del vendedor (fracción del anuncio)
+#macro SHOP_AD_X1           0.07  // el anuncio de la teletienda: de aquí a 1 - esto del ancho de la GUI
+#macro SHOP_AD_Y1           0.05  // ...y de aquí a SHOP_AD_Y2 del alto (abajo se ve la casa: quién sigue comprando)
+#macro SHOP_AD_Y2           0.78
+#macro SHOP_AD_IN_FRAMES    48    // entrada del anuncio: raya, se abre la imagen, se va la estática
+#macro SHOP_AD_OUT_FRAMES   36    // salida: estática, se cierra en una raya, se apaga
+#macro SHOP_AD_CUT_FRAMES   16    // corte con estática entre un turno y el siguiente
+#macro SHOP_AD_BG_TOP       $5A1E3C   // fondo del anuncio (BGR): violeta de teletienda
+#macro SHOP_AD_BG           $2A0C18
+#macro SHOP_AD_RAY          $C040E0   // rayos que giran detrás del vendedor (BGR: rosa)
+#macro SHOP_TALK_MAX        90    // el vendedor mueve la boca a lo sumo estos frames por frase
+#macro SHOP_VOICE_EVERY     6     // un blip de voz cada tantos frames mientras habla
+#macro SHOP_GLITCH_JITTER   2     // casa: cuánto tiembla (px) el mapache de quien sigue comprando
 #macro SHOP_COUNTER_COL     $3A5A8C   // madera (BGR)
 #macro SHOP_COUNTER_DARK    $1E3050
 #macro SHOP_COUNTER_TOP     $6FA0D8
@@ -643,7 +653,7 @@ enum DISPLAY_MODE { WINDOW, BORDERLESS, FULLSCREEN }
 // RED LAN (scr_net, ADR-007): el host simula, los clientes mandan input y dibujan
 // =============================================================================
 #macro NET_GAME_ID          "RACOON_RUMBLE"   // los anuncios de otros programas se ignoran
-#macro NET_VERSION          13      // host y cliente con versiones distintas no se conectan
+#macro NET_VERSION          14      // host y cliente con versiones distintas no se conectan
 #macro NET_PORT_TCP         6510   // mensajes importantes (unirse, cambios de room, puntajes...)
 #macro NET_PORT_UDP         6511   // input de los clientes y foto del mundo del host (UDP: lo último gana)
 #macro NET_PORT_DISCOVERY   6512   // anuncios del host por broadcast (UDP) para encontrar la partida

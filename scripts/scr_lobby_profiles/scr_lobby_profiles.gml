@@ -94,9 +94,9 @@ function house_pick_hold(_dev) {
     array_push(global.house_pick.hold, { dev: _dev, frames: HOUSE_PICK_HOLD_FRAMES });
 }
 
-/// @desc ¿Ese dispositivo no tiene que mover su mapache? (eligiendo, escribiendo o recién eligió)
+/// @desc ¿Ese dispositivo no tiene que mover su mapache? (eligiendo, escribiendo, recién eligió o en la teletienda)
 function house_input_blocked(_dev) {
-    if (house_pick_active(_dev)) return true;
+    if (house_pick_active(_dev) || shop_device_busy(_dev)) return true;
     var _h = global.house_pick.hold;
     for (var i = 0; i < array_length(_h); i++) if (_h[i].dev[0] == _dev[0] && _h[i].dev[1] == _dev[1]) return true;
     return false;
