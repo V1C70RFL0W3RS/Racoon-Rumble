@@ -92,6 +92,21 @@ function menu_theme_draw(_program, _info = {}, _dim = false) {
         draw_set_alpha(1);
     }
     ui_draw_nine(spr_menu_tv_frame, 0, [0, 0, _w, _h], UI_TV_FRAME_BORDER, _fs, 1, false);
+    // El hueco del marco no es justo 16:9: lo que sobra a los costados de la imagen (franjas negras) se rellena con
+    // el marco, con su filete oscuro pegado a la imagen.
+    var _fc = make_colour_rgb(52, 50, 56), _ec = make_colour_rgb(20, 16, 24);
+    if (_r[0] > _b + 1) {
+        draw_rectangle_colour(_b, _b, _r[0], _h - _b, _fc, _fc, _fc, _fc, false);
+        draw_rectangle_colour(_r[2], _b, _w - _b, _h - _b, _fc, _fc, _fc, _fc, false);
+        draw_rectangle_colour(_r[0] - _fs, _b, _r[0], _h - _b, _ec, _ec, _ec, _ec, false);
+        draw_rectangle_colour(_r[2], _b, _r[2] + _fs, _h - _b, _ec, _ec, _ec, _ec, false);
+    }
+    if (_r[1] > _b + 1) {
+        draw_rectangle_colour(_b, _b, _w - _b, _r[1], _fc, _fc, _fc, _fc, false);
+        draw_rectangle_colour(_b, _r[3], _w - _b, _h - _b, _fc, _fc, _fc, _fc, false);
+        draw_rectangle_colour(_b, _r[1] - _fs, _w - _b, _r[1], _ec, _ec, _ec, _ec, false);
+        draw_rectangle_colour(_b, _r[3], _w - _b, _r[3] + _fs, _ec, _ec, _ec, _ec, false);
+    }
 }
 
 /// @desc Programa del canal: Trash City de noche (reflectores, ventanas que se prenden, un mapache que cruza).
