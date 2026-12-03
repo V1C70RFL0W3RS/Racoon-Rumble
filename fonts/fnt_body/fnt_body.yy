@@ -1,7 +1,7 @@
 {
   "$GMFont":"",
   "%Name":"fnt_body",
-  "AntiAlias":1,
+  "AntiAlias":0,
   "applyKerning":0,
   "ascender":21,
   "ascenderOffset":3,

@@ -336,3 +336,8 @@ function text_fx_strip(_str) {
     }
     return _out;
 }
+
+/// @desc Escala para letra pixelada: entera si es 1 o más (con medias escalas los píxeles quedan dispares y se ve borroso).
+function ui_int_scale(_s) {
+    return (_s >= 1) ? floor(_s) : _s;
+}

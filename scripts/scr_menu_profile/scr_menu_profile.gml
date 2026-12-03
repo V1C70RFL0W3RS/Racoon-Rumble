@@ -252,7 +252,7 @@ function menu_profile_draw_lines(_lines, _r) {
     var _s1 = text_fit_scale(_maxw, _n, _lh, _w, _h, ui_scale());
     var _s2 = text_fit_scale(_maxw, ceil(_n / 2), _lh, _w / 2 - 8, _h, ui_scale());
     var _cols = (_s2 > _s1) ? 2 : 1;
-    var _sc = max(_s1, _s2);
+    var _sc = ui_int_scale(max(_s1, _s2));
     var _per_col = ceil(_n / _cols);
     for (var i = 0; i < _n; i++) {
         menu_profile_text(_r[0] + (i div _per_col) * (_w / _cols), _r[1] + (i mod _per_col) * _lh * _sc,
@@ -275,7 +275,7 @@ function menu_profile_draw_achievements(_p, _r) {
         var _a = global.achievements[i];
         _maxw = max(_maxw, string_width(text("ach." + _a.id + ".name")) * 1.15, string_width(text("ach." + _a.id + ".desc")));
     }
-    var _sc = text_fit_scale(_maxw, 3.4, _lh, _cw - 16, _ch, ui_scale());   // nombre + descripción + barra
+    var _sc = ui_int_scale(text_fit_scale(_maxw, 3.4, _lh, _cw - 16, _ch, ui_scale()));   // nombre + descripción + barra
     for (var i = 0; i < _n; i++) {
         var _a = global.achievements[i];
         var _done = achievement_done(_p, _a.id);
@@ -290,7 +290,7 @@ function menu_profile_draw_achievements(_p, _r) {
         if (_done) draw_rectangle_colour(_x1 + 1, _y1 + 1, _x1 + 4 * ui_scale(), _y2 - 1, TV_COL_GOLD, TV_COL_GOLD, TV_COL_GOLD, TV_COL_GOLD, false);
         var _tx = _x1 + 8 * ui_scale(), _ty = _y1 + (_ch - 3.4 * _lh * _sc) / 2;
         var _name = (_done ? "* " : "") + text("ach." + _a.id + ".name");
-        _ty += menu_profile_text(_tx, _ty, _name, _done ? TV_COL_GOLD : c_white, fnt_body, _sc * 1.15 / ui_scale()) * 1.05;
+        _ty += menu_profile_text(_tx, _ty, _name, _done ? TV_COL_GOLD : c_white, fnt_body, _sc / ui_scale()) * 1.1;
         _ty += menu_profile_text(_tx, _ty, text("ach." + _a.id + ".desc"), c_ltgray, fnt_body, _sc / ui_scale()) * 1.15;
         // Barra de progreso con el número adentro.
         var _bw = _x2 - _tx - 8 * ui_scale(), _bh = _lh * _sc * 0.9;
@@ -300,7 +300,7 @@ function menu_profile_draw_achievements(_p, _r) {
         draw_rectangle_colour(_tx, _ty, _tx + _bw, _ty + _bh, c_gray, c_gray, c_gray, c_gray, true);
         draw_set_halign(fa_center);
         draw_set_valign(fa_middle);
-        var _ns = _sc * 0.8;
+        var _ns = _sc;
         var _num = string(min(achievement_progress(_p, _a), _a.goal)) + " / " + string(_a.goal);
         draw_text_transformed_colour(_tx + _bw / 2 + 1, _ty + _bh / 2 + 1, _num, _ns, _ns, 0, c_black, c_black, c_black, c_black, 1);
         draw_text_transformed_colour(_tx + _bw / 2, _ty + _bh / 2, _num, _ns, _ns, 0, c_white, c_white, c_white, c_white, 1);
@@ -357,6 +357,7 @@ function menu_profile_plaque_rect() {
 /// @desc Medidas de la plaquita: { x, y, w, h, sc (escala del texto), pad, bar }. Ancho máximo: el de las placas LAN
 ///       del celular / UI_PLAQUE_W_PC en PC; si el texto no entra, se achica.
 function menu_profile_plaque_geom(_p) {
+    if (!touch_enabled()) return menu_profile_card_geom(_p);
     var _l = menu_profile_plaque_lines(_p);
     var _safe = ui_safe_rect();
     var _sw = _safe[2] - _safe[0], _sh = _safe[3] - _safe[1];
@@ -377,6 +378,7 @@ function menu_profile_plaque_draw() {
     var _p = profile_active();
     if (_p == undefined) return;
     var _g = menu_profile_plaque_geom(_p);
+    if (!touch_enabled()) { menu_profile_card_draw(_p, _g); return; }
     var _r = [_g.x, _g.y, _g.x + _g.w, _g.y + _g.h];
     var _l = menu_profile_plaque_lines(_p);
     var _sc = _g.sc, _pad = _g.pad, _bar = _g.bar;
@@ -391,4 +393,66 @@ function menu_profile_plaque_draw() {
     _y += string_height("M") * _sc;
     draw_set_font(fnt_body);
     draw_text_transformed_colour(_x, _y, _l[1], _sc, _sc, 0, c_white, c_white, c_white, c_white, 1);
+}
+
+/// @desc PC: la ficha del jugador 1 a la izquierda de los botones, con su mapache (color y gorro) al lado de
+///       nombre, título, monedas y trofeos. Escalas enteras (letra pixelada nítida); si no entra, baja un punto.
+function menu_profile_card_lines(_p) {
+    var _l = [_p.name];
+    var _t = profile_title_text(_p);
+    if (_t != "") array_push(_l, _t);
+    array_push(_l, text("profile.coins", { n: _p.coins }), text("profile.trophies", { n: _p.trophies }));
+    return _l;
+}
+
+function menu_profile_card_geom(_p) {
+    var _l = menu_profile_card_lines(_p);
+    var _safe = ui_safe_rect();
+    var _sw = _safe[2] - _safe[0], _sh = _safe[3] - _safe[1];
+    var _maxw = _sw * UI_PLAQUE_W_PC;
+    var _sc = ui_scale(), _w = 0, _h = 0, _rs = 0, _pad = 0, _bar = 0, _rw = 0;
+    while (true) {
+        _pad = 6 * _sc; _bar = 2 * _sc;
+        _rs = (_sc + 1) * 2;   // el mapache, bien visible
+        _rw = sprite_get_width(spr_player_run) * _rs * 0.75;
+        draw_set_font(fnt_title);
+        var _tw = string_width(_l[0]) * _sc, _th = string_height("M") * _sc * 1.2;
+        draw_set_font(fnt_body);
+        for (var i = 1; i < array_length(_l); i++) { _tw = max(_tw, string_width(_l[i]) * _sc); _th += string_height("M") * _sc; }
+        _w = _bar + _pad + _rw + _pad + _tw + _pad;
+        _h = max(_th, sprite_get_height(spr_player_run) * _rs * 0.8) + _pad * 2;
+        if (_w <= _maxw || _sc <= 1) break;
+        _sc--;
+    }
+    return { x: _safe[0] + _sw * UI_PLAQUE_X, y: _safe[1] + _sh * UI_PLAQUE_Y, w: _w, h: _h,
+             sc: _sc, pad: _pad, bar: _bar, rs: _rs, rw: _rw };
+}
+
+function menu_profile_card_draw(_p, _g) {
+    var _l = menu_profile_card_lines(_p);
+    var _x1 = _g.x, _y1 = _g.y, _x2 = _g.x + _g.w, _y2 = _g.y + _g.h;
+    var _sc = _g.sc;
+    ui_draw_panel(_x1, _y1, _x2, _y2, 0);
+    draw_rectangle_colour(_x1, _y1, _x1 + _g.bar, _y2, TV_COL_TICKER, TV_COL_TICKER, TV_COL_TICKER, TV_COL_TICKER, false);
+    // El mapache del jugador, parado sobre el borde de abajo (parpadea entre dos cuadros como en la ficha).
+    racoon_draw_look(_p.color, profile_hat_index(_p), _x1 + _g.bar + _g.pad + _g.rw / 2, _y2 - _g.pad, _g.rs,
+                     (global.tv.frame div 90) mod 2);
+    var _tx = _x1 + _g.bar + _g.pad * 2 + _g.rw;
+    draw_set_font(fnt_title);
+    var _th = string_height("M") * _sc * 1.2;
+    draw_set_font(fnt_body);
+    var _bh = string_height("M") * _sc;
+    var _y = _y1 + (_g.h - (_th + _bh * (array_length(_l) - 1))) / 2;
+    draw_set_halign(fa_left);
+    draw_set_valign(fa_top);
+    draw_set_font(fnt_title);
+    draw_text_transformed_colour(_tx + _sc, _y + _sc, _l[0], _sc, _sc, 0, c_black, c_black, c_black, c_black, 1);
+    draw_text_transformed_colour(_tx, _y, _l[0], _sc, _sc, 0, TV_COL_GOLD, TV_COL_GOLD, TV_COL_GOLD, TV_COL_GOLD, 1);
+    _y += _th;
+    draw_set_font(fnt_body);
+    for (var i = 1; i < array_length(_l); i++) {
+        var _c = (i == 1 && array_length(_l) == 4) ? c_ltgray : c_white;   // el título, más apagado
+        draw_text_transformed_colour(_tx, _y, _l[i], _sc, _sc, 0, _c, _c, _c, _c, 1);
+        _y += _bh;
+    }
 }

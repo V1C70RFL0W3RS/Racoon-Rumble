@@ -1,7 +1,7 @@
 {
   "$GMFont":"",
   "%Name":"fnt_title",
-  "AntiAlias":1,
+  "AntiAlias":0,
   "applyKerning":0,
   "ascender":32,
   "ascenderOffset":0,

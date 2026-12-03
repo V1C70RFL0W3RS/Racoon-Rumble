@@ -707,9 +707,9 @@ enum DISPLAY_MODE { WINDOW, BORDERLESS, FULLSCREEN }
 #macro UI_MENU_CAN_LID      45     // tacho del menú (spr_menu_trashcan): px desde abajo hasta la tapa (ahí se para el mapache)
 #macro UI_MENU_CAN_SCALE    0.66   // tacho del menú: su escala respecto de la del mapache
 #macro UI_PLAQUE_X          0.03   // plaquita del perfil en PC: a la izquierda (fracción del ancho seguro)
-#macro UI_PLAQUE_Y          0.13   // plaquita en PC: debajo de TC15 (fracción del alto seguro)
+#macro UI_PLAQUE_Y          0.30   // plaquita en PC: debajo de TC15 (fracción del alto seguro)
 #macro UI_PLAQUE_Y_PHONE    0.36   // plaquita en el celular: a la izquierda, debajo del logo (sobre las placas LAN)
-#macro UI_PLAQUE_W_PC       0.26   // plaquita en PC: ancho máximo (fracción del ancho seguro)
+#macro UI_PLAQUE_W_PC       0.22   // plaquita en PC: ancho máximo (fracción del ancho seguro)
 #macro PODIUM_REWARDS_W     0.6    // boleta del podio: ancho máximo (fracción de la GUI)
 #macro PODIUM_REWARDS_H     0.35   // boleta del podio: alto máximo
 #macro HOUSE_PICK_HOLD_FRAMES 2    // casa: frames sin input después de elegir perfil (Saltar no salta)
@@ -824,5 +824,9 @@ enum UI_ICON { PLAY, HOST, JOIN, OPTIONS, CREDITS, QUIT, BACK, PROFILE, SHOP }  
 #macro UI_ENTER_DX      1.5    // cuánto se corre al entrar (en altos de botón)
 #macro UI_SWITCH_MS     180    // estática al cambiar de pantalla
 #macro UI_FOCUS_BOB     0.36   // velocidad del latido del foco (grados por ms)
-#macro UI_MENU_BOTTOM_PC 0.76   // en PC los botones terminan aquí: abajo va la descripción de la opción
-#macro UI_LOGO_MAX_W    0.36   // el título no pasa de este ancho de pantalla
+#macro UI_MENU_BOTTOM_PC 0.80   // en PC los botones terminan aquí: abajo va la descripción de la opción
+#macro UI_LOGO_MAX_W    0.60   // el título no pasa de este ancho de pantalla
+#macro UI_DESC_Y        0.835  // descripción de la opción: abajo, sobre el zócalo de noticias
+#macro UI_HINT_TOP_Y    0.125  // ayuda de teclas en PC: arriba a la derecha, debajo de "EN VIVO"
+#macro UI_HINT_X_MARGIN 0.03
+#macro UI_TV_CORNER_R   10     // radio de las esquinas interiores del marco de la tele (px del sprite)

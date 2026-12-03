@@ -537,7 +537,7 @@ function ui_menu_draw(_m) {
     }
     ui_menu_draw_desc(_m, _s);
     // En el lobby táctil no hay ayuda: "tocá una opción" sobra y se encima con las noticias de la tele.
-    if (_m.device != "touch" || ui_menu_layout(_s) != "lobby") ui_menu_draw_hint(text("hint." + _m.device));
+    if (_m.device != "touch" || ui_menu_layout(_s) != "lobby") ui_menu_draw_hint(text("hint." + _m.device), ui_menu_layout(_s) == "lobby");
     if (variable_struct_exists(_s, "draw_extra")) _s.draw_extra(_m);   // lo propio de la pantalla, encima
     if (variable_struct_exists(_s, "draw_overlay")) _s.draw_overlay(_m);   // encima de todo (p. ej. "presioná una tecla")
     ui_menu_draw_switch();
@@ -595,26 +595,30 @@ function ui_menu_draw_desc(_m, _s) {
     var _key = "desc." + _lab;
     var _d = text(_key);
     if (_d == _key) return;
-    var _gw = display_get_gui_width(), _gh = display_get_gui_height(), _sc = ui_scale();
+    var _gw = display_get_gui_width(), _gh = display_get_gui_height(), _sc = max(1, ui_scale() - 1);   // más chica que los botones
     draw_set_font(fnt_body);
     var _w = string_width(_d) * _sc, _h = string_height("M") * _sc;
-    var _y = _gh * UI_HINT_Y - _h * 1.8;   // justo arriba de la ayuda de teclas
+    var _y = _gh * UI_DESC_Y;   // abajo, arriba del zócalo de noticias
     draw_set_alpha(0.75);
     draw_rectangle_colour(_gw / 2 - _w / 2 - 10 * _sc, _y - _h * 0.3, _gw / 2 + _w / 2 + 10 * _sc, _y + _h * 1.3, c_black, c_black, c_black, c_black, false);
     draw_set_alpha(1);
     text_fx_draw(_gw / 2, _y, _d, fnt_body, _sc, c_white, fa_center, fa_top, -1, -1, _sc);
 }
 
-/// @desc Ayuda de teclas abajo: en una franja oscura para que se lea sobre cualquier fondo.
-function ui_menu_draw_hint(_str) {
-    var _gw = display_get_gui_width(), _gh = display_get_gui_height(), _sc = ui_scale();
+/// @desc Ayuda de teclas, chiquita: arriba a la derecha, debajo de "EN VIVO" (en la casa, abajo como antes).
+function ui_menu_draw_hint(_str, _lobby = false) {
+    if (_lobby) { ui_draw_body(_str, UI_HINT_Y, c_ltgray); return; }
+    var _safe = ui_safe_rect(), _gh = display_get_gui_height(), _sc = max(1, ui_scale() - 1);
     draw_set_font(fnt_body);
-    var _w = string_width(_str) * _sc, _h = string_height("M") * _sc;
-    var _y = _gh * UI_HINT_Y;
+    var _w = string_width(_str) * _sc, _h = string_height("M") * _sc, _pad = 4 * _sc;
+    var _x2 = _safe[2] - (_safe[2] - _safe[0]) * UI_HINT_X_MARGIN, _y = _gh * UI_HINT_TOP_Y;
     draw_set_alpha(0.6);
-    draw_rectangle_colour(_gw / 2 - _w / 2 - 8 * _sc, _y - _h * 0.2, _gw / 2 + _w / 2 + 8 * _sc, _y + _h * 1.2, c_black, c_black, c_black, c_black, false);
+    draw_rectangle_colour(_x2 - _w - _pad * 2, _y, _x2, _y + _h + _pad, c_black, c_black, c_black, c_black, false);
     draw_set_alpha(1);
-    ui_draw_body(_str, UI_HINT_Y, TV_COL_GOLD);
+    draw_set_halign(fa_right);
+    draw_set_valign(fa_top);
+    draw_text_transformed_colour(_x2 - _pad, _y + _pad / 2, _str, _sc, _sc, 0, c_ltgray, c_ltgray, c_ltgray, c_ltgray, 1);
+    draw_set_halign(fa_left);
 }
 
 /// @desc Cambio de canal al pasar de una pantalla a otra: un instante de estática y una raya que baja.
