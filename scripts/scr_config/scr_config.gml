@@ -836,3 +836,9 @@ enum UI_ICON { PLAY, HOST, JOIN, OPTIONS, CREDITS, QUIT, BACK, PROFILE, SHOP }  
 #macro UI_HINT_LINE_Y   0.848  // ayuda en un renglón (la ficha): entre los paneles y el zócalo de noticias
 #macro UI_BROWSE_STATUS_Y 0.205 // "Buscando partidas...": entre el título y el panel
 #macro UI_TV_STRETCH_MIN 0.85  // menú: si a la imagen 16:9 le sobra menos que esto del marco, se estira y lo llena
+// Intro al abrir el juego (scr_boot_intro): cuarto oscuro, la cámara se acerca a la tele. En ms
+#macro BOOT_INTRO_WAIT_FRAMES 10  // en negro unos cuadros antes de arrancar el reloj
+#macro BOOT_INTRO_FADE     600    // sale de negro
+#macro BOOT_INTRO_HOLD     1600   // el cuarto quieto, con estática en la tele, antes de acercarse
+#macro BOOT_INTRO_ZOOM     2200   // lo que tarda la cámara en llegar a la pantalla
+#macro BOOT_INTRO_CHANNEL  0.45   // en qué parte del acercamiento la tele cambia al menú

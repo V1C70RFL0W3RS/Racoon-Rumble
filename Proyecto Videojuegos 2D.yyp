@@ -201,6 +201,7 @@
     {"id":{"name":"scr_achievements","path":"scripts/scr_achievements/scr_achievements.yy",},},
     {"id":{"name":"scr_ammo_data","path":"scripts/scr_ammo_data/scr_ammo_data.yy",},},
     {"id":{"name":"scr_audio","path":"scripts/scr_audio/scr_audio.yy",},},
+    {"id":{"name":"scr_boot_intro","path":"scripts/scr_boot_intro/scr_boot_intro.yy",},},
     {"id":{"name":"scr_camera","path":"scripts/scr_camera/scr_camera.yy",},},
     {"id":{"name":"scr_config","path":"scripts/scr_config/scr_config.yy",},},
     {"id":{"name":"scr_corpse","path":"scripts/scr_corpse/scr_corpse.yy",},},

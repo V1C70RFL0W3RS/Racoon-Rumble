@@ -45,6 +45,8 @@ function selftest_eq(_name, _got, _expected) {
 function selftest_run() {
     global.selftest_ok = 0;
     global.selftest_fail = 0;
+    global.selftest_running = true;   // las pruebas "aprietan" botones: sin sonido (al abrir el juego sonaban)
+    audio_master_gain(0);
     // Las pruebas cambian ajustes (y cada cambio se guarda): al terminar se deja todo como estaba, también el archivo.
     var _settings = variable_clone(global.settings);
     var _bindings = variable_clone(global.bindings);
@@ -68,6 +70,9 @@ function selftest_run() {
     global.profiles_file = _profiles_file;
     selftest_delete_profiles_files();
     settings_save();
+    global.selftest_running = false;
+    audio_stop_all();
+    audio_master_gain(global.settings.master_volume);
     show_debug_message("SELFTEST: " + string(global.selftest_ok) + " OK, " + string(global.selftest_fail) + " FALLAS");
     if (selftest_unattended()) game_end();
 }

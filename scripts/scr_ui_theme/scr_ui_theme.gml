@@ -12,6 +12,7 @@
 /// @desc Sonido de la interfaz: "move", "confirm", "back", "error" o "remote". Solo en este equipo (no va por la red).
 function ui_sfx(_key) {
     global.ui_sfx_last = _key;   // lo leen las autopruebas
+    if (global[$ "selftest_running"] ?? false) return;   // autopruebas: en silencio
     var _snd = undefined;
     switch (_key) {
         case "move":    _snd = snd_ui_move;    break;
