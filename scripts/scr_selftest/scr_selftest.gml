@@ -266,6 +266,7 @@ function selftest_list() {
         test_menu_plaque_press,
         // Casa: perfil de cada jugador (P5)
         test_player_display_name,
+        test_player_display_name_dup,
         test_lobby_set_profile_local,
         test_lobby_set_profile_color_taken,
         test_lobby_set_profile_hat_not_owned,
@@ -1220,6 +1221,12 @@ function test_lobby_corner_click_opens() {
 // para sacarle una captura a la ventana del juego. "credits" = créditos; "touch" = con botones táctiles;
 // "pause" = la casa con la pausa abierta.
 // =============================================================================
+/// @desc RR_SMOKE_SAME_NAME=1: todos los jugadores se llaman "BRYAN" (como dos equipos LAN con el mismo nombre).
+function selftest_smoke_same_names() {
+    if (environment_get_variable("RR_SMOKE_SAME_NAME") != "1") return;
+    var _pj = global.match.players_joined;
+    for (var i = 0; i < array_length(_pj); i++) _pj[i].name = "BRYAN";
+}
 function selftest_smoke_screen(_m) {
     if (!selftest_smoke()) return;
     if (environment_get_variable("RR_SMOKE_PHONE") == "1") {   // cualquier pantalla como en un celular 20:9 (táctil)
@@ -1253,6 +1260,7 @@ function selftest_smoke_screen(_m) {
             break;
         case "round":   // la cuenta 3, 2, 1, ¡YA! de una ronda (se repite cada 2 s para capturarla)
             debug_sc_fill_players(true);
+            selftest_smoke_same_names();
             match_start_from_lobby();
             time_source_start(time_source_create(time_source_global, 120, time_source_units_frames, function() {
                 if (global.match.state == MATCH_STATE.PLAYING) {
@@ -1263,10 +1271,12 @@ function selftest_smoke_screen(_m) {
             break;
         case "round_win":   // el cartel del ganador de la ronda (J1; con RR_SMOKE_DRAW=1, empate) y queda ahí
             debug_sc_fill_players(true);
+            selftest_smoke_same_names();
             match_start_from_lobby();
             call_later(100, time_source_units_frames, function() {
                 global.match.state = MATCH_STATE.ROUND_OVER;
-                global.match.winner = (environment_get_variable("RR_SMOKE_DRAW") == "1") ? -1 : 0;
+                global.match.winner = (environment_get_variable("RR_SMOKE_DRAW") == "1") ? -1
+                                    : ((environment_get_variable("RR_SMOKE_SAME_NAME") == "1") ? 1 : 0);   // gana "BRYAN (2)"
                 global.match.timer = 100000;
             });
             break;
@@ -2059,6 +2069,25 @@ function test_player_display_name() {
     global.match.players_joined[0].name = "BRYAN";
     selftest_eq("nombre: el del perfil", player_display_name(0), "BRYAN");
     selftest_eq("nombre: invitado con su número", player_display_name(1), text("lobby.guest", { n: 2 }));
+    global.match.players_joined = _old;
+}
+function test_player_display_name_dup() {
+    var _old = global.match.players_joined;
+    global.match.players_joined = [selftest_player("keyboard", 0, 0), selftest_player("net", 5, 1),
+                                   selftest_player("net", 6, 2), selftest_player("gamepad", 0, 3)];
+    global.match.players_joined[0].name = "BRYAN";
+    global.match.players_joined[1].name = "BRYAN";
+    global.match.players_joined[2].name = "BRYAN";
+    global.match.players_joined[3].name = "VICTOR";
+    selftest_eq("nombre repetido: el primero queda igual", player_display_name(0), "BRYAN");
+    selftest_eq("nombre repetido: el segundo lleva (2)", player_display_name(1), text("lobby.name_dup", { name: "BRYAN", n: 2 }));
+    selftest_eq("nombre repetido: el tercero lleva (3)", player_display_name(2), text("lobby.name_dup", { name: "BRYAN", n: 3 }));
+    selftest_eq("nombre repetido: otro nombre no cambia", player_display_name(3), "VICTOR");
+    selftest_eq("nombre repetido: el texto es BRYAN (2)", player_display_name(1), "BRYAN (2)");
+    selftest_eq("nombre repetido: el nombre guardado no cambia", global.match.players_joined[1].name, "BRYAN");
+    global.match.players_joined[0].name = "";
+    global.match.players_joined[1].name = "";
+    selftest_eq("nombre repetido: los invitados no llevan (2)", player_display_name(1), text("lobby.guest", { n: 2 }));
     global.match.players_joined = _old;
 }
 function test_lobby_set_profile_local() {

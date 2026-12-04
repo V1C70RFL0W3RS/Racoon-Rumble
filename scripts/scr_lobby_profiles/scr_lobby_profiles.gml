@@ -66,11 +66,17 @@ function lobby_profile_remember(_i) {
     profile_changed();
 }
 
-/// @desc Nombre que se muestra: el de su perfil, o "Invitado N".
+/// @desc Nombre que se muestra: el de su perfil, o "Invitado N". Si un jugador anterior de la partida se llama
+///       igual (en LAN cada equipo puede traer su "BRYAN"), lleva un número: "BRYAN (2)", "BRYAN (3)".
+///       DECISIÓN: solo al mostrar; el nombre del perfil y lo que viaja por la red no cambian. Todos los equipos
+///       ven players_joined en el mismo orden, así que todos numeran igual sin mandar nada más.
 function player_display_name(_i) {
-    var _e = global.match.players_joined[_i];
-    var _n = _e[$ "name"] ?? "";
-    return (_n != "") ? _n : text("lobby.guest", { n: _i + 1 });
+    var _pj = global.match.players_joined;
+    var _n = _pj[_i][$ "name"] ?? "";
+    if (_n == "") return text("lobby.guest", { n: _i + 1 });
+    var _k = 1;
+    for (var j = 0; j < _i; j++) if ((_pj[j][$ "name"] ?? "") == _n) _k++;
+    return (_k == 1) ? _n : text("lobby.name_dup", { name: _n, n: _k });
 }
 
 // =============================================================================

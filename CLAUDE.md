@@ -69,7 +69,7 @@ Juego party 2D (universidad) para **PC y Android** hecho en **GameMaker LTS 2026
     click_options, click_credits, profile_tab (con `RR_SMOKE_TAB=0..3`), shop_menu, shop_after, shop_house,
     house_pick, intro (la intro de inicio; en los demás casos se saltea).
   - `RR_SMOKE_PC=1` fuerza el menú de PC; `RR_SMOKE_LONG=1` perfiles con nombres y números enormes (peor
-    caso); `RR_SMOKE_SHOP` abre la teletienda. El humo fuerza modo ventana.
+    caso); `RR_SMOKE_SHOP` abre la teletienda. `RR_SMOKE_SAME_NAME=1` (con `round`/`round_win`): todos se llaman "BRYAN". El humo fuerza modo ventana.
   - `RR_SMOKE_PHONE=1` + cualquier caso: como en el celular del usuario (POCO M8 Pro 20:9): ventana 1600x720,
     táctil y DPI fingido (`ui_dpi()`, `touch_is_mobile()`), así se ve el tamaño real de botones y letras.
 - **Nunca** simular teclas/mouse en la PC del usuario ni capturar el escritorio.

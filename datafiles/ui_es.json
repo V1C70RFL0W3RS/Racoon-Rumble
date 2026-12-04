@@ -383,6 +383,7 @@
   },
   "lobby": {
     "guest": "Invitado {n}",
+    "name_dup": "{name} ({n})",
     "pick_guest": "Invitado",
     "pick_new": "+ Nuevo perfil",
     "pick_title": "¿Quién juega?",
