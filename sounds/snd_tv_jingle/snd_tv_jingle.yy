@@ -10,7 +10,7 @@
   "compression":0,
   "compressionQuality":4,
   "conversionMode":0,
-  "duration":0.750000,
+  "duration":1.21,
   "exportDir":"",
   "name":"snd_tv_jingle",
   "parent":{
@@ -20,7 +20,7 @@
   "preload":false,
   "resourceType":"GMSound",
   "resourceVersion":"2.0",
-  "sampleRate":44100,
+  "sampleRate":32000,
   "soundFile":"snd_tv_jingle.wav",
   "volume":1.0,
 }

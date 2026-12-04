@@ -11,6 +11,12 @@ Un solo TEMA (melodía + acordes, secciones A y B) y un ARREGLO por momento del 
                       en el Do de arriba): arranca en el ¡YA! y sigue el compás de la cuenta.
   snd_mus_round_hot : CAPA FRENÉTICA (mismo largo y tempo, platillo en el ¡YA!): suena a full al empezar y el juego
                       la baja de a poco si la ronda dura mucho.
+  snd_tv_music      : cortina del noticiero (los shows de la tele): marcha con timbales y "bronces" 8 bits; la 2.ª
+                      mitad sin melodía, para que se entiendan las voces de los presentadores.
+  CORTOS (mono, no loop; se reemplazan con importar_fx.py reemplazar):
+  snd_tv_jingle     : la cortinita del noticiero = las 4 primeras notas del tema + acorde que tiembla.
+  snd_round_win     : fanfarria del ganador de la ronda, con el comienzo del tema.
+  snd_round_draw    : empate: el comienzo del tema que se tuerce hacia abajo ("wa-wa-waaa").
 Cada tema es un LOOP perfecto: lo que se pasa del final (colas, eco) vuelve a entrar por el principio.
 Uso: python -I Doc/arte/sonidos/musica.py <carpeta_salida>
      después: python -I Doc/arte/importar_fx.py musica <snd_nombre> <carpeta_salida>/<snd_nombre>.wav (por cada uno)"""
@@ -133,12 +139,14 @@ DRUM = {"K": lambda: kick(0.9), "k": lambda: kick(0.55), "S": lambda: snare(0.6)
 # EL MEZCLADOR: pistas con paneo y eco, todo CIRCULAR (loop perfecto)
 # ----------------------------------------------------------------------------------------------------------
 class Song:
-    def __init__(self, bpm, bars, swing=0.0, key=0, intro_bars=0):
+    def __init__(self, bpm, bars, swing=0.0, key=0, intro_bars=0, oneshot=False):
         self.beat = 60 / bpm
         self.bars, self.swing, self.key = bars, swing, key
         self.off = intro_bars * 4                                   # las piezas del loop van después de la intro
         self.L = int(round((bars + intro_bars) * 4 * self.beat * SR))
         self.loop0 = int(round(self.off * self.beat * SR))          # muestra donde arranca el loop
+        self.oneshot = oneshot
+        if oneshot: self.L += SR                                     # corto: lugar para la cola (no se envuelve)
         self.tracks = []   # (mono, pan, eco)
 
     def track(self, pan=0.0, echo=0.0, lp=None):
@@ -184,13 +192,20 @@ class Song:
             left += y * gl + el
             right += y * gr + er
         st = np.stack([left, right], 1)
+        if self.oneshot:   # corto: mono, sin el silencio del final, con un fundido mínimo
+            st = st.mean(1, keepdims=True)
+            loud = np.nonzero(np.abs(st[:, 0]) > 1e-3)[0]
+            st = st[:loud[-1] + 1] if len(loud) else st
+            st[-200:] *= np.linspace(1, 0, min(200, len(st)))[:, None]
         st = st / (np.sqrt(np.mean(st ** 2)) + 1e-9) * 0.16 * gain   # mismo volumen percibido en todos los temas
         st = np.tanh(st * 1.3) / 1.3                                  # recorta los picos suave
         st = np.clip(st, -0.98, 0.98)
         with wave.open(os.path.join(OUT, name + ".wav"), "wb") as w:
-            w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR)
+            w.setnchannels(st.shape[1]); w.setsampwidth(2); w.setframerate(SR)
             w.writeframes((st * 32767).astype("<i2").tobytes())
-        if self.loop0:   # el juego lee dónde empieza el loop (scr_audio, music_themes)
+        if self.oneshot:
+            print("ok:", name, "%.2f s (corto)" % (len(st) / SR))
+        elif self.loop0:   # el juego lee dónde empieza el loop (scr_audio, music_themes)
             print("ok:", name, "%.1f s, loop desde %.4f s" % (self.L / SR, self.loop0 / SR))
         else:
             print("ok:", name, "%.1f s" % (self.L / SR))
@@ -364,5 +379,74 @@ def round_():
     h.render("snd_mus_round_hot", 0.6)
 
 
-for f in (title, menu, lobby, shop, podium, round_):
+def timpani(m, g=0.6):
+    """Timbal 8 bits: triangular que cae un poco de tono, con golpe de ruido."""
+    n = int(0.35 * SR)
+    t = np.arange(n) / SR
+    ph = np.cumsum(hz(m) * (1 + 0.25 * np.exp(-t * 30))) / SR
+    y = (2 * np.abs(2 * (ph % 1) - 1) - 1) * np.exp(-t * 7) + rng.uniform(-1, 1, n) * np.exp(-t * 60) * 0.3
+    return y * g
+
+
+def news():
+    """Cortina del noticiero: marcha a 120 con timbales; 8 compases con el tema en "bronces" y 8 de colchón."""
+    s = Song(120, 16)
+    br, br2, tr, nz, tp = s.track(-0.1), s.track(0.1), s.track(0.0), s.track(0.0), s.track(0.0)
+    for st, ln, m in parse_mel(MEL_A, 0.5):
+        dur = ln * s.beat * 0.8
+        s.put(br, inst_note("pulse", m, dur, 0.24, 0.5, (0.004, 0.08, 0.6, 0.03), 0.004), st)
+        s.put(br2, inst_note("pulse", m - 12, dur, 0.12, 0.25, (0.004, 0.08, 0.6, 0.03)), st)
+    add_shimmer(s, br2, 0.05, 0, 4, staccato=0.35)
+    add_bass(s, tr, "0 . 8 . 0 . 8 .", 0.5)
+    add_drums(s, nz, ["S.ss..s.S.ss..s.", "S.ss..s.S.s.SsSs"])
+    for bar in range(s.bars):   # timbales: raíz en 1, quinta en 3 (y redoble en el último compás de cada 4)
+        ch = CHORDS[s.chord_at((bar % 8) * 2, sections(s)[bar // 8])]
+        s.put(tp, timpani(ch[0] - 12), bar * 4)
+        s.put(tp, timpani(ch[2] - 12, 0.45), bar * 4 + 2)
+        if bar % 4 == 3:
+            for k in range(4): s.put(tp, timpani(ch[0] - 12, 0.3 + 0.08 * k), bar * 4 + 3 + k * 0.25)
+    s.render("snd_tv_music", 0.9)
+
+
+MOTIF = [76, 79, 81, 79]   # E5 G5 A5 G5: las 4 primeras notas del tema (lo que más se reconoce)
+
+
+def jingle():
+    s = Song(180, 1, oneshot=True)
+    a, b, t = s.track(), s.track(), s.track()
+    for k, m in enumerate(MOTIF):
+        s.put(a, inst_note("pulse", m, s.beat * 0.45, 0.32, 0.25, (0.002, 0.05, 0.7, 0.02)), k * 0.5)
+        s.put(b, inst_note("pulse", m - 12, s.beat * 0.45, 0.14, 0.5, (0.002, 0.05, 0.7, 0.02)), k * 0.5)
+    s.put(a, shimmer([84, 88, 91], 0.55, 0.3, 0.25, 0.025, (0.002, 0.15, 0.6, 0.25)), 2)
+    s.put(t, timpani(48, 0.7), 2)
+    s.render("snd_tv_jingle", 1.3)
+
+
+def win():
+    s = Song(200, 1, oneshot=True)
+    a, b, t, n = s.track(), s.track(), s.track(), s.track()
+    for k, m in enumerate(MOTIF + [84]):   # el tema, rápido, y arriba al Do
+        s.put(a, inst_note("pulse", m, s.beat * 0.42, 0.32, 0.25, (0.002, 0.04, 0.8, 0.02)), k * 0.5)
+    s.put(a, shimmer([84, 88, 91, 96], 0.8, 0.3, 0.25, 0.022, (0.002, 0.2, 0.7, 0.35)), 2.5)
+    s.put(b, inst_note("pulse", 72, 0.8, 0.16, 0.5, (0.002, 0.2, 0.7, 0.35), 0.008), 2.5)
+    s.put(t, inst_note("tri", 36, 0.9, 0.6, adsr=(0.002, 0.2, 0.8, 0.3)), 2.5)
+    for k in range(4): s.put(n, snare(0.25), k * 0.5)
+    s.put(n, crash(0.3), 2.5)
+    s.render("snd_round_win", 1.5)
+
+
+def draw():
+    """Empate: arranca el tema y se tuerce: wa - wa - waaa (bajando medio tono cada vez, el último con vibrato)."""
+    s = Song(150, 1, oneshot=True)
+    a, t = s.track(), s.track()
+    for k, m in enumerate(MOTIF[:2]):
+        s.put(a, inst_note("pulse", m, s.beat * 0.4, 0.3, 0.25, (0.002, 0.04, 0.8, 0.02)), k * 0.5)
+    for k, (m, ln) in enumerate([(80, 0.45), (79, 0.45), (78, 1.4)]):
+        y = inst_note("pulse", m, s.beat * ln * (2 if k == 2 else 1), 0.3, 0.5, (0.01, 0.1, 0.8, 0.25), 0.03 if k == 2 else 0.0)
+        s.put(a, y, 1.2 + k * 0.6)
+        s.put(t, inst_note("tri", m - 24, s.beat * ln * (2 if k == 2 else 1), 0.4), 1.2 + k * 0.6)
+    s.render("snd_round_draw", 1.6)
+
+
+for f in (title, menu, lobby, shop, podium, round_, news, jingle, win, draw):
     f()

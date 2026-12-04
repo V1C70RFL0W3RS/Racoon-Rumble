@@ -11,11 +11,17 @@ compone): Python propio y Furnace instalado por si hace falta (`herramientas\fur
 | Menú | `snd_mus_menu` | 8 bits tranquilo |
 | Casa | `snd_mus_lobby` | swing, relajada |
 | Teletienda (casa o menú) | `snd_mus_shop` | jingle de comercial |
-| Show de la tele | — | el show trae su cortina (`snd_tv_music`) |
+| Show de la tele | `snd_tv_music` (la del show) | rehecha con el tema: marcha de noticiero con timbales; 8 compases con melodía y 8 de colchón para las voces |
 | Pelea | `snd_mus_round` + capa `snd_mus_round_hot` | 150 BPM en Do como el 3-2-1 (24 cuadros = 0,4 s); los pitidos suenan Do-Mi-Sol (`ROUND_BEEP_SEMITONES`) y la música entra de golpe en el ¡YA!, frenética; desde `MUSIC_CALM_AFTER_MS` la capa se va en `MUSIC_CALM_FADE_MS` y la base baja a `MUSIC_CALM_MIN` (pedido del usuario) |
 | Cuenta 3-2-1 y cartel del ganador | — | pitidos y fanfarria propios |
 | Podio | `snd_mus_podium` | fanfarria triunfal |
 | Pausa | (la que suene) | pasa-bajos `LPF2` en el bus de música: "detrás de la pared" |
+
+## Cortos con el tema (opción elegida por el usuario: "Noticiero y fanfarrias")
+- `snd_tv_jingle`: las 4 primeras notas del tema (Mi Sol La Sol) + acorde que tiembla y timbal.
+- `snd_round_win`: el mismo comienzo, rápido, que sube al Do con platillo.
+- `snd_round_draw`: arranca el tema y se tuerce: wa-wa-waaa.
+- Los viejos quedaron como `*_desc` (`importar_fx.py desc`); los nuevos se cambian con `importar_fx.py reemplazar`.
 
 ## Cómo está hecho
 - `Doc/arte/sonidos/musica.py`: mini tracker. El tema (melodía A/B en corcheas, acordes) es texto; cada pantalla es

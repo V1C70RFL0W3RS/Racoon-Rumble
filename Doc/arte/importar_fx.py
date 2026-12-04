@@ -8,9 +8,23 @@
 #   python -I Doc/arte/importar_fx.py sprite <nombre> <tira.json> [paso]
 #   python -I Doc/arte/importar_fx.py sonido <nombre> <archivo.wav>
 #   python -I Doc/arte/importar_fx.py musica <nombre> <archivo.wav>
+#   python -I Doc/arte/importar_fx.py desc <nombre>                    (copia del sonido descartado: <nombre>_desc)
+#   python -I Doc/arte/importar_fx.py reemplazar <nombre> <archivo.wav> (otro audio, mismos ajustes)
 import sys, os, io, re, json, shutil, tempfile, subprocess, wave
 
 kind, name = sys.argv[1], sys.argv[2]
+
+
+def yyp_register(name):
+    """Agrega el sonido al .yyp (en orden alfabético) si no estaba."""
+    yyp = [x for x in os.listdir(".") if x.endswith(".yyp")][0]
+    y = io.open(yyp, encoding="utf-8", newline="").read(); nl = "\r\n" if "\r\n" in y else "\n"; lines = y.split(nl)
+    entry = '    {"id":{"name":"%s","path":"sounds/%s/%s.yy",},},' % (name, name, name)
+    if entry not in lines:
+        idx = next(i for i, l in enumerate(lines) if l.startswith('    {"id":{"name":"snd_') and l > entry)
+        lines.insert(idx, entry)
+    io.open(yyp, "w", encoding="utf-8", newline="").write(nl.join(lines))
+
 if kind == "sprite":
     from PIL import Image
     meta_path = sys.argv[3]; step = int(sys.argv[4]) if len(sys.argv) > 4 else 1
@@ -46,11 +60,27 @@ elif kind in ("sonido", "musica"):
         s = re.sub(r'"sampleRate":\d+', '"sampleRate":%d' % rate, s)
         s = re.sub(r'("parent":\{\s*"name":)"[^"]+",(\s*"path":)"[^"]+"', r'\1"Music",\2"folders/Sounds/Music.yy"', s)
     io.open(f"{dd}/{name}.yy", "w", encoding="utf-8", newline="\n").write(s)
-    yyp = [x for x in os.listdir(".") if x.endswith(".yyp")][0]
-    y = io.open(yyp, encoding="utf-8", newline="").read(); nl = "\r\n" if "\r\n" in y else "\n"; lines = y.split(nl)
-    entry = '    {"id":{"name":"%s","path":"sounds/%s/%s.yy",},},' % (name, name, name)
-    if entry not in lines:
-        idx = next(i for i, l in enumerate(lines) if l.startswith('    {"id":{"name":"snd_') and l > entry)
-        lines.insert(idx, entry)
-    io.open(yyp, "w", encoding="utf-8", newline="").write(nl.join(lines))
+    yyp_register(name)
+    print("ok:", name, "%.2f s" % dur)
+elif kind == "desc":   # sonido descartado: queda una copia <nombre>_desc (regla del proyecto: no se borra)
+    new = name + "_desc"
+    src_dir, dd = f"sounds/{name}", f"sounds/{name}_desc"
+    os.makedirs(dd, exist_ok=True)
+    for f in os.listdir(src_dir):
+        shutil.copy(f"{src_dir}/{f}", f"{dd}/{f.replace(name, new)}")
+    p = f"{dd}/{new}.yy"
+    s = io.open(p, encoding="utf-8").read().replace(f'"{name}"', f'"{new}"').replace(f"{name}.", f"{new}.")
+    io.open(p, "w", encoding="utf-8", newline="\n").write(s)
+    yyp_register(new)
+    print("ok:", new)
+elif kind == "reemplazar":   # cambia el audio de un sonido que ya existe; sus ajustes (carpeta, compresión) quedan
+    src = sys.argv[3]
+    with wave.open(src) as wv: dur, ch, rate = wv.getnframes() / wv.getframerate(), wv.getnchannels(), wv.getframerate()
+    p = f"sounds/{name}/{name}.yy"
+    s = io.open(p, encoding="utf-8").read()
+    s = re.sub(r'"duration":[\d.]+', '"duration":%.2f' % dur, s)
+    s = re.sub(r'"channelFormat":\d+', '"channelFormat":%d' % (1 if ch == 2 else 0), s)
+    s = re.sub(r'"sampleRate":\d+', '"sampleRate":%d' % rate, s)
+    io.open(p, "w", encoding="utf-8", newline="\n").write(s)
+    shutil.copy(src, f"sounds/{name}/{name}.wav")
     print("ok:", name, "%.2f s" % dur)
