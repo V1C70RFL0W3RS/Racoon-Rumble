@@ -117,6 +117,7 @@ function selftest_list() {
         test_round_intro_count,
         test_round_outro_texts,
         test_screen_turn_off,
+        test_boot_intro_grace,
         // Arreglos de la revisión final
         test_settings_other_version,
         test_settings_ranges,
@@ -2731,4 +2732,15 @@ function test_screen_turn_off() {
     selftest_check("tele que se apaga: termina y sigue una vez", _busy && global.selftest_off_calls == 1
         && global[$ "screen_off"] == undefined && global.screen_fade == 1);
     global.screen_fade = 0;
+}
+
+/// @desc Intro de inicio: recién terminada, el menú no recibe nada (los toques de más no aprietan botones); después sí.
+function test_boot_intro_grace() {
+    var _old = global[$ "boot_intro"];
+    global.boot_intro = { done: true, done_at: current_time };
+    var _blocked = boot_intro_step();
+    global.boot_intro.done_at = current_time - BOOT_INTRO_GRACE_MS - 1000;
+    var _free = !boot_intro_step() || boot_intro_input_held();   // (si justo hay algo apretado, sigue esperando)
+    global.boot_intro = _old;   // undefined = la intro todavía no empezó (boot_intro_start la arma)
+    selftest_check("intro: al terminar espera antes de pasarle el input al menú", _blocked && _free);
 }

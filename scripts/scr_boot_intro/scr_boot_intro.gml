@@ -4,7 +4,7 @@
 /// y a mitad de camino la tele cambia (clic del control remoto) a la PANTALLA DE TÍTULO, como en los juegos de antes:
 /// el logo y "PRESIONÁ START" parpadeando (heredado del "attract mode" de los arcades, que llamaba a jugar). Al
 /// llenar la pantalla espera; al apretar, el texto parpadea rápido y la tele cambia al menú.
-/// Una tecla durante el acercamiento lo saltea hasta el título. Solo la primera vez que se entra al menú.
+/// Una tecla durante el acercamiento lo apura hasta el título (ver boot_intro_step). Solo la primera vez que se entra al menú.
 /// El cuarto se dibuja en px de la TV (BI_W x BI_H) y se agranda con la cámara; el menú se dibuja de verdad
 /// en una surface del tamaño de la GUI (Draw GUI del menú) y se pone dentro de la pantalla de la tele.
 
@@ -18,29 +18,36 @@
 
 /// @desc Empieza la intro (Create del menú). Solo una vez por ejecución; no en las capturas de prueba.
 function boot_intro_start() {
-    if (variable_global_exists("boot_intro")) return;
+    if (global[$ "boot_intro"] != undefined) return;
     var _smoke = selftest_smoke() && environment_get_variable("RR_SMOKE_SCREEN") != "intro";
     global.boot_intro = { at: -1, wait: 0, done: _smoke, ch: false, ch_at: 0, rsurf: -1, msurf: -1, tsurf: -1,
-                          press_at: -1, menu_at: -1 };   // apretó en el título / la tele pasó al menú
+                          press_at: -1, menu_at: -1,     // apretó en el título / la tele pasó al menú
+                          rush: false, title_at: -1, done_at: -1 };   // apurada / llegó al título / terminó
 }
 
 function boot_intro_active() {
-    return variable_global_exists("boot_intro") && !global.boot_intro.done;
+    return global[$ "boot_intro"] != undefined && !global.boot_intro.done;
 }
 
 /// @desc Al terminar o saltearla, se liberan las surfaces.
 function boot_intro_finish() {
     var _b = global.boot_intro;
     _b.done = true;
+    _b.done_at = current_time;
     if (surface_exists(_b.rsurf)) surface_free(_b.rsurf);
     if (surface_exists(_b.msurf)) surface_free(_b.msurf);
     if (surface_exists(_b.tsurf)) surface_free(_b.tsurf);
 }
 
 /// @desc Step del menú: true mientras la intro se queda con el input.
+/// DECISIÓN (pedido del usuario: tocar durante la intro hacía cosas raras): un toque ya no SALTA el acercamiento
+/// de golpe, lo APURA (BOOT_INTRO_RUSH veces más rápido); el título acepta START recién a los BOOT_INTRO_TITLE_MIN_MS
+/// (si no, dos toques seguidos se comían el título); y al terminar, el menú no recibe nada hasta que se suelta todo
+/// y pasan BOOT_INTRO_GRACE_MS (si no, los toques de más apretaban botones del menú).
 function boot_intro_step() {
-    if (!boot_intro_active()) return false;
+    if (global[$ "boot_intro"] == undefined) return false;
     var _b = global.boot_intro;
+    if (_b.done) return _b.done_at >= 0 && (current_time - _b.done_at < BOOT_INTRO_GRACE_MS || boot_intro_input_held());
     var _any = keyboard_check_pressed(vk_anykey) || mouse_check_button_pressed(mb_any) || device_mouse_check_button_pressed(0, mb_left);
     for (var g = 0; g < 4 && !_any; g++) {
         if (gamepad_is_connected(g) && (gamepad_button_check_pressed(g, gp_face1) || gamepad_button_check_pressed(g, gp_start))) _any = true;
@@ -51,22 +58,50 @@ function boot_intro_step() {
     }
     var _end = BOOT_INTRO_HOLD + BOOT_INTRO_ZOOM;
     var _t = current_time - _b.at;
-    if (_any && _t < _end) {   // apurado: directo al título (esta pulsación no cuenta como START)
-        _b.at = current_time - _end; _t = _end;
-        if (_b.ch) _any = false;
+    if (selftest_smoke()) _any = _any || boot_intro_fake_tap(_b, _t);   // capturas: toques de mentira (RR_SMOKE_INTRO_TAPS)
+    if (_any && _t < _end) { _b.rush = true; _any = false; }   // apurado: la cámara llega rápido (no cuenta como START)
+    if (_b.rush && _t < _end) {   // el reloj de la intro corre más rápido hasta el título
+        _b.at -= min(_end - _t, delta_time / 1000 * (BOOT_INTRO_RUSH - 1));
+        _t = current_time - _b.at;
     }
     if (!_b.ch && _t >= BOOT_INTRO_HOLD + BOOT_INTRO_ZOOM * BOOT_INTRO_CHANNEL) {
         _b.ch = true; _b.ch_at = current_time;
         ui_sfx("remote");   // la tele cambia de la estática al título
         _any = false;
     }
+    if (_t >= _end && _b.title_at < 0) _b.title_at = current_time;
     // En el título: START (cualquier tecla, botón o toque) → parpadeo rápido → la tele cambia al menú.
-    if (_any && _b.press_at < 0 && _t >= _end) { _b.press_at = current_time; ui_sfx("confirm"); }
+    if (_any && _b.press_at < 0 && _b.title_at >= 0 && current_time - _b.title_at >= BOOT_INTRO_TITLE_MIN_MS) {
+        _b.press_at = current_time; ui_sfx("confirm");
+    }
     if (_b.press_at >= 0 && _b.menu_at < 0 && current_time - _b.press_at >= BOOT_INTRO_START_MS) {
         _b.menu_at = current_time; ui_sfx("remote");
     }
     if (_b.menu_at >= 0 && current_time - _b.menu_at >= BOOT_INTRO_SWITCH_MS) boot_intro_finish();
     return true;   // la pulsación no llega al menú
+}
+
+/// @desc ¿Sigue apretado algo (tecla, mouse/dedo, botón de mando)? Al terminar la intro se espera a que se suelte.
+function boot_intro_input_held() {
+    if (keyboard_check(vk_anykey) || mouse_check_button(mb_any) || device_mouse_check_button(0, mb_left)) return true;
+    for (var g = 0; g < 4; g++) {
+        if (!gamepad_is_connected(g)) continue;
+        if (gamepad_button_check(g, gp_face1) || gamepad_button_check(g, gp_face2) || gamepad_button_check(g, gp_start)) return true;
+    }
+    return false;
+}
+
+/// @desc Solo capturas de prueba: RR_SMOKE_INTRO_TAPS="800,900,2000" = toques a esos ms del reloj de la intro (nunca
+///       teclas de verdad en la PC: es un toque dentro del juego).
+function boot_intro_fake_tap(_b, _t) {
+    var _list = string_split(environment_get_variable("RR_SMOKE_INTRO_TAPS"), ",", true);
+    var _last = _b[$ "fake_t"] ?? -1;
+    _b.fake_t = _t;
+    for (var i = 0; i < array_length(_list); i++) {
+        var _at = real(_list[i]);
+        if (_at > _last && _at <= _t) return true;
+    }
+    return false;
 }
 
 /// @desc ¿Qué dice el cartel? Celular: tocá; con un mando conectado: START; si no: cualquier tecla.
