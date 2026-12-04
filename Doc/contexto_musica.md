@@ -11,7 +11,7 @@ compone): Python propio y Furnace instalado por si hace falta (`herramientas\fur
 | Menú | `snd_mus_menu` | 8 bits tranquilo |
 | Casa | `snd_mus_lobby` | swing, relajada |
 | Teletienda (casa o menú) | `snd_mus_shop` | jingle de comercial |
-| Show de la tele | `snd_tv_music` (la del show) | TELETIPO SIN MELODÍA (pedido del usuario: la marcha tapaba las voces): tic-tic > 3 kHz, bajo < 110 Hz y acordes bajitos arriba; las voces (blips de ~140 a ~640 Hz) quedan solas en el medio: 3 % de la energía en esa zona (la marcha tenía 32 %). La marcha quedó como `snd_tv_music_marcha_desc` |
+| Show de la tele | `snd_tv_music` (la del show) | SIN MELODÍA (pedidos del usuario: la marcha tapaba las voces; el tic-tic de teletipo "parecía la aguja de un reloj"): acordes suaves arriba (> 1 kHz) que laten una vez por tiempo, bajo < 110 Hz y bombo suave; las voces (~140 a ~640 Hz) quedan solas en el medio. Descartadas: `snd_tv_music_marcha_desc`, `snd_tv_music_teletipo_desc` |
 | Pelea | `snd_mus_round` + capa `snd_mus_round_hot` | 150 BPM en Do como el 3-2-1 (24 cuadros = 0,4 s); los pitidos suenan Do-Mi-Sol (`ROUND_BEEP_SEMITONES`) y la música entra de golpe en el ¡YA!, frenética; desde `MUSIC_CALM_AFTER_MS` la capa se va en `MUSIC_CALM_FADE_MS` y la base baja a `MUSIC_CALM_MIN` (pedido del usuario) |
 | Cuenta 3-2-1 y cartel del ganador | — | pitidos y fanfarria propios |
 | Podio | `snd_mus_podium` | fanfarria triunfal |

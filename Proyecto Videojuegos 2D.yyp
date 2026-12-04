@@ -379,6 +379,7 @@
     {"id":{"name":"snd_tv_music_desc","path":"sounds/snd_tv_music_desc/snd_tv_music_desc.yy",},},
     {"id":{"name":"snd_tv_music","path":"sounds/snd_tv_music/snd_tv_music.yy",},},
     {"id":{"name":"snd_tv_music_marcha_desc","path":"sounds/snd_tv_music_marcha_desc/snd_tv_music_marcha_desc.yy",},},
+    {"id":{"name":"snd_tv_music_teletipo_desc","path":"sounds/snd_tv_music_teletipo_desc/snd_tv_music_teletipo_desc.yy",},},
     {"id":{"name":"snd_tv_off","path":"sounds/snd_tv_off/snd_tv_off.yy",},},
     {"id":{"name":"snd_tv_static","path":"sounds/snd_tv_static/snd_tv_static.yy",},},
     {"id":{"name":"snd_ui_back","path":"sounds/snd_ui_back/snd_ui_back.yy",},},

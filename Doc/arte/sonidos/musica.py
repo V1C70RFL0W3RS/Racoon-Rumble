@@ -11,8 +11,8 @@ Un solo TEMA (melodía + acordes, secciones A y B) y un ARREGLO por momento del 
                       en el Do de arriba): arranca en el ¡YA! y sigue el compás de la cuenta.
   snd_mus_round_hot : CAPA FRENÉTICA (mismo largo y tempo, platillo en el ¡YA!): suena a full al empezar y el juego
                       la baja de a poco si la ronda dura mucho.
-  snd_tv_music      : cortina del noticiero (los shows de la tele): teletipo SIN melodía (tic-tic agudo, bajo grave,
-                      acordes bajitos arriba) para que las voces de los presentadores queden solas en el medio.
+  snd_tv_music      : cortina del noticiero (los shows de la tele) SIN melodía: acordes que laten suave arriba, bajo
+                      grave y bombo suave, para que las voces de los presentadores queden solas en el medio.
   CORTOS (mono, no loop; se reemplazan con importar_fx.py reemplazar):
   snd_tv_jingle     : la cortinita del noticiero = las 4 primeras notas del tema + acorde que tiembla.
   snd_round_win     : fanfarria del ganador de la ronda, con el comienzo del tema.
@@ -388,34 +388,27 @@ def timpani(m, g=0.6):
     return y * g
 
 
-def ticker(g=1.0, ms=6):
-    """Tic del teletipo: ruido muy agudo y cortísimo (arriba de 3 kHz: no pisa las voces)."""
-    n = int(ms / 1000 * SR)
-    y = np.diff(np.diff(rng.uniform(-1, 1, n + 2)))
-    return y * np.exp(-np.arange(n) / SR * 900) * g
-
-
 def news():
-    """Cortina del noticiero = TELETIPO SIN MELODÍA (pedido del usuario: la marcha tapaba a los presentadores).
-    DECISIÓN: las voces (blips) van de ~140 Hz (Rocco) a ~640 Hz (Lalo); la cortina deja libre ese medio:
-    tic-tic agudo (> 3 kHz), bajo grave (< 110 Hz) y acordes largos muy bajitos ARRIBA de las voces.
-    El tema del juego queda en el jingle de la apertura (snd_tv_jingle)."""
+    """Cortina del noticiero SIN MELODÍA (pedido del usuario: la marcha tapaba a los presentadores, y un tic-tic de
+    teletipo "se sentía como la aguja de un reloj"). Se mueve sin golpecitos: acordes ARRIBA de las voces que laten
+    suave (suben y bajan de volumen una vez por tiempo), un bajo grave y un bombo suave en el 1.
+    DECISIÓN: las voces (blips) van de ~140 Hz (Rocco) a ~640 Hz (Lalo); la cortina deja libre ese medio
+    (bajo < 110 Hz, acordes > 1 kHz). El tema del juego queda en el jingle de la apertura (snd_tv_jingle)."""
     s = Song(120, 8)
-    tk, bs, pd, kk = s.track(0.25), s.track(0.0), s.track(-0.2, 0.0, 6000), s.track(0.0)
-    acc = [1.0, 0.35, 0.6, 0.35] * 4                     # tic acentuado en cada tiempo
+    bs, pd, kk = s.track(0.0), s.track(0.0, 0.0, 5000), s.track(0.0)
     for bar in range(s.bars):
-        for k in range(16):
-            s.put(tk, ticker(0.5 * acc[k]), bar * 4 + k / 4)
-        if bar % 2 == 1:                                  # el teletipo "se traba": tic doble al final
-            s.put(tk, ticker(0.4), bar * 4 + 3.875)
         ch = CHORDS[s.chord_at((bar % 8) * 2, "A")]
         root = ch[0] - 12 if ch[0] - 12 >= 36 else ch[0]  # bajo entre Do1 y Si1 (< 110 Hz)
         for h in range(2):                                # bajo en blancas, suave
             s.put(bs, inst_note("tri", root, s.beat * 1.9, 0.5, adsr=(0.02, 0.3, 0.7, 0.2)), bar * 4 + h * 2)
-        for m in ch:                                      # acorde largo dos octavas arriba (> 700 Hz), bajito
-            s.put(pd, inst_note("pulse", m + 24, s.beat * 3.9, 0.025, 0.125, (0.4, 0.5, 0.8, 0.6), 0.004), bar * 4)
-        s.put(kk, kick(0.35), bar * 4)                    # pulso suave en el 1
-    s.render("snd_tv_music", 0.75)
+        n = int(s.beat * 4 * SR)
+        t = np.arange(n) / SR
+        pulse = 0.6 + 0.4 * (0.5 + 0.5 * np.cos(2 * np.pi * t / s.beat))   # sube y baja una vez por tiempo, sin golpe
+        for i, m in enumerate(ch):                        # acorde dos octavas arriba (> 1 kHz) que late suave
+            y = osc("tri", hz(m + 24), n / SR, vib=0.003) * env(n, 0.05, 0.2, 0.9, 0.08) * pulse * 0.07
+            s.put(pd, y, bar * 4)
+        s.put(kk, kick(0.3), bar * 4)                     # pulso suave en el 1
+    s.render("snd_tv_music", 0.7)
 
 
 MOTIF = [76, 79, 81, 79]   # E5 G5 A5 G5: las 4 primeras notas del tema (lo que más se reconoce)
