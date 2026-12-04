@@ -111,6 +111,24 @@ def banner():
     im.save(os.path.join(OUT, 'android_tv_banner_320x180.png'))
 
 
+DENS = [('ldpi', 0.75), ('mdpi', 1), ('hdpi', 1.5), ('xhdpi', 2), ('xxhdpi', 3), ('xxxhdpi', 4)]
+
+
+def adaptive():
+    """Íconos adaptativos de Android (108dp por lado; el sistema recorta círculo, gota o cuadrado y solo se ve el
+    centro de 72dp): el frente es el mapache de options/android/icons_adaptive; el fondo, el cielo de noche con
+    estrellas. Se arma a 108 px y se agranda sin suavizado a cada densidad. También actualiza el proyecto."""
+    base = bg(108, 108).convert('RGBA')
+    for dens, k in DENS:
+        n = int(108 * k)
+        b = base.resize((n, n), Image.NEAREST)
+        f = Image.open(os.path.join(ROOT, 'options', 'android', 'icons_adaptive', dens + '.png')).convert('RGBA')
+        assert f.size == (n, n), (dens, f.size)
+        b.save(os.path.join(ROOT, 'options', 'android', 'icons_adaptivebg', dens + '.png'))
+        b.save(os.path.join(OUT, 'android_adaptativo_fondo_%s_%dx%d.png' % (dens, n, n)))
+        f.save(os.path.join(OUT, 'android_adaptativo_frente_%s_%dx%d.png' % (dens, n, n)))
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     # Instalador: header (arriba a la derecha de cada paso)
@@ -138,6 +156,7 @@ def main():
     splash(320, 180, 'splash_horizontal_1280x720')
     splash(180, 320, 'splash_vertical_720x1280')
     banner()
+    adaptive()
 
 
 if __name__ == '__main__':
