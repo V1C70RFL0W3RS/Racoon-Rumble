@@ -149,11 +149,15 @@ function podium_vote_update() {
 
 /// @desc Cumple lo votado: revancha (otra partida, misma configuración) o volver a la casa de los fans.
 function podium_vote_apply(_result) {
-    screen_fade_from_black();
     if (_result == PODIUM_VOTE.REMATCH) {
+        screen_fade_from_black();
         match_start();
     } else {
-        shop_after_match_begin();   // antes de la casa, la teletienda (scr_shop_ui); al terminar, a la casa
+        // La tele del podio se apaga, la casa se prende y recién después entra la teletienda (pedido del usuario).
+        screen_turn_off(function() {
+            screen_fade_from_black();
+            shop_after_match_begin();   // a la casa, con la teletienda encima (scr_shop_ui)
+        });
     }
 }
 

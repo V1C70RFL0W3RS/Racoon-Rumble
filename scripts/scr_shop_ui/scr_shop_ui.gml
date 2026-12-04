@@ -267,6 +267,7 @@ function shop_current_turn() {
 function shop_step() {
     var _sh = global.shop;
     if (_sh == undefined) return;
+    if (_sh.phase == "in" && _sh.anim == 0 && screen_transition_busy()) return;   // entra cuando la casa ya se prendió
     _sh.anim++;
     if (_sh.cut > 0) _sh.cut--;
     if (_sh.talk > 0) _sh.talk--;

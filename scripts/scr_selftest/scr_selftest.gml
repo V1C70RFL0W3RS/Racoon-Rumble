@@ -116,6 +116,7 @@ function selftest_list() {
         test_menu_main_enter_opens,
         test_round_intro_count,
         test_round_outro_texts,
+        test_screen_turn_off,
         // Arreglos de la revisión final
         test_settings_other_version,
         test_settings_ranges,
@@ -1298,6 +1299,15 @@ function selftest_smoke_screen(_m) {
             call_later(150, time_source_units_frames, function() {
                 with (obj_podium_controller) { phase = PODIUM_PHASE.PHOTO; flash = GACETA_FLASH_FRAMES; }
             });
+            break;
+        case "podium_off":   // la tele del podio que se apaga (se repite cada 1,5 s para capturarla)
+            selftest_demo_profiles();
+            while (array_length(_m.stack) > 1) ui_menu_pop(_m);
+            var _items = debug_shortcuts_items();
+            for (var i = 0; i < array_length(_items); i++) if (_items[i].label == "Podio") debug_sc_run(_items[i]);
+            time_source_start(time_source_create(time_source_global, 90, time_source_units_frames, function() {
+                screen_turn_off();
+            }, [], -1));
             break;
         case "podium_rewards":   // el podio con la boleta (perfiles de ejemplo, atajo "Podio")
             selftest_demo_profiles();
@@ -2710,4 +2720,15 @@ function test_round_outro_texts() {
     selftest_check("cartel de fin de ronda: muchas frases", _ok && string_pos("ZORRO", text_pick("round.win", { name: "ZORRO" })) > 0
         && text_pick("round.win", { name: "A" }, 7) == text_pick("round.win", { name: "A" }, 7)   // misma semilla, misma frase (LAN)
         && text_pick("round.draw") != "round.draw");
+}
+
+/// @desc La tele que se apaga (podio → casa): al terminar hace lo que sigue una sola vez y la casa se prende.
+function test_screen_turn_off() {
+    global.selftest_off_calls = 0;
+    screen_turn_off(function() { global.selftest_off_calls++; screen_fade_from_black(); });
+    var _busy = screen_transition_busy();
+    for (var i = 0; i <= SCREEN_OFF_FRAMES + 2; i++) screen_off_draw();
+    selftest_check("tele que se apaga: termina y sigue una vez", _busy && global.selftest_off_calls == 1
+        && global[$ "screen_off"] == undefined && global.screen_fade == 1);
+    global.screen_fade = 0;
 }

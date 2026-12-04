@@ -4,3 +4,4 @@ ui_draw_player_status();   // "J2: mando desconectado" / "J3: se cortó la conex
 net_draw_reconnecting();   // LAN: "RECONECTANDO..." si el cliente perdió la conexión
 pause_draw();              // pausa (barras + menú) o el botón ⏸ táctil (scr_pause)
 if (!pause_is_open()) touch_draw();
+screen_off_draw();          // la tele que se apaga (podio → casa), arriba de todo (scr_ui_draw)

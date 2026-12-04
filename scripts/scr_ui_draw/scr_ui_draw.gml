@@ -150,6 +150,7 @@ function ui_draw_subtitle(_text, _gx, _gy, _max_w) {
 function screen_fade_from_black() {
     if (net_is_host()) net_call(screen_fade_from_black, []);   // LAN: el cliente también (llega antes que la room)
     global.screen_fade = 1;
+    global.screen_off = undefined;   // si la tele se estaba apagando (screen_turn_off), ya terminó
 }
 
 /// @desc Dibuja y avanza el fundido (llamar UNA vez por frame, en un Draw GUI que esté arriba de todo).
@@ -168,6 +169,58 @@ function screen_fade_draw() {
     draw_rectangle_colour(0, 0, _gw, _gh, c_black, c_black, c_black, c_black, false);
     draw_set_alpha(1);
     global.screen_fade = max(0, global.screen_fade - SCREEN_FADE_SPEED);
+}
+
+/// @desc La tele se APAGA como una tele vieja: la imagen se aplasta a una raya, la raya se achica a un punto blanco y
+///       el punto se apaga (snd_tv_off). Al terminar, _then() (p. ej. ir a la casa, que se prende con
+///       screen_fade_from_black). LAN: el host la manda al cliente, que la ve igual y queda en negro hasta que llega la
+///       room nueva (o SCREEN_OFF_HOLD_MS, por las dudas).
+function screen_turn_off(_then = undefined) {
+    if (net_is_host()) net_call(screen_turn_off, []);
+    global.screen_off = { t: 0, then: _then, done_at: -1 };
+    audio_play_sfx(snd_tv_off, 0, SFX_PRIORITY_HIGH, 1, false);
+}
+
+/// @desc ¿Se está apagando o prendiendo la pantalla? (la teletienda espera para entrar).
+function screen_transition_busy() {
+    return (global[$ "screen_off"] != undefined) || ((global[$ "screen_fade"] ?? 0) > 0);
+}
+
+/// @desc Dibuja y avanza el apagado (Draw GUI End de obj_game_manager: arriba de TODO, también de la teletienda).
+function screen_off_draw() {
+    var _o = global[$ "screen_off"];
+    if (_o == undefined) return;
+    var _gw = display_get_gui_width(), _gh = display_get_gui_height();
+    var _k = min(1, _o.t / SCREEN_OFF_FRAMES);
+    var _lh = max(2, round(ui_scale() * 2));            // grosor de la raya
+    var _h = _gh, _w = _gw, _white = 0;
+    if (_k < 0.45) {                                     // la imagen se aplasta a una raya y se pone blanca
+        var _e = power(_k / 0.45, 2);
+        _h = lerp(_gh, _lh, _e);
+        _white = _e;
+    } else if (_k < 0.8) {                               // la raya se achica a un punto
+        var _e = 1 - power(1 - (_k - 0.45) / 0.35, 3);
+        _h = _lh;
+        _w = lerp(_gw, _lh * 3, _e);
+        _white = 1;
+    } else {                                             // el punto se apaga
+        _h = _lh; _w = _lh * 3;
+        _white = 1 - (_k - 0.8) / 0.2;
+    }
+    var _x1 = (_gw - _w) / 2, _y1 = (_gh - _h) / 2, _x2 = _x1 + _w, _y2 = _y1 + _h;
+    draw_rectangle_colour(-1, -1, _gw + 1, _y1, c_black, c_black, c_black, c_black, false);
+    draw_rectangle_colour(-1, _y2, _gw + 1, _gh + 1, c_black, c_black, c_black, c_black, false);
+    draw_rectangle_colour(-1, _y1, _x1, _y2, c_black, c_black, c_black, c_black, false);
+    draw_rectangle_colour(_x2, _y1, _gw + 1, _y2, c_black, c_black, c_black, c_black, false);
+    draw_set_alpha(_k < 0.8 ? _white : 1);
+    var _col = (_k < 0.8) ? c_white : merge_colour(c_black, c_white, max(0, _white));
+    draw_rectangle_colour(_x1, _y1, _x2, _y2, _col, _col, _col, _col, false);
+    draw_set_alpha(1);
+    _o.t++;
+    if (_k < 1) return;
+    if (_o.then != undefined) { var _f = _o.then; _o.then = undefined; _f(); return; }   // (pone screen_off = undefined)
+    if (_o.done_at < 0) _o.done_at = current_time;
+    if (current_time - _o.done_at > SCREEN_OFF_HOLD_MS) global.screen_off = undefined;   // cliente: por si no llega nada
 }
 
 /// @desc Aviso corto centrado en _gx con su borde de abajo en _gy (GUI). P. ej. "Agarrar: usar".

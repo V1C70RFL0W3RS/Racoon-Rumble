@@ -509,6 +509,8 @@ enum LOBBY_PHASE { WAIT, ZOOM, SHOW }
 #macro SHOW_POWER_OFF_FRAMES 36    // la tele se apaga (línea → punto)
 #macro SHOW_CUT_FRAMES      6      // "corte de cámara" entre escenas: un golpe de estática
 #macro SCREEN_FADE_SPEED    0.05   // fundido desde negro (≈ 25 frames)
+#macro SCREEN_OFF_FRAMES    36     // la tele que se apaga (raya, punto, negro): 0,6 s (screen_turn_off)
+#macro SCREEN_OFF_HOLD_MS   3000   // LAN: el cliente queda en negro como mucho esto, esperando la room nueva
 #macro SHOW_MUSIC_GAIN      0.5    // la cortina va bajita: las voces tienen que entenderse
 #macro SHOW_MUSIC_FADE_MS   700    // la música se desvanece en el cierre del show
 #macro SHOW_STAGE_SCALE     2      // el presentador en el escenario del estadio, al doble
