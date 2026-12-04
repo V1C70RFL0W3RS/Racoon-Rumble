@@ -142,6 +142,35 @@ function tv_present_gameplay() {
     if (_frame) ui_draw_nine(spr_menu_tv_frame, 0, [0, 0, _ww, _wh], UI_TV_FRAME_BORDER, _fs, 1, false);
 }
 
+/// @desc La pantalla de la tele de la partida en coordenadas de la GUI: dentro del marco si "Marco de tele" está
+///       prendido; si no, toda la pantalla. Para lo que se dibuja "en la tele" desde la GUI (la pausa).
+function tv_game_rect_gui() {
+    var _w = display_get_gui_width(), _h = display_get_gui_height();
+    if (!tv_frame_gameplay() || !(global.settings[$ "tv_frame"] ?? true)) return [0, 0, _w, _h];
+    var _b = UI_TV_FRAME_BORDER * max(1, floor(_h / UI_TV_FRAME_REF_H));
+    return [_b, _b, _w - _b, _h - _b];
+}
+
+/// @desc Una imagen de la partida (p. ej. la foto de la pausa) en la pantalla de la tele, desde la GUI: con el
+///       "Efecto de tele" si está prendido (igual que tv_present_gameplay) y nítida si no.
+function tv_game_draw_surface_gui(_s) {
+    var _r = tv_game_rect_gui();
+    gpu_set_blendenable(false);
+    if (tv_frame_gameplay() && (global.settings[$ "tv_effect"] ?? true)) {
+        tv_draw_surface(_s, _r[0], _r[1], _r[2] - _r[0], _r[3] - _r[1], TV_GAME_CRT_STRENGTH, surface_get_width(_s), surface_get_height(_s));
+    } else {
+        draw_surface_stretched(_s, _r[0], _r[1], _r[2] - _r[0], _r[3] - _r[1]);
+    }
+    gpu_set_blendenable(true);
+}
+
+/// @desc El marco de la tele de la partida, desde la GUI (encima de lo que la pausa pone en la pantalla).
+function tv_game_frame_draw_gui() {
+    if (!tv_frame_gameplay() || !(global.settings[$ "tv_frame"] ?? true)) return;
+    var _w = display_get_gui_width(), _h = display_get_gui_height();
+    ui_draw_nine(spr_menu_tv_frame, 0, [0, 0, _w, _h], UI_TV_FRAME_BORDER, max(1, floor(_h / UI_TV_FRAME_REF_H)), 1, false);
+}
+
 // =============================================================================
 // AGREGADOS DEL CANAL (logo, EN VIVO, zócalo)
 // =============================================================================

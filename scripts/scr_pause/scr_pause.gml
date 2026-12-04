@@ -246,18 +246,22 @@ function pause_draw() {
     }
     // Detrás: la partida (en local, la foto del momento en que se pausó) y encima la carta de ajuste transparente.
     static _bars = [c_silver, c_yellow, c_aqua, c_lime, c_fuchsia, c_red, c_blue];
-    var _w = display_get_gui_width(), _h = display_get_gui_height();
+    // DECISIÓN: la foto y la carta de ajuste van en la pantalla de la tele de la partida (dentro del marco y con el
+    // efecto, si están prendidos en Accesibilidad), así la pausa se ve igual que el juego. El control remoto, afuera.
+    var _r = tv_game_rect_gui();
+    var _x0 = _r[0], _y0 = _r[1], _w = _r[2] - _r[0], _h = _r[3] - _r[1];
     var _snap = global.pause.snap;
     var _see = !global.pause.frozen || surface_exists(_snap);   // sin foto (se perdió la superficie): barras opacas
-    if (global.pause.frozen && _see) draw_surface_stretched(_snap, 0, 0, _w, _h);
+    if (global.pause.frozen && _see) tv_game_draw_surface_gui(_snap);
     draw_set_alpha(_see ? PAUSE_BARS_ALPHA : 1);
     for (var i = 0; i < 7; i++) {
         var _c = _bars[i];
-        draw_rectangle_colour(_w * i / 7, 0, _w * (i + 1) / 7, _h, _c, _c, _c, _c, false);
+        draw_rectangle_colour(_x0 + _w * i / 7, _y0, _x0 + _w * (i + 1) / 7, _y0 + _h, _c, _c, _c, _c, false);
     }
     draw_set_alpha(PAUSE_DIM_ALPHA);
-    draw_rectangle_colour(0, 0, _w, _h, c_black, c_black, c_black, c_black, false);
+    draw_rectangle_colour(_x0, _y0, _x0 + _w, _y0 + _h, c_black, c_black, c_black, c_black, false);
     draw_set_alpha(1);
+    tv_game_frame_draw_gui();
     // El control remoto (con la mano de quien pausó) va debajo de los botones solo en la pantalla de pausa; la
     // confirmación usa el lugar de siempre, así el control no tapa la pregunta.
     // El control remoto con los botones de la pausa, inclinado y con la animación (una matriz de mundo). Queda a la
