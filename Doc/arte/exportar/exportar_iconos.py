@@ -95,6 +95,22 @@ def splash(bw, bh, name, k=4):
     im.save(os.path.join(OUT, name + '.png'))
 
 
+def banner():
+    """Banner de Android TV (320x180, lo que se ve en la fila de apps del televisor): la ciudad de noche, la cara del
+    mapache a la izquierda y el nombre grande a la derecha. Sin letra chica: se mira desde el sillón."""
+    sky, city = sprite('spr_trashcity_sky'), sprite('spr_trashcity_city', 1)
+    im = Image.new('RGBA', (320, 180))
+    im.paste(sky, (0, 0), sky)
+    im.paste(city, (0, 180 - city.height), city)
+    shade = Image.new('RGBA', (320, 180), (8, 6, 14, 90))   # oscurece un poco para que resalte el nombre
+    im = Image.alpha_composite(im, shade)
+    paste(im, ICON, 22, (180 - ICON.height) // 2 - 6)
+    im = im.convert('RGB')
+    text(im, (206, 62), 'RACOON', 24, anchor='ma')
+    text(im, (206, 98), 'RUMBLE', 24, anchor='ma')
+    im.save(os.path.join(OUT, 'android_tv_banner_320x180.png'))
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     # Instalador: header (arriba a la derecha de cada paso)
@@ -121,6 +137,7 @@ def main():
     # Pantalla de inicio (splash): horizontal 1280x720 (PC y celular acostado) y vertical 720x1280
     splash(320, 180, 'splash_horizontal_1280x720')
     splash(180, 320, 'splash_vertical_720x1280')
+    banner()
 
 
 if __name__ == '__main__':
