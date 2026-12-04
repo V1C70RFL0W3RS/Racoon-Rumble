@@ -343,6 +343,22 @@ enum HIT_ZONE { HEAD, BODY, TOP }
 #macro SFX_GAIN_VAR        0.12  // variación de volumen al azar (0.12 ≈ hasta -1 dB): menos fatiga
 #macro SFX_PRIORITY_NORMAL 1
 #macro SFX_PRIORITY_HIGH   10    // sonidos que nunca deben cortarse (muerte)
+// Música de fondo (director en scr_audio; temas en Doc/arte/sonidos/musica.py). Volumen = Música de Opciones × gain.
+#macro MUSIC_FADE_MS          700    // fundido al cambiar de tema (el viejo se va mientras entra el nuevo)
+#macro MUSIC_GAIN_TITLE       0.8
+#macro MUSIC_TITLE_LOOP_S     3.2    // el título abre con una fanfarria que suena UNA vez; el loop empieza acá (lo imprime musica.py)
+#macro MUSIC_GAIN_MENU        0.6    // el menú va suave: se navega con sonidos de la interfaz
+#macro MUSIC_GAIN_LOBBY       0.55   // la casa: la tele del lobby habla encima
+#macro MUSIC_GAIN_SHOP        0.6
+#macro MUSIC_GAIN_PODIUM      0.8
+#macro MUSIC_GAIN_ROUND_HOT   0.8    // capa frenética (sobre la de la pelea), a toda energía
+// La pelea arranca FRENÉTICA justo en el ¡YA! (mismo tempo que el 3-2-1: 24 cuadros = 150 BPM) y se calma si dura mucho.
+#macro MUSIC_CALM_AFTER_MS    20000  // hasta acá, energía completa
+#macro MUSIC_CALM_FADE_MS     15000  // en este tiempo la capa frenética se va del todo
+#macro MUSIC_CALM_MIN         0.7    // y la base queda a esta fracción de su volumen
+#macro MUSIC_PAUSE_CUTOFF     700    // Hz: en la pausa la música se oye "detrás de la pared" (pasa-bajos)
+#macro MUSIC_OPEN_CUTOFF      16000  // Hz: filtro abierto (sin pausa); arriba de esto se apaga el filtro
+#macro MUSIC_CUTOFF_SPEED     0.18   // cuánto se acerca el filtro a su meta por Step (fundido de la pausa)
 
 // =============================================================================
 // PARTIDA (rondas, lobby, intermission)
@@ -352,9 +368,8 @@ enum HIT_ZONE { HEAD, BODY, TOP }
 #macro ROUND_COUNT_STEPS        3      // números de la cuenta
 #macro ROUND_COUNT_STEP_FRAMES  24     // cuadros de cada número (0,4 s a 60 fps: frenético)
 #macro ROUND_GO_MS              650    // cuánto se ve "¡YA!"
-#macro ROUND_BEEP_PITCH_STEP    0.12   // cada número suena más agudo
+#macro ROUND_BEEP_SEMITONES     [0, 4, 7]   // 3, 2, 1 = Do, Mi, Sol (y ¡YA! el Do de arriba): acorde de la música de la pelea
 #macro ROUND_MUSIC_GAIN         0.7    // música de la partida (x volumen de Música de Opciones)
-#macro ROUND_MUSIC_FADE_MS      700    // al terminar la pelea, la música se va
 #macro ROUND_RAYS               12     // rayos de color detrás del número
 #macro ROUND_WIN_Y         0.42    // cartel del ganador de la ronda: altura del centro (fracción de la pantalla)
 #macro ROUND_WIN_BAND_H    0.22    // alto de la franja oscura

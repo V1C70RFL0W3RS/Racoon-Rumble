@@ -36,6 +36,7 @@ Juego party 2D (universidad) para **PC y Android** hecho en **GameMaker LTS 2026
   (`node tools/render.mjs <id> --sheet`).
 - **rFXGen** (sonidos retro) en `C:\Users\bryan\GameMakerProjects\herramientas\rfxgen`
   (`rfxgen -g coin|laser|explosion|powerup|hit|jump|blip`).
+- **Furnace** 0.6.8.3 (tracker chiptune, GPL; la música hecha con él es nuestra) en `C:\Users\bryan\GameMakerProjects\herramientas\furnace`: exportar sin ventana con `furnace.exe -console -nostatus -loglevel error -noreport -output x.wav cancion.fur` (más rápido que tiempo real); el equipo puede componer en su ventana (.fur). Ejemplos en `demos/`, manual en `manual.pdf`.
 - `Doc/arte/importar_fx.py`: pasa efectos de pixelfx/rFXGen al proyecto como sprite/sonido de GameMaker.
 - **Scribble** (textos con efectos; `herramientas\scribble`, importado con `Doc/arte/importar_scribble.py`):
   `text_fx_draw` en scr_ui_draw; en los JSON `[wave] [shake] [rainbow] [wobble] [pulse] [jitter] [blink]`.
@@ -44,6 +45,9 @@ Juego party 2D (universidad) para **PC y Android** hecho en **GameMaker LTS 2026
   .yyp), `Doc/arte/replace_gm_sprite.py` (reemplaza frames) y los `*_pixelart.py` de cada tema (`menus`,
   `perfiles`, `tienda`, `armas`, `estado`, `touch`; íconos moneda/trofeo en `menus/iconos_moneda_trofeo.py`).
 - Sonidos de menú: `Doc/arte/menus/menus_sfx.py`.
+- Música de fondo: `Doc/arte/sonidos/musica.py` (mini tracker chiptune: un tema, un arreglo por pantalla) →
+  `importar_fx.py musica <snd> <wav>` (OGG en streaming). El director (`music_step` en scr_audio) elige el tema
+  según el estado; temas en `music_themes()`. Si cambia la intro del título, actualizar `MUSIC_TITLE_LOOP_S`.
 - Ícono del juego: original y versión limpia en `Doc/art/icono_juego_*`; Windows `options/windows/icons/icon.ico`
   (16–256), Android `options/android/icons/` y `icons_adaptive*/`. Para cambiarlo: limpiar la imagen a píxel
   (grilla, fondo transparente, paleta corta) y regenerar todos los tamaños. El .exe se llama `Racoon Rumble.exe`.

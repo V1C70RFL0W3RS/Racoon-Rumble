@@ -331,7 +331,78 @@ function selftest_list() {
         test_profile_pick_notice,
         test_profile_delete_last_no_profile,
         test_first_time_can_cancel,
+        // Música de fondo (scr_audio)
+        test_music_pick_rules,
+        test_music_round_calms_down,
+        test_music_themes_exist,
+        test_music_same_theme_keeps_playing,
+        test_music_volume_follows_options,
     ];
+}
+
+// --- Música de fondo (scr_audio) ---
+/// @desc Resumen de estado para music_pick: por defecto, un mapa sin pelear.
+function selftest_music_state(_over) {
+    var _s = { intro: false, title: false, shop: false, show: false, place: "map", playing: false };
+    var _k = struct_get_names(_over);
+    for (var i = 0; i < array_length(_k); i++) _s[$ _k[i]] = _over[$ _k[i]];
+    return _s;
+}
+function test_music_pick_rules() {
+    selftest_eq("música: cuarto oscuro en silencio", music_pick(selftest_music_state({ intro: true })), "");
+    selftest_eq("música: título con el tema", music_pick(selftest_music_state({ intro: true, title: true })), "title");
+    selftest_eq("música: menú", music_pick(selftest_music_state({ place: "menu" })), "menu");
+    selftest_eq("música: casa", music_pick(selftest_music_state({ place: "lobby" })), "lobby");
+    selftest_eq("música: teletienda gana a la casa", music_pick(selftest_music_state({ place: "lobby", shop: true })), "shop");
+    selftest_eq("música: teletienda desde el menú", music_pick(selftest_music_state({ place: "menu", shop: true })), "shop");
+    selftest_eq("música: el show trae su cortina", music_pick(selftest_music_state({ place: "lobby", show: true })), "");
+    selftest_eq("música: pelea", music_pick(selftest_music_state({ playing: true })), "round");
+    selftest_eq("música: cuenta 3-2-1 sin música", music_pick(selftest_music_state({})), "");
+    selftest_eq("música: podio", music_pick(selftest_music_state({ place: "podium" })), "podium");
+}
+function test_music_round_calms_down() {
+    selftest_eq("pelea: frenética en el ¡YA!", music_round_energy(0), 1);
+    selftest_eq("pelea: sigue frenética un rato", music_round_energy(MUSIC_CALM_AFTER_MS), 1);
+    selftest_eq("pelea: se va calmando", music_round_energy(MUSIC_CALM_AFTER_MS + MUSIC_CALM_FADE_MS / 2), 0.5);
+    selftest_eq("pelea: calmada si dura mucho", music_round_energy(MUSIC_CALM_AFTER_MS + MUSIC_CALM_FADE_MS * 3), 0);
+}
+function test_music_themes_exist() {
+    var _t = music_themes(), _k = struct_get_names(_t), _ok = true;
+    for (var i = 0; i < array_length(_k); i++) {
+        if (!audio_exists(_t[$ _k[i]].snd)) _ok = false;
+        if (_t[$ _k[i]][$ "layer"] != undefined && !audio_exists(_t[$ _k[i]].layer)) _ok = false;
+    }
+    selftest_check("música: cada tema tiene su sonido", _ok);
+}
+/// @desc Deja el director en silencio y corta todo lo que sonaba (las pruebas no se oyen).
+function selftest_music_silence() {
+    music_set("");
+    var _f = global.music.fading;
+    for (var i = 0; i < array_length(_f); i++) audio_stop_sound(_f[i].inst);
+    global.music.fading = [];
+}
+function test_music_same_theme_keeps_playing() {
+    selftest_music_silence();
+    var _a = music_set("menu");
+    var _b = music_set("menu");
+    selftest_check("música: pedir el mismo tema no lo reinicia", _a >= 0 && _a == _b);
+    var _t = music_set("title");
+    selftest_check("música: la fanfarria del título no se repite (loop después)",
+                   abs(audio_sound_get_loop_start(_t) - MUSIC_TITLE_LOOP_S) < 0.01, string(audio_sound_get_loop_start(_t)));
+    music_set("lobby");
+    selftest_check("música: al cambiar, el viejo se desvanece", array_length(global.music.fading) == 2 && global.music.id == "lobby");
+    selftest_music_silence();
+}
+function test_music_volume_follows_options() {
+    selftest_music_silence();
+    var _old = global.settings.music_volume;
+    global.settings.music_volume = 0.5;
+    var _i = music_set("menu");
+    audio_music_refresh();
+    selftest_check("música: sigue el volumen de Opciones", abs(audio_sound_get_gain(_i) - 0.5 * MUSIC_GAIN_MENU) < 0.01,
+                   "ganancia " + string(audio_sound_get_gain(_i)));
+    global.settings.music_volume = _old;
+    selftest_music_silence();
 }
 
 /// @desc Escribe un archivo de texto (para pruebas con archivos rotos).

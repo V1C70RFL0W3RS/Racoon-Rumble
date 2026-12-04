@@ -1,14 +1,14 @@
 /// @file scr_round_intro
 /// INICIO DE RONDA FRENÉTICO (pedido del usuario): 3, 2, 1 rápido (ROUND_COUNT_STEP_FRAMES cada número) con el
 /// número que entra de golpe, rayos de color y un aro que se expande; cada jugador marcado con su color (J1, J2...);
-/// un pitido por número que sube de tono, "¡YA!" con destello y la música de la partida mientras se pelea.
+/// un pitido por número que sube de tono y "¡YA!" con destello (la música de la pelea la pone el director: scr_audio).
 /// Al terminar la ronda: cartel con una frase al azar ("¡J1 ARRASÓ!"...) en el color del ganador, con rebote, y fanfarria (o empate).
 /// Solo mira global.match (estado y timer): no cambia el flujo de scr_match. Cada equipo lo hace por su cuenta
 /// (en LAN el cliente recibe el estado del host): los sonidos no se mandan por la red.
 
-/// @desc Estado propio (qué número ya sonó, cuándo fue el ¡YA!, la música). Se llama una vez (obj_game_manager).
+/// @desc Estado propio (qué número ya sonó, cuándo fue el ¡YA!). Se llama una vez (obj_game_manager).
 function round_intro_init() {
-    global.round_fx = { n: -1, go_at: -100000, beat_at: -100000, last_state: -1, music: -1, over_at: -100000 };
+    global.round_fx = { n: -1, go_at: -100000, beat_at: -100000, last_state: -1, over_at: -100000 };
 }
 
 /// @desc Número que se ve (3, 2, 1) y cuánto lleva ese número (0..1). n = 0: no está contando.
@@ -21,28 +21,22 @@ function round_intro_count() {
     return { n: _n, k: clamp(_k, 0, 1) };
 }
 
-/// @desc Step (obj_game_manager, después de match_update): pitidos, ¡YA! y la música de la partida.
+/// @desc Step (obj_game_manager, después de match_update): pitidos y ¡YA!.
 function round_intro_step() {
     var _fx = global.round_fx;
     var _st = global.match[$ "state"] ?? -1;
     var _c = round_intro_count();
     if (_c.n > 0 && _c.n != _fx.n) {   // número nuevo: pitido, cada uno más agudo
         var _i = audio_play_sfx(snd_round_beep, 0, SFX_PRIORITY_NORMAL, 1, false);
-        if (_i >= 0) audio_sound_pitch(_i, 1 + (ROUND_COUNT_STEPS - _c.n) * ROUND_BEEP_PITCH_STEP);
+        // DECISIÓN (pedido del usuario): el 3-2-1 va en compás y en tono con la música de la pelea (Do, Mi, Sol).
+        static _semis = ROUND_BEEP_SEMITONES;
+        if (_i >= 0) audio_sound_pitch(_i, power(2, _semis[clamp(ROUND_COUNT_STEPS - _c.n, 0, array_length(_semis) - 1)] / 12));
         _fx.beat_at = current_time;
     }
     _fx.n = _c.n;
     if (_st == MATCH_STATE.PLAYING && _fx.last_state == MATCH_STATE.COUNTDOWN) {   // ¡YA!
         audio_play_sfx(snd_round_go, 0, SFX_PRIORITY_HIGH, 1, false);
-        _fx.go_at = current_time;
-        if (audio_is_playing(_fx.music)) audio_stop_sound(_fx.music);
-        _fx.music = audio_music_play(snd_round_music, ROUND_MUSIC_GAIN);
-    }
-    // Se terminó la pelea (ronda ganada, entretiempo, podio, de vuelta a la casa): la música se va.
-    if (_st != MATCH_STATE.PLAYING && _st != _fx.last_state && audio_is_playing(_fx.music)) {
-        var _now = global[$ "music_now"];
-        if (_now != undefined && _now.inst == _fx.music) audio_music_fade(ROUND_MUSIC_FADE_MS);
-        else audio_sound_gain(_fx.music, 0, ROUND_MUSIC_FADE_MS);
+        _fx.go_at = current_time;   // la música de la pelea la pone el director (music_step, scr_audio)
     }
     if (_st == MATCH_STATE.ROUND_OVER && _fx.last_state != MATCH_STATE.ROUND_OVER) {   // ganó alguien (o empate)
         audio_play_sfx(global.match.winner >= 0 ? snd_round_win : snd_round_draw, 0, SFX_PRIORITY_HIGH, 1, false);

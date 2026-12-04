@@ -1,7 +1,7 @@
 """Sonidos del inicio de ronda y música de la partida (chiptune sintetizado: onda cuadrada, triangular y ruido).
   snd_round_beep : pitido corto de cada número (3, 2, 1); el juego le sube el tono en cada número.
   snd_round_go   : "¡YA!": dos notas hacia arriba con un golpe de ruido.
-  snd_round_music: loop frenético de 8 compases a 160 BPM (La menor: Am F C G), batería, bajo y arpegio.
+  snd_round_music: (ya no se usa: ahora es snd_round_music_desc; la música de la pelea la hace musica.py)
   snd_round_win  : fanfarria corta del ganador de la ronda.
   snd_round_draw : "wa-wa-waaa" del empate.
 Uso: python -I Doc/arte/sonidos/ronda_audio.py <carpeta_salida>   (después importar_fx.py sonido ...)"""
