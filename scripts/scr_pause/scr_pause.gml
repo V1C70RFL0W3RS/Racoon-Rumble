@@ -126,7 +126,7 @@ function pause_open_pressed() {
     if (touch_is_mobile() && keyboard_check_pressed(vk_backspace)) return ["touch", 0];   // atrás de Android
     var _g = gamepad_any_pressed(INPUT_PAD_START);
     if (_g >= 0) return ["gamepad", _g];
-    if (touch_enabled() && ui_button_tapped(pause_touch_button_rect())) return ["touch", 0];
+    if (touch_enabled() && !shop_touch_busy() && ui_button_tapped(pause_touch_button_rect())) return ["touch", 0];
     return undefined;
 }
 
@@ -241,7 +241,7 @@ function pause_touch_button_rect() {
 /// @desc Dibuja la pausa (barras + menú) o, cerrada y con táctil, el botón ⏸.
 function pause_draw() {
     if (global.pause == undefined) {
-        if (touch_enabled() && pause_room_allowed(room)) ui_draw_button_box(pause_touch_button_rect(), false, "II", ui_scale());
+        if (touch_enabled() && pause_room_allowed(room) && !shop_touch_busy()) ui_draw_button_box(pause_touch_button_rect(), false, "II", ui_scale());
         return;
     }
     // Detrás: la partida (en local, la foto del momento en que se pausó) y encima la carta de ajuste transparente.

@@ -259,6 +259,7 @@ function net_host_drop(_socket) {
     for (var i = array_length(_pj) - 1; i >= 0; i--) {
         if (_pj[i].device_type != "net" || net_key_socket(_pj[i].device_index) != _socket) continue;
         struct_remove(_n.inputs, string(_pj[i].device_index));   // sin input: se queda quieto
+        if (_pj[i][$ "shopping"] ?? false) { _pj[i].shopping = false; net_players_changed(); }   // si vuelve y sigue comprando, lo avisa
         if (room == rm_menu) array_delete(_pj, i, 1);
         else _pj[i].left = true;
     }
@@ -846,6 +847,7 @@ function net_client_receive(_m) {
             if (_m.local < array_length(_n.local_players)) {
                 _n.local_players[_m.local].key = _m.key;
                 net_client_send_profile(_m.local);   // si ya eligió perfil (o entró con el activo)
+                shop_sync_busy(true);   // volvió después de un corte: el host sabe si sigue en la teletienda
             }
             break;
         case "full":

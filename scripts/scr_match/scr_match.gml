@@ -82,6 +82,7 @@ function match_update() {
 		        var _secs = match_stats_round_seconds();
 		        if (_m.winner >= 0) match_event(MATCH_EVENT.ROUND_WIN, { winner: _m.winner, duration: _secs });
 		        else                match_event(MATCH_EVENT.ROUND_DRAW, { duration: _secs });
+		        _m.round_phrase = irandom(ROUND_PHRASE_SEEDS - 1);   // la frase del cartel (scr_round_intro): la misma en LAN
 		        _m.state = MATCH_STATE.ROUND_OVER;
 		        _m.timer = MATCH_ROUND_END_FRAMES;
 		    }

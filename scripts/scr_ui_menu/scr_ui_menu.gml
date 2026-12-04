@@ -75,7 +75,7 @@ function ui_menu_visible(_s) {
     var _out = [];
     for (var i = 0; i < array_length(_s.items); i++) {
         var _it = _s.items[i];
-        if (_it[$ "label"] == "common.back" && ui_menu_back_in_corner(_s)) continue;   // celular: va en la esquina
+        if (ui_menu_is_corner_item(_it) && ui_menu_back_in_corner(_s)) continue;   // celular: va en la esquina
         if (!variable_struct_exists(_it, "visible") || _it.visible()) array_push(_out, i);
     }
     return _out;
@@ -386,7 +386,7 @@ function ui_menu_step(_m, _nav = ui_menu_read_nav(_m)) {
     if (variable_struct_exists(_s, "refresh")) _s.refresh(_s);
     if (variable_struct_exists(_s, "custom_step") && _s.custom_step(_m, _nav)) return;
     var _cb = ui_menu_corner_back(_s);   // celular: Volver de la esquina
-    if (_cb != undefined && ui_button_tapped(ui_menu_back_rect())) { ui_sfx("back"); _cb.act(_m); return; }
+    if (_cb != undefined && ui_button_tapped(ui_menu_back_rect(_s))) { ui_sfx(_cb.label == "common.back" ? "back" : "select"); _cb.act(_m); return; }
     if (_nav.tab != 0 && variable_struct_exists(_s, "on_tab")) {   // Q/E o LB/RB: pestañas desde cualquier fila
         _s.on_tab(_m, _nav.tab);
         ui_menu_feedback(_s, "move");
@@ -576,9 +576,7 @@ function ui_menu_draw(_m) {
     // En el lobby táctil no hay ayuda: "tocá una opción" sobra y se encima con las noticias de la tele.
     if (!touch_enabled() && _m.device != "touch") ui_menu_draw_hint(text("hint." + _m.device), ui_menu_layout(_s) == "lobby", _s[$ "hint_right"] ?? false);
     if (variable_struct_exists(_s, "draw_extra")) _s.draw_extra(_m);   // lo propio de la pantalla, encima
-    if (ui_menu_corner_back(_s) != undefined) {
-        ui_draw_plate(ui_menu_back_rect(), false, text("common.back"), ui_scale(), false, { icon: UI_ICON.BACK });
-    }
+    ui_menu_draw_corner_back(_s);
     if (variable_struct_exists(_s, "draw_overlay")) _s.draw_overlay(_m);   // encima de todo (p. ej. "presioná una tecla")
     ui_menu_draw_switch();
 }
@@ -715,18 +713,33 @@ function ui_menu_back_in_corner(_s) {
     return touch_enabled() && (_s[$ "style"] ?? "") != "osd" && ui_menu_layout(_s) != "lobby";
 }
 
+/// @desc ¿El ítem va en la esquina en el celular? Volver, o uno marcado con back_corner (p. ej. LISTO de la teletienda,
+///       que en el celular no entraba abajo).
+function ui_menu_is_corner_item(_it) {
+    return _it[$ "label"] == "common.back" || (_it[$ "back_corner"] ?? false);
+}
+
+/// @desc Dibuja el botón de la esquina (si la pantalla lo tiene): Volver con su flecha, o el ítem marcado.
+function ui_menu_draw_corner_back(_s) {
+    var _cb = ui_menu_corner_back(_s);
+    if (_cb == undefined) return;
+    var _back = _cb.label == "common.back";
+    ui_draw_plate(ui_menu_back_rect(_s), false, text(_cb.label), ui_scale(), false, _back ? { icon: UI_ICON.BACK } : _cb);
+}
+
 /// @desc El botón Volver de la pantalla (si va en la esquina), o undefined.
 function ui_menu_corner_back(_s) {
     if (!ui_menu_back_in_corner(_s)) return undefined;
     for (var i = 0; i < array_length(_s.items); i++) {
         var _it = _s.items[i];
-        if (_it[$ "label"] == "common.back" && variable_struct_exists(_it, "act")) return _it;
+        if (ui_menu_is_corner_item(_it) && variable_struct_exists(_it, "act")) return _it;
     }
     return undefined;
 }
 
 /// @desc Dónde va: arriba a la izquierda, debajo del logo del canal; del alto que se toca cómodo (48 dp).
-function ui_menu_back_rect() {
+function ui_menu_back_rect(_s = undefined) {
+    if (_s != undefined && variable_struct_exists(_s, "back_rect")) return _s.back_rect();   // la pantalla elige otra esquina
     var _safe = ui_safe_rect();
     var _h = ui_touch_min_px(), _w = _h * UI_BACK_CORNER_W;
     var _scr = menu_theme_screen_rect(), _pad = UI_BACK_CORNER_PAD * ui_scale();

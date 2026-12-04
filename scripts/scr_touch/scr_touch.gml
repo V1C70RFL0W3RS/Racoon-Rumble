@@ -80,6 +80,7 @@ function touch_mode() {
     if (room == rm_menu) return TOUCH_MODE.MENU;
     if (instance_exists(obj_show_director)) return TOUCH_MODE.SHOW;
     if (lobby_show_running()) return TOUCH_MODE.HIDDEN;   // la cámara va hacia la TV
+    if (shop_touch_busy()) return TOUCH_MODE.HIDDEN;   // comprando en la teletienda
     if (instance_exists(obj_podium_controller)) {
         switch (obj_podium_controller.phase) {
             case PODIUM_PHASE.PLAY: return TOUCH_MODE.PLAY;

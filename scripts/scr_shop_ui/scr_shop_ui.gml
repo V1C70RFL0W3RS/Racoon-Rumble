@@ -36,7 +36,7 @@ function menu_screen_shop_turn(_t) {
     var _s = { id: "shop_turn", title: "", turn: _t, layout: "grid", cols: SHOP_SLOTS, style: "plate", focus: 0, last_focus: 0 };
     var _items = [];
     for (var k = 0; k < SHOP_SLOTS; k++) array_push(_items, shop_item_button(_t, k));
-    array_push(_items, ui_button("shop.done", method({ t: _t }, function(_m) { t.done = true; t.armed = -1; }), { primary: true, span: SHOP_SLOTS }));
+    array_push(_items, ui_button("shop.done", method({ t: _t }, function(_m) { t.done = true; t.armed = -1; }), { primary: true, span: SHOP_SLOTS, back_corner: true }));   // celular: arriba a la derecha
     _s.items = _items;
     _s.area = function() {
         var _g = shop_stage();
@@ -46,6 +46,12 @@ function menu_screen_shop_turn(_t) {
         var _r = shop_ad_rect(), _sc = ui_scale();
         draw_set_font(fnt_body);
         return _r[3] - string_height("M") * _sc - 6 * _sc - 4 * _sc;
+    };
+    _s.back_rect = function() {   // celular: LISTO arriba a la derecha del anuncio (en lugar de "¡LLAME YA!")
+        var _r = shop_ad_rect(), _h = ui_touch_min_px(), _pad = 6 * ui_scale();
+        draw_set_font(fnt_body);
+        var _w = max(_h * UI_BACK_CORNER_W, string_width(text("shop.done")) * ui_scale() + _h * 0.6);
+        return [_r[2] - _pad - _w, _r[1] + _pad, _r[2] - _pad, _r[1] + _pad + _h];
     };
     _s.refresh = function(_sc) {   // moverse a otro gorro cancela la pregunta "¿Comprar?"
         if (_sc.focus != _sc.last_focus) { _sc.turn.armed = -1; _sc.last_focus = _sc.focus; }
@@ -194,6 +200,12 @@ function shop_device_busy(_dev) {
     return false;
 }
 
+/// @desc ¿El jugador táctil de este equipo está en la teletienda de la casa? Entonces no se ven sus controles ni
+///       el botón de pausa (tapaban el anuncio en el celular).
+function shop_touch_busy() {
+    return global.shop != undefined && room == rm_lobby && shop_device_busy(["touch", 0]);
+}
+
 /// @desc ¿El jugador _i está comprando? (lo ven todos los equipos: el host lo manda en la lista de jugadores).
 function player_is_shopping(_i) {
     if (room != rm_lobby) return false;
@@ -201,15 +213,17 @@ function player_is_shopping(_i) {
     return _i >= 0 && _i < array_length(_pj) && (_pj[_i][$ "shopping"] ?? false);
 }
 
-/// @desc Avisa quiénes de este equipo compran, solo si cambió: el host/local lo anota en sus jugadores (y la
+/// @desc Avisa quiénes de este equipo compran, solo si cambió (o _force): el host/local lo anota en sus jugadores (y la
 ///       lista llega a los clientes); el cliente se lo manda al host (shop_busy).
-function shop_sync_busy() {
+function shop_sync_busy(_force = false) {
+    // DECISIÓN: sin conexión no se anota nada (bug: si la tienda se cerraba con la conexión cortada, el "ya no
+    // compro" se perdía y el host lo seguía viendo comprando). Al volver ("joined") se manda de nuevo con _force.
+    if (net_is_client() && !global.net.connected) return;
     var _sh = global.shop;
     var _b = shop_busy_devices();
     var _sig = json_stringify(_b);
-    if (_sh != undefined) { if (_sh.busy_sig == _sig) return; _sh.busy_sig = _sig; }
+    if (_sh != undefined) { if (!_force && _sh.busy_sig == _sig) return; _sh.busy_sig = _sig; }
     if (net_is_client()) {
-        if (!global.net.connected) return;
         var _locals = [];
         for (var i = 0; i < array_length(_b); i++) {
             var _l = net_client_local_index(_b[i][0], _b[i][1]);
@@ -469,9 +483,17 @@ function shop_draw_program(_sh, _static) {
         shop_draw_buy_fx(_sh, _g, _cw);
         ui_menu_draw_items(_t.menu, ui_menu_top(_t.menu));
     }
-    // Globo de lo que dice, sobre su cabeza.
-    text_fx_draw(_g.vx, _g.vy - sprite_get_height(spr_merchant) * _g.vs * 0.92, _say, fnt_body, ui_scale(), MENU_COLOR,
-                 fa_center, fa_bottom, (_r[2] - _r[0]) * 0.8, -1, ui_scale());   // con efectos (Scribble)
+    // Globo de lo que dice, sobre su cabeza (más angosto si LISTO va en la esquina, en el celular).
+    var _tm = (_t != undefined && !_t.done) ? ui_menu_top(_t.menu) : undefined;
+    var _corner = _tm != undefined && ui_menu_corner_back(_tm) != undefined;
+    var _say_x = _g.vx, _say_w = (_r[2] - _r[0]) * SHOP_SAY_W;
+    if (_corner) {   // a la izquierda de LISTO, con casi todo el ancho: entra en una línea
+        var _lb = ui_menu_back_rect(_tm);
+        _say_x = (_r[0] + _lb[0]) / 2;
+        _say_w = _lb[0] - _r[0] - 12 * ui_scale();
+    }
+    text_fx_draw(_say_x, _g.vy - sprite_get_height(spr_merchant) * _g.vs * 0.92, _say, fnt_body, ui_scale(), MENU_COLOR,
+                 fa_center, fa_bottom, _say_w, -1, ui_scale());   // con efectos (Scribble)
     ui_draw_logo(text("shop.title"), (_r[1] + _rh * 0.03) / _gh);
     // Zócalos del anuncio: arriba a la izquierda "PUBLICIDAD"; arriba a la derecha "¡LLAME YA!" titilando.
     var _s = ui_scale();
@@ -483,7 +505,8 @@ function shop_draw_program(_sh, _static) {
     draw_rectangle_colour(_r[0], _r[1], _r[0] + _tw + _pad * 2, _r[1] + _th + _pad, c_red, c_red, c_red, c_red, false);
     draw_set_halign(fa_left);
     draw_text_transformed_colour(_r[0] + _pad, _r[1] + _pad / 2, _tag, _s, _s, 0, c_white, c_white, c_white, c_white, 1);
-    {   // "¡LLAME YA!" tiembla (marca [shake] en ui_es.json)
+    if (_corner) ui_menu_draw_corner_back(_tm);   // celular: LISTO
+    else {   // "¡LLAME YA!" tiembla (marca [shake] en ui_es.json)
         text_fx_draw(_r[2] - _pad, _r[1] + _pad / 2, text("shop.call_now"), fnt_body, _s, TV_COL_GOLD, fa_right, fa_top, -1, -1, 0);
     }
     // Abajo: placa del vendedor (como los zócalos del canal) y una cinta que corre con la letra chica.

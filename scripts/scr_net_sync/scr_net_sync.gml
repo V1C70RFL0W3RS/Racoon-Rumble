@@ -299,11 +299,12 @@ function net_host_send_snapshot() {
     buffer_write(_b, buffer_s32, real(room));
     var _echo_at = buffer_tell(_b);
     buffer_write(_b, buffer_u32, 0);   // eco del último input de CADA cliente (se completa al mandar)
-    // Estado de la ronda (cuenta regresiva, "Gana J1", y si los mejores momentos graban): cambia cada frame.
+    // Estado de la ronda (cuenta regresiva, el ganador y su frase, y si los mejores momentos graban): cambia cada frame.
     var _m = global.match;
     buffer_write(_b, buffer_s8,  _m[$ "state"] ?? -1);
     buffer_write(_b, buffer_s32, _m[$ "timer"] ?? 0);
     buffer_write(_b, buffer_s8,  _m[$ "winner"] ?? -1);
+    buffer_write(_b, buffer_u16, _m[$ "round_phrase"] ?? 0);   // frase del cartel del ganador (scr_round_intro)
     var _count_at = buffer_tell(_b);
     buffer_write(_b, buffer_u16, 0);
     var _count = 0;
@@ -338,6 +339,7 @@ function net_client_read_snapshot(_b) {
     var _state  = buffer_read(_b, buffer_s8);
     var _timer  = buffer_read(_b, buffer_s32);
     var _winner = buffer_read(_b, buffer_s8);
+    var _phrase = buffer_read(_b, buffer_u16);
     _n.stat_in++;
     // Ping = ida y vuelta: el host devuelve la hora (de ESTE equipo) del último input que le llegó.
     if (_echo > 0) _n.ping = (_n.ping < 0) ? current_time - _echo : lerp(_n.ping, current_time - _echo, 0.1);
@@ -347,6 +349,7 @@ function net_client_read_snapshot(_b) {
         global.match.state  = _state;
         global.match.timer  = _timer;
         global.match.winner = _winner;
+        global.match.round_phrase = _phrase;
     }
 
     // Primero se borran las instancias PROPIAS del cliente (las que trae la room): ANTES de crear las

@@ -54,10 +54,20 @@ function camera_aspect() {
     return clamp(_w / _h, CAMERA_ASPECT_BASE, CAMERA_ASPECT_MAX);
 }
 
+/// @desc Formato del puerto y de la application_surface: SIEMPRE el de la pantalla (también en el podio, donde la vista
+///       queda en 16:9 y se estira). DECISIÓN: si la application_surface es 16:9 en un celular más ancho, GameMaker
+///       encaja la interfaz (Draw GUI) en ese 16:9: el periódico y la votación del podio salían apretados y sin
+///       oscurecer los costados.
+function camera_port_aspect() {
+    var _w = window_get_width(), _h = window_get_height();
+    if (_w <= 0 || _h <= 0) return CAMERA_ASPECT_BASE;
+    return clamp(_w / _h, CAMERA_ASPECT_BASE, CAMERA_ASPECT_MAX);
+}
+
 /// @desc El puerto de la vista y la application_surface con el mismo formato que la pantalla.
 function camera_fit_port() {
     var _hp = view_hport[0];
-    var _wp = round(_hp * CAMERA_ASPECT);
+    var _wp = round(_hp * camera_port_aspect());
     if (view_wport[0] != _wp) view_wport[0] = _wp;
     if (surface_exists(application_surface)
         && (surface_get_width(application_surface) != _wp || surface_get_height(application_surface) != _hp)) {

@@ -30,8 +30,9 @@ function text_node(_key) {
 }
 
 /// @desc Una frase al azar de una lista del JSON (p. ej. las del ganador de la ronda). Si es un texto solo, ese.
-function text_pick(_key, _info = undefined) {
+///       _seed >= 0: esa frase (la misma en todos los equipos de una partida LAN: la elige el host).
+function text_pick(_key, _info = undefined, _seed = -1) {
     var _node = text_node(_key);
-    if (is_array(_node) && array_length(_node) > 0) _node = _node[irandom(array_length(_node) - 1)];
+    if (is_array(_node) && array_length(_node) > 0) _node = _node[(_seed >= 0) ? (_seed mod array_length(_node)) : irandom(array_length(_node) - 1)];
     return is_string(_node) ? tv_format(_node, _info) : _key;
 }

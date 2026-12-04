@@ -8,7 +8,7 @@
 
 /// @desc Estado propio (qué número ya sonó, cuándo fue el ¡YA!, la música). Se llama una vez (obj_game_manager).
 function round_intro_init() {
-    global.round_fx = { n: -1, go_at: -100000, beat_at: -100000, last_state: -1, music: -1, over_at: -100000, over_text: "" };
+    global.round_fx = { n: -1, go_at: -100000, beat_at: -100000, last_state: -1, music: -1, over_at: -100000 };
 }
 
 /// @desc Número que se ve (3, 2, 1) y cuánto lleva ese número (0..1). n = 0: no está contando.
@@ -47,8 +47,6 @@ function round_intro_step() {
     if (_st == MATCH_STATE.ROUND_OVER && _fx.last_state != MATCH_STATE.ROUND_OVER) {   // ganó alguien (o empate)
         audio_play_sfx(global.match.winner >= 0 ? snd_round_win : snd_round_draw, 0, SFX_PRIORITY_HIGH, 1, false);
         _fx.over_at = current_time;
-        _fx.over_text = tv_upper(global.match.winner >= 0   // una frase al azar por ronda (ui_es.json)
-            ? text_pick("round.win", { n: global.match.winner + 1 }) : text_pick("round.draw"));
     }
     _fx.last_state = _st;
 }
@@ -110,7 +108,7 @@ function round_intro_draw() {
     gpu_set_scissor(_sc);
 }
 
-/// @desc Marca de cada jugador: "J1" en una plaquita de su color con una flecha que rebota encima de la cabeza y un
+/// @desc Marca de cada jugador: su nombre en una plaquita de su color con una flecha que rebota encima de la cabeza y un
 ///       aro de su color que late a cada número. _a = opacidad (se va con el ¡YA!).
 function round_intro_draw_players(_a) {
     if (_a <= 0) return;
@@ -131,7 +129,8 @@ function round_intro_draw_players(_a) {
         draw_set_alpha(_a);
         var _bob = abs(sin(current_time * 0.012)) * 6 * _sc;
         var _ty = _top - 18 * _sc - _bob;
-        var _lbl = text("round.player", { n: player_index + 1 });
+        if (player_index >= array_length(global.match.players_joined)) continue;
+        var _lbl = text("round.player", { name: player_display_name(player_index) });
         var _tw = string_width(_lbl) * _sc / 2 + 6 * _sc, _th = string_height("M") * _sc / 2 + 3 * _sc;
         draw_rectangle_colour(_px - _tw, _ty - _th, _px + _tw, _ty + _th, c_black, c_black, c_black, c_black, false);
         draw_rectangle_colour(_px - _tw + _sc, _ty - _th + _sc, _px + _tw - _sc, _ty + _th - _sc, _col, _col, _col, _col, false);
@@ -154,7 +153,10 @@ function round_outro_draw() {
     var _win = _m.winner >= 0;
     var _col = _win ? global.player_palette[player_get_color_index(_m.winner) mod array_length(global.player_palette)].light
                     : ROUND_COL_DRAW;
-    var _str = global.round_fx.over_text;
+    // La frase la eligió el host (round_phrase viaja en la foto de la red): la misma en todos los equipos.
+    var _seed = global.match[$ "round_phrase"] ?? 0;
+    var _str = tv_upper(_win ? text_pick("round.win", { name: player_display_name(_m.winner) }, _seed)
+                             : text_pick("round.draw", undefined, _seed));
     var _sc = gpu_get_scissor();   // como la cuenta: nada pisa el marco de la tele
     gpu_set_scissor(_r[0], _r[1], _w, _h);
 

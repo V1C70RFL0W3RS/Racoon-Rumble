@@ -242,6 +242,7 @@ enum HAT_RARITY { NONE, COMMON, RARE, LEGENDARY }   // rareza de un gorro (scr_h
 #macro SHOP_COUNTER_Y       0.56  // teletienda: arriba del mostrador (donde se apoyan los gorros), fracción del anuncio
 #macro SHOP_COUNTER_H       0.12  // teletienda: alto del mostrador
 #macro SHOP_VENDOR_H        0.40  // teletienda: alto del vendedor (fracción del anuncio)
+#macro SHOP_SAY_W           0.8   // teletienda: ancho de lo que dice el vendedor (fracción del anuncio)
 #macro SHOP_AD_X1           0.07  // el anuncio de la teletienda: de aquí a 1 - esto del ancho de la GUI
 #macro SHOP_AD_Y1           0.05  // ...y de aquí a SHOP_AD_Y2 del alto (abajo se ve la casa: quién sigue comprando)
 #macro SHOP_AD_Y2           0.78
@@ -360,6 +361,7 @@ enum HIT_ZONE { HEAD, BODY, TOP }
 #macro ROUND_WIN_TEXT_H    0.10    // alto de la letra
 #macro ROUND_WIN_OPEN_MS   180     // la franja se abre en este tiempo
 #macro ROUND_WIN_POP       0.9     // cuánto más grande entra el texto antes de rebotar
+#macro ROUND_PHRASE_SEEDS  65536   // número de frase del cartel (cabe en u16 en la foto de la red)
 #macro ROUND_COL_DRAW      make_colour_rgb(170, 170, 180)   // empate: gris
 #macro ROUND_COL_3              make_colour_rgb(235, 70, 60)    // el 3 rojo
 #macro ROUND_COL_2              make_colour_rgb(245, 150, 40)   // el 2 naranja
@@ -675,7 +677,7 @@ enum DISPLAY_MODE { WINDOW, BORDERLESS, FULLSCREEN }
 // RED LAN (scr_net, ADR-007): el host simula, los clientes mandan input y dibujan
 // =============================================================================
 #macro NET_GAME_ID          "RACOON_RUMBLE"   // los anuncios de otros programas se ignoran
-#macro NET_VERSION          14      // host y cliente con versiones distintas no se conectan
+#macro NET_VERSION          15      // host y cliente con versiones distintas no se conectan
 #macro NET_PORT_TCP         6510   // mensajes importantes (unirse, cambios de room, puntajes...)
 #macro NET_PORT_UDP         6511   // input de los clientes y foto del mundo del host (UDP: lo último gana)
 #macro NET_PORT_DISCOVERY   6512   // anuncios del host por broadcast (UDP) para encontrar la partida

@@ -1290,6 +1290,15 @@ function selftest_smoke_screen(_m) {
             var _items = debug_shortcuts_items();
             for (var i = 0; i < array_length(_items); i++) if (_items[i].label == "Show de presentación") debug_sc_run(_items[i]);
             break;
+        case "podium_paper":   // el podio: foto, La Gaceta y la votación (como si el host apretara START)
+            selftest_demo_profiles();
+            while (array_length(_m.stack) > 1) ui_menu_pop(_m);
+            var _items = debug_shortcuts_items();
+            for (var i = 0; i < array_length(_items); i++) if (_items[i].label == "Podio") debug_sc_run(_items[i]);
+            call_later(150, time_source_units_frames, function() {
+                with (obj_podium_controller) { phase = PODIUM_PHASE.PHOTO; flash = GACETA_FLASH_FRAMES; }
+            });
+            break;
         case "podium_rewards":   // el podio con la boleta (perfiles de ejemplo, atajo "Podio")
             selftest_demo_profiles();
             while (array_length(_m.stack) > 1) ui_menu_pop(_m);
@@ -1317,7 +1326,7 @@ function selftest_smoke_screen(_m) {
             while (array_length(_m.stack) > 1) ui_menu_pop(_m);
             room_goto(rm_lobby);
             call_later(20, time_source_units_frames, function() {
-                var _devs = [["keyboard", 0], ["keyboard2", 0]];
+                var _devs = [[touch_enabled() ? "touch" : "keyboard", 0], ["keyboard2", 0]];   // celular: el táctil compra
                 for (var i = 0; i < 2; i++) {
                     if (!lobby_add_player(_devs[i][0], _devs[i][1])) continue;
                     with (obj_lobby_controller) lobby_tube_enqueue(i);
@@ -2697,7 +2706,8 @@ function test_round_intro_count() {
 function test_round_outro_texts() {
     var _ok = array_length(text_node("round.win")) >= 10 && array_length(text_node("round.draw")) >= 5;
     var _all = text_node("round.win");
-    for (var i = 0; i < array_length(_all); i++) if (string_pos("{n}", _all[i]) == 0) _ok = false;   // todas nombran al ganador
-    selftest_check("cartel de fin de ronda: muchas frases", _ok && string_pos("J2", text_pick("round.win", { n: 2 })) > 0
+    for (var i = 0; i < array_length(_all); i++) if (string_pos("{name}", _all[i]) == 0) _ok = false;   // todas nombran al ganador
+    selftest_check("cartel de fin de ronda: muchas frases", _ok && string_pos("ZORRO", text_pick("round.win", { name: "ZORRO" })) > 0
+        && text_pick("round.win", { name: "A" }, 7) == text_pick("round.win", { name: "A" }, 7)   // misma semilla, misma frase (LAN)
         && text_pick("round.draw") != "round.draw");
 }
