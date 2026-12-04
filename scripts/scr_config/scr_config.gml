@@ -882,8 +882,7 @@ enum UI_ICON { PLAY, HOST, JOIN, OPTIONS, CREDITS, QUIT, BACK, PROFILE, SHOP }  
 #macro BOOT_INTRO_BLINK_FAST 70     // ... y rápido después de apretar
 #macro BOOT_INTRO_START_MS   700    // cuánto parpadea rápido antes de pasar al menú
 #macro BOOT_INTRO_SWITCH_MS  350    // el cambio de canal del título al menú (estática que se va)
-#macro BOOT_INTRO_RUSH       8      // un toque durante el acercamiento lo apura (veces más rápido), no lo corta
-#macro BOOT_INTRO_TITLE_MIN_MS 500  // el título acepta START recién después de esto (dos toques seguidos no lo saltean)
+#macro BOOT_INTRO_TITLE_MIN_MS 300  // el título acepta START recién después de esto (ya terminó de aparecer)
 #macro BOOT_INTRO_GRACE_MS   250    // al terminar, el menú no recibe nada este tiempo (y hasta que se suelta todo)
 #macro BOOT_INTRO_LOGO_Y     0.20   // título: arriba del logo (fracción del alto)
 #macro BOOT_INTRO_PROMPT_Y   0.66   // título: el cartel que parpadea

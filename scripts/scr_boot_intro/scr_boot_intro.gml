@@ -4,7 +4,7 @@
 /// y a mitad de camino la tele cambia (clic del control remoto) a la PANTALLA DE TÍTULO, como en los juegos de antes:
 /// el logo y "PRESIONÁ START" parpadeando (heredado del "attract mode" de los arcades, que llamaba a jugar). Al
 /// llenar la pantalla espera; al apretar, el texto parpadea rápido y la tele cambia al menú.
-/// Una tecla durante el acercamiento lo apura hasta el título (ver boot_intro_step). Solo la primera vez que se entra al menú.
+/// Hasta que aparece el título no se hace caso a ninguna tecla ni toque (ver boot_intro_step). Solo la primera vez que se entra al menú.
 /// El cuarto se dibuja en px de la TV (BI_W x BI_H) y se agranda con la cámara; el menú se dibuja de verdad
 /// en una surface del tamaño de la GUI (Draw GUI del menú) y se pone dentro de la pantalla de la tele.
 
@@ -22,7 +22,7 @@ function boot_intro_start() {
     var _smoke = selftest_smoke() && environment_get_variable("RR_SMOKE_SCREEN") != "intro";
     global.boot_intro = { at: -1, wait: 0, done: _smoke, ch: false, ch_at: 0, rsurf: -1, msurf: -1, tsurf: -1,
                           press_at: -1, menu_at: -1,     // apretó en el título / la tele pasó al menú
-                          rush: false, title_at: -1, done_at: -1 };   // apurada / llegó al título / terminó
+                          title_at: -1, done_at: -1 };   // llegó al título / terminó
 }
 
 function boot_intro_active() {
@@ -40,10 +40,10 @@ function boot_intro_finish() {
 }
 
 /// @desc Step del menú: true mientras la intro se queda con el input.
-/// DECISIÓN (pedido del usuario: tocar durante la intro hacía cosas raras): un toque ya no SALTA el acercamiento
-/// de golpe, lo APURA (BOOT_INTRO_RUSH veces más rápido); el título acepta START recién a los BOOT_INTRO_TITLE_MIN_MS
-/// (si no, dos toques seguidos se comían el título); y al terminar, el menú no recibe nada hasta que se suelta todo
-/// y pasan BOOT_INTRO_GRACE_MS (si no, los toques de más apretaban botones del menú).
+/// DECISIÓN (pedido del usuario: tocar durante la intro hacía cosas raras): hasta que la tele muestra el título con
+/// START no se hace caso a NADA (teclas, botones, toques); START vale recién BOOT_INTRO_TITLE_MIN_MS después; y al
+/// terminar, el menú no recibe nada hasta que se suelta todo y pasan BOOT_INTRO_GRACE_MS (si no, los toques de más
+/// apretaban botones del menú).
 function boot_intro_step() {
     if (global[$ "boot_intro"] == undefined) return false;
     var _b = global.boot_intro;
@@ -59,11 +59,7 @@ function boot_intro_step() {
     var _end = BOOT_INTRO_HOLD + BOOT_INTRO_ZOOM;
     var _t = current_time - _b.at;
     if (selftest_smoke()) _any = _any || boot_intro_fake_tap(_b, _t);   // capturas: toques de mentira (RR_SMOKE_INTRO_TAPS)
-    if (_any && _t < _end) { _b.rush = true; _any = false; }   // apurado: la cámara llega rápido (no cuenta como START)
-    if (_b.rush && _t < _end) {   // el reloj de la intro corre más rápido hasta el título
-        _b.at -= min(_end - _t, delta_time / 1000 * (BOOT_INTRO_RUSH - 1));
-        _t = current_time - _b.at;
-    }
+    if (_t < _end) _any = false;   // la intro no se saltea: hasta el título, nada cuenta
     if (!_b.ch && _t >= BOOT_INTRO_HOLD + BOOT_INTRO_ZOOM * BOOT_INTRO_CHANNEL) {
         _b.ch = true; _b.ch_at = current_time;
         ui_sfx("remote");   // la tele cambia de la estática al título
