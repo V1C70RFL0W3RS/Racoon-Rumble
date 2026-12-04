@@ -210,7 +210,12 @@ function ui_draw_button_box(_rect, _focused, _label, _sc, _style = "", _pressed 
         ui_draw_plate(_rect, _focused, (_short != undefined) ? text(_short) : _label, _sc, _pressed, _it ?? {});
         return;
     }
-    if (_style == "round") { ui_draw_round(_rect, _focused, _pressed, _it ?? {}, _label); return; }
+    if (_style == "round") {   // también la corta ("Tienda"): debajo de un redondo hay poco ancho
+        var _ro = _it ?? {};
+        var _sr = _ro[$ "short"];
+        ui_draw_round(_rect, _focused, _pressed, _it ?? {}, (_sr != undefined) ? text(_sr) : _label);
+        return;
+    }
     var _x1 = _rect[0], _y1 = _rect[1], _x2 = _rect[2], _y2 = _rect[3];
     var _cy = (_y1 + _y2) / 2;
     var _b = max(2, round((_y2 - _y1) * UI_PLATE_EDGE));   // borde naranja y corrimiento, según el alto
@@ -305,8 +310,9 @@ function ui_draw_round(_rect, _focused, _pressed, _it, _label = "") {
         draw_sprite_ext(spr_ui_icons, _icon, _cx, _cy, _is, _is, 0, TV_COL_TICKER, 1);
     }
     if (_label != "") {   // el nombre debajo (más fácil de entender que el ícono solo)
-        var _sc = ui_scale();
         draw_set_font(fnt_body);
+        // DECISIÓN: el nombre no pasa del ancho del redondo (+ un poco): con letra grande se pisaban entre vecinos.
+        var _sc = min(ui_scale(), max(1, floor(_d * UI_ROUND_LABEL_W / max(1, string_width(_label)) * 2) / 2));
         draw_set_halign(fa_center);
         draw_set_valign(fa_top);
         var _ty = _rect[3] + _sh + 2 * _b;

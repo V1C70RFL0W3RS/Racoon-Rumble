@@ -298,7 +298,8 @@ function ui_osd_draw(_m, _s) {
         var _it = _s.items[_vis[i]];
         _it.draw(_it, _rects[i], _vis[i] == _s.focus, _sc, "osd");
     }
-    ui_draw_body(text("hint." + _m.device), UI_HINT_Y, c_ltgray);
+    // Con táctil no hace falta "Tocá una opción" (y se encimaba con los avisos de la sala, abajo).
+    if (!touch_enabled() && _m.device != "touch") ui_draw_body(text("hint." + _m.device), UI_HINT_Y, c_ltgray);
 }
 
 /// @desc Una fila del menú de la tele: texto claro a la izquierda; la elegida con la franja resaltada y un ">".
@@ -310,7 +311,10 @@ function ui_osd_row(_rect, _focused, _label, _sc) {
     draw_set_font(fnt_body);
     draw_set_halign(fa_left);
     draw_set_valign(fa_middle);
-    draw_text_transformed_colour(_x1 + _pad, (_y1 + _y2) / 2, (_focused ? "> " : "  ") + _label, _sc, _sc, 0, _col, _col, _col, _col, 1);
+    var _str = (_focused ? "> " : "  ") + _label;
+    // DECISIÓN: la fila no se sale del panel (celular con letra grande): se achica a medios pasos, nunca menos de x1.
+    _sc = min(_sc, max(1, floor((_x2 - _x1 - _pad) / max(1, string_width(_str)) * 2) / 2));
+    draw_text_transformed_colour(_x1 + _pad, (_y1 + _y2) / 2, _str, _sc, _sc, 0, _col, _col, _col, _col, 1);
     draw_set_valign(fa_top);
 }
 

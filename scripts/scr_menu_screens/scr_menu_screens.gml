@@ -24,7 +24,7 @@ function menu_screen_main() {
             }, { icon: UI_ICON.HOST, short: "menu.host_short" }),
             ui_button("menu.join",    function(_m) { net_client_browse(); ui_menu_push(_m, menu_screen_browse()); }, { icon: UI_ICON.JOIN, short: "menu.join_short" }),
             ui_button("menu.profile", function(_m) { ui_menu_push(_m, menu_screen_profile()); }, { icon: UI_ICON.PROFILE, corner: true }),
-            ui_button("menu.shop",    function(_m) { if (profile_active() != undefined) ui_menu_push(_m, menu_screen_shop()); }, { icon: UI_ICON.SHOP, corner: true }),
+            ui_button("menu.shop",    function(_m) { if (profile_active() != undefined) ui_menu_push(_m, menu_screen_shop()); }, { icon: UI_ICON.SHOP, corner: true, short: "menu.shop_short" }),
             ui_button("menu.options", function(_m) { ui_menu_push(_m, menu_screen_options()); }, { icon: UI_ICON.OPTIONS, half: true, corner: true }),
             ui_button("menu.credits", function(_m) { ui_menu_push(_m, menu_screen_credits()); }, { icon: UI_ICON.CREDITS, half: true, corner: true }),
             _quit,
@@ -496,7 +496,9 @@ function menu_lobby_draw_center() {
     draw_set_font(fnt_title);
     draw_set_halign(fa_left);
     var _lx = _safe[0] + _w * UI_LOBBY_MARGIN * 1.6, _ly = _safe[1] + _h * UI_LOBBY_LOGO_Y;
-    var _ls = max(1, _sc * 1.25), _lo = 3 * _ls;
+    // DECISIÓN: el logo termina antes de la plaquita del perfil (debajo); con letra grande se le encimaba.
+    var _room = _safe[1] + _h * UI_PLAQUE_Y_PHONE - _h * 0.015 - _ly;
+    var _ls = max(1, min(_sc * 1.25, floor(_room / (string_height("M") * 2.15) * 2) / 2)), _lo = 3 * _ls;
     var _lines = ["RACOON", "RUMBLE"];
     for (var i = 0; i < 2; i++) {
         var _yy = _ly + i * string_height("M") * _ls * 1.15;

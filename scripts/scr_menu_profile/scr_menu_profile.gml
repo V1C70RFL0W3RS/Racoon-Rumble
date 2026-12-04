@@ -32,7 +32,7 @@ function menu_screen_profile() {
     _s.area = method({ s: _s }, function() {
         var _safe = ui_safe_rect();
         var _w = _safe[2] - _safe[0], _h = _safe[3] - _safe[1];
-        var _x1 = (s.tab == 0) ? _safe[0] + _w * UI_PROFILE_COL_X : _safe[0] + _w * 0.06;
+        var _x1 = (s.tab == 0) ? _safe[0] + _w * menu_profile_col_x() : _safe[0] + _w * 0.06;
         return [_x1, _safe[1] + _h * UI_PROFILE_TOP, _safe[2] - _w * 0.03, _safe[1] + _h * UI_PROFILE_TOP];
     });
     // Se rearma si cambia la pestaña o el perfil (nombre, cantidad de perfiles...).
@@ -182,7 +182,13 @@ function menu_profile_panel(_m = undefined, _s = undefined) {
         for (var i = 0; i < array_length(_rs); i++) _y = max(_y, _rs[i][3]);
         return [_safe[0] + _w * 0.06, _y + UI_PANEL_PAD * ui_scale() * 3, _safe[2] - _w * 0.03, _bottom];
     }
-    return [_safe[0] + _w * 0.06, _safe[1] + _h * UI_PROFILE_TOP, _safe[0] + _w * (UI_PROFILE_COL_X - 0.03), _bottom];
+    return [_safe[0] + _w * 0.06, _safe[1] + _h * UI_PROFILE_TOP, _safe[0] + _w * (menu_profile_col_x() - 0.03), _bottom];
+}
+
+/// @desc Dónde empieza la columna de botones del Resumen (fracción del ancho): en el celular, más ancha para que las
+///       pestañas y "Título" se lean.
+function menu_profile_col_x() {
+    return touch_enabled() ? UI_PROFILE_COL_X_TOUCH : UI_PROFILE_COL_X;
 }
 
 function menu_profile_draw(_m, _s) {
@@ -233,17 +239,21 @@ function menu_profile_draw_summary(_p, _r) {
     racoon_draw_look(_p.color, profile_hat_index(_p), _rx, _ry, _s, (global.tv.frame div 90) mod 2);
     var _tx = _rx + sprite_get_width(spr_player_run) * _s * 0.7, _y = _r[1] + _h * 0.1;
     var _mw = _r[2] - _tx;   // lo que queda del panel a la derecha del mapache
-    _y += menu_profile_text(_tx, _y, _p.name, TV_COL_GOLD, fnt_title, 1.25, _mw) * 1.3;
+    // DECISIÓN: con letra grande (celular) las 6 líneas no entraban de alto: se achican a medios pasos hasta entrar.
+    draw_set_font(fnt_title); var _need = string_height("M") * 1.25 * 1.3;
+    draw_set_font(fnt_body);  _need = (_need + string_height("M") * (1.6 + 4 * 1.25)) * ui_scale();
+    var _k = min(1, max(1, floor(ui_scale() * (_r[3] - _y) * 0.95 / _need * 2) / 2) / ui_scale());
+    _y += menu_profile_text(_tx, _y, _p.name, TV_COL_GOLD, fnt_title, 1.25 * _k, _mw) * 1.3;
     var _t = profile_title_text(_p);
-    if (_t != "") _y += menu_profile_text(_tx, _y, text("profile.title_quoted", { titulo: _t }), c_white, fnt_body, 1, _mw) * 1.6;
-    else _y += menu_profile_text(_tx, _y, " ", c_white) * 1.6;
+    if (_t != "") _y += menu_profile_text(_tx, _y, text("profile.title_quoted", { titulo: _t }), c_white, fnt_body, _k, _mw) * 1.6;
+    else _y += menu_profile_text(_tx, _y, " ", c_white, fnt_body, _k) * 1.6;
     var _tally = [
         text("profile.coins",    { n: _p.coins }),
         text("profile.trophies", { n: _p.trophies }),
         text("profile.hats",     { n: array_length(_p.hats), total: hat_count() - 1 }),
         text("profile.achs",     { n: array_length(_p.achievements), total: array_length(global.achievements) }),
     ];
-    for (var i = 0; i < array_length(_tally); i++) _y += menu_profile_text(_tx, _y, _tally[i], c_white, fnt_body, 1, _mw) * 1.25;
+    for (var i = 0; i < array_length(_tally); i++) _y += menu_profile_text(_tx, _y, _tally[i], c_white, fnt_body, _k, _mw) * 1.25;
 }
 
 /// @desc Líneas de la pestaña Estadísticas: [[texto, color], ...].

@@ -347,6 +347,7 @@ function ui_draw_small(_str, _y_frac, _col) {
 
 /// @desc Escala para letra pixelada: entera si es 1 o más (con medias escalas los píxeles quedan dispares y se ve borroso).
 function ui_int_scale(_s) {
+    if (_s >= 1 && touch_is_mobile()) return floor(_s * 2) / 2;   // celular: medios pasos (x1,5), como ui_scale
     return (_s >= 1) ? floor(_s) : _s;
 }
 

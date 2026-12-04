@@ -15,7 +15,8 @@
     "host_short": "Crear LAN",
     "join_short": "Unirse LAN",
     "profile": "Perfil",
-    "shop": "Teletienda"
+    "shop": "Teletienda",
+    "shop_short": "Tienda"
   },
   "common": {
     "back": "Volver",

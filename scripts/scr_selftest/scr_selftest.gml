@@ -1123,8 +1123,7 @@ function test_lobby_corner_click_opens() {
 function selftest_smoke_screen(_m) {
     if (!selftest_smoke()) return;
     if (environment_get_variable("RR_SMOKE_PHONE") == "1") {   // cualquier pantalla como en un celular 20:9 (táctil)
-        // POCO M8 Pro (2712x1220, ~435 dpi) achicado a la ventana 1600x720: 435 * 720 / 1220 ≈ 257 dpi
-        global.smoke_mobile = true; global.smoke_dpi = 257;
+        global.smoke_mobile = true; global.smoke_dpi = 292;   // POCO M8 Pro real: 1280 px de alto a 520 dpi = 62,5 mm; en 720 px eso es 292 dpi
         global.settings.touch_controls = true;
         call_later(3, time_source_units_frames, function() { window_set_size(1600, 720); global.settings.touch_controls = true; });
         call_later(30, time_source_units_frames, function() { show_debug_message("SMOKE PHONE gui " + string(display_get_gui_height()) + " font_h " + string(global.ui_font_h) + " dpi " + string(ui_dpi()) + " escala " + string(ui_scale()) + " fila " + string(ui_menu_row_h()) + " toque " + string(ui_touch_min_px())); });
@@ -1150,6 +1149,13 @@ function selftest_smoke_screen(_m) {
             call_later(60, time_source_units_frames, function() {
                 with (obj_game_manager) pause_open(["keyboard", 0]);
                 pause_push_osd(global.pause.menu, menu_screen_controls());
+            });
+            break;
+        case "pause_options":   // Opciones dentro de la pausa (menú de la tele a la izquierda)
+            room_goto(rm_lobby);
+            call_later(60, time_source_units_frames, function() {
+                with (obj_game_manager) pause_open(["keyboard", 0]);
+                pause_push_osd(global.pause.menu, menu_screen_options());
             });
             break;
         case "options_touch": global.settings.touch_controls = true; ui_menu_push(_m, menu_screen_options()); break;

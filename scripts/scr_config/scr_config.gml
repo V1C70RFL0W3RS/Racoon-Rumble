@@ -718,6 +718,7 @@ enum DISPLAY_MODE { WINDOW, BORDERLESS, FULLSCREEN }
 #macro PROFILE_NOTICE_MS    3000   // ficha: cuánto se ve "¡Ahora eres NOMBRE!"
 #macro UI_PROFILE_NOTICE_Y  0.21   // ficha: dónde (fracción del alto de la GUI)
 #macro UI_PROFILE_COL_X     0.62   // pantalla de Perfil: donde empieza la columna de botones (fracción del ancho seguro)
+#macro UI_PROFILE_COL_X_TOUCH 0.50   // lo mismo en el celular: columna más ancha para que las pestañas se lean
 #macro UI_PROFILE_TOP       0.24   // pantalla de Perfil: donde empiezan los botones y el contenido (fracción del alto seguro)
 #macro UI_KEYBOARD_W        0.70   // teclado en pantalla: ancho (fracción del ancho seguro)
 #macro UI_KEYBOARD_TOP      0.40   // teclado en pantalla: donde empiezan las teclas (fracción del alto seguro)
@@ -841,6 +842,7 @@ enum UI_ICON { PLAY, HOST, JOIN, OPTIONS, CREDITS, QUIT, BACK, PROFILE, SHOP }  
 #macro UI_TV_STRETCH_MIN 0.74
 #macro UI_BACK_CORNER_Y  0.10   // celular: Volver arriba a la izquierda, debajo del logo TC15 (fracción del alto)
 #macro UI_BACK_CORNER_PAD 6     // celular: separación del Volver con el borde de la pantalla de la tele (px x escala)
+#macro UI_ROUND_LABEL_W 1.05   // nombre debajo de un botón redondo: ancho máximo respecto del diámetro
 #macro UI_BACK_CORNER_W  2.6    // ...y su ancho, en altos del botón
 #macro UI_PHONE_H_MM     68     // alto típico de un celular acostado (si el DPI que da el sistema no tiene sentido)
 #macro UI_TOUCH_FIT_DP   40     // celular: lo menos que mide un botón cuando la lista no entra (48 dp si entra)
