@@ -11,8 +11,8 @@ Un solo TEMA (melodía + acordes, secciones A y B) y un ARREGLO por momento del 
                       en el Do de arriba): arranca en el ¡YA! y sigue el compás de la cuenta.
   snd_mus_round_hot : CAPA FRENÉTICA (mismo largo y tempo, platillo en el ¡YA!): suena a full al empezar y el juego
                       la baja de a poco si la ronda dura mucho.
-  snd_tv_music      : cortina del noticiero (los shows de la tele) SIN melodía: acordes que laten suave arriba, bajo
-                      grave y bombo suave, para que las voces de los presentadores queden solas en el medio.
+  snd_tv_music      : cortina del noticiero = previa de torneo: base con empuje, bajo que camina y golpes de bronces
+                      en los acentos, sin melodía continua. En el juego BAJA sola mientras habla un presentador.
   CORTOS (mono, no loop; se reemplazan con importar_fx.py reemplazar):
   snd_tv_jingle     : la cortinita del noticiero = las 4 primeras notas del tema + acorde que tiembla.
   snd_round_win     : fanfarria del ganador de la ronda, con el comienzo del tema.
@@ -388,27 +388,57 @@ def timpani(m, g=0.6):
     return y * g
 
 
+def brass(ms, sec, gain, adsr=(0.01, 0.12, 0.7, 0.06)):
+    """'Bronces' 8 bits: acorde con dos cuadradas un poquito desafinadas entre sí (más gordo)."""
+    y = 0
+    for m in ms:
+        y = y + inst_note("pulse", m, sec, gain, 0.5, adsr, 0.0, 0.005) + inst_note("pulse", m, sec, gain * 0.5, 0.25, adsr)
+    return y
+
+
+def tom(m, g=0.7, sec=0.5):
+    """Tambor grande: triangular que cae de tono, larga, con golpe de ruido."""
+    n = int(sec * SR)
+    t = np.arange(n) / SR
+    ph = np.cumsum(hz(m) * (1 + 0.6 * np.exp(-t * 18))) / SR
+    y = (2 * np.abs(2 * (ph % 1) - 1) - 1) * np.exp(-t * 5) + rng.uniform(-1, 1, n) * np.exp(-t * 40) * 0.35
+    return y * g
+
+
 def news():
-    """Cortina del noticiero SIN MELODÍA (pedido del usuario: la marcha tapaba a los presentadores, y un tic-tic de
-    teletipo "se sentía como la aguja de un reloj"). Se mueve sin golpecitos: acordes ARRIBA de las voces que laten
-    suave (suben y bajan de volumen una vez por tiempo), un bajo grave y un bombo suave en el 1.
-    DECISIÓN: las voces (blips) van de ~140 Hz (Rocco) a ~640 Hz (Lalo); la cortina deja libre ese medio
-    (bajo < 110 Hz, acordes > 1 kHz). El tema del juego queda en el jingle de la apertura (snd_tv_jingle)."""
-    s = Song(120, 8)
-    bs, pd, kk = s.track(0.0), s.track(0.0, 0.0, 5000), s.track(0.0)
+    """Cortina del noticiero = PREVIA DE TORNEO (elegida por el usuario entre 2 candidatas): como la tele deportiva: base rítmica con empuje, bajo que camina y golpes de
+    bronces en los acentos, SIN melodía continua; cada 4 compases un redoble y un golpe que suben la tensión.
+    En el juego la música baja sola mientras habla un presentador."""
+    s = Song(128, 8)
+    dr, bs, br, cr = s.track(0.0), s.track(0.0), s.track(0.0), s.track(0.0)
+    add_drums(s, dr, ["K.h.S.hKK.h.S.h.", "K.h.S.h.K.hKS.hh"], fill="K.h.S.hKSsSsSSSS")
+    add_bass(s, bs, "0 0 2 0 8 0 2 1", 0.5)
     for bar in range(s.bars):
         ch = CHORDS[s.chord_at((bar % 8) * 2, "A")]
-        root = ch[0] - 12 if ch[0] - 12 >= 36 else ch[0]  # bajo entre Do1 y Si1 (< 110 Hz)
-        for h in range(2):                                # bajo en blancas, suave
-            s.put(bs, inst_note("tri", root, s.beat * 1.9, 0.5, adsr=(0.02, 0.3, 0.7, 0.2)), bar * 4 + h * 2)
-        n = int(s.beat * 4 * SR)
-        t = np.arange(n) / SR
-        pulse = 0.6 + 0.4 * (0.5 + 0.5 * np.cos(2 * np.pi * t / s.beat))   # sube y baja una vez por tiempo, sin golpe
-        for i, m in enumerate(ch):                        # acorde dos octavas arriba (> 1 kHz) que late suave
-            y = osc("tri", hz(m + 24), n / SR, vib=0.003) * env(n, 0.05, 0.2, 0.9, 0.08) * pulse * 0.07
-            s.put(pd, y, bar * 4)
-        s.put(kk, kick(0.3), bar * 4)                     # pulso suave en el 1
-    s.render("snd_tv_music", 0.7)
+        for at, ln in ((0, 0.4), (1.5, 0.3), (2.5, 0.3)) if bar % 4 != 3 else ((0, 0.4), (1.5, 0.3)):
+            s.put(br, brass([m + 12 for m in ch], s.beat * ln, 0.07), bar * 4 + at)
+        if bar % 4 == 3:   # crece hacia el compás siguiente
+            s.put(br, brass([m + 12 for m in ch], s.beat * 1.4, 0.07, (0.5, 0.1, 1.0, 0.05)), bar * 4 + 2.5)
+        if bar % 4 == 0: s.put(cr, crash(0.3), bar * 4)
+    s.render("snd_tv_music", 0.85)
+
+
+def news_epico():
+    """Candidata DESCARTADA por el usuario (ganó la previa); queda por si sirve para otro momento (p. ej. la final):
+    épico de película, tambores grandes, acordes largos de bronces, más lento. No se genera (no está en la lista de abajo)."""
+    s = Song(90, 8)
+    dr, br, bs, cr = s.track(0.0), s.track(0.0, 0.25), s.track(0.0), s.track(0.0)
+    for bar in range(s.bars):
+        ch = CHORDS[s.chord_at((bar % 8) * 2, "B")]
+        for at, g in ((0, 0.8), (1.5, 0.5), (2, 0.7), (3.5, 0.45)):
+            s.put(dr, tom(ch[0] - 24 + (12 if ch[0] - 24 < 33 else 0), g), bar * 4 + at)
+        s.put(dr, snare(0.35), bar * 4 + 2)
+        s.put(br, brass([m + 12 for m in ch] + [ch[0]], s.beat * 3.8, 0.05, (0.35, 0.3, 0.9, 0.4)), bar * 4)
+        s.put(bs, inst_note("tri", ch[0] - 12, s.beat * 3.8, 0.5, adsr=(0.05, 0.3, 0.8, 0.3)), bar * 4)
+        if bar % 4 == 3:
+            for k in range(8): s.put(dr, tom(ch[0] - 24 + (12 if ch[0] - 24 < 33 else 0), 0.2 + 0.07 * k, 0.25), bar * 4 + 2 + k * 0.25)
+        if bar % 4 == 0: s.put(cr, crash(0.35), bar * 4)
+    s.render("snd_tv_music_epico_desc", 0.85)
 
 
 MOTIF = [76, 79, 81, 79]   # E5 G5 A5 G5: las 4 primeras notas del tema (lo que más se reconoce)

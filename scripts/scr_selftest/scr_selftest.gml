@@ -337,6 +337,7 @@ function selftest_list() {
         test_music_themes_exist,
         test_music_same_theme_keeps_playing,
         test_music_volume_follows_options,
+        test_music_ducks_under_voices,
     ];
 }
 
@@ -403,6 +404,16 @@ function test_music_volume_follows_options() {
                    "ganancia " + string(audio_sound_get_gain(_i)));
     global.settings.music_volume = _old;
     selftest_music_silence();
+}
+
+function test_music_ducks_under_voices() {
+    var _g = 1, _n = 0;
+    while (_g > MUSIC_DUCK_GAIN && _n < 100) { _g = music_duck_next(_g, true); _n++; }
+    selftest_check("voces: la música baja rápido", _g == MUSIC_DUCK_GAIN && _n <= 6, string(_n) + " pasos");
+    selftest_eq("voces: no baja de más", music_duck_next(MUSIC_DUCK_GAIN, true), MUSIC_DUCK_GAIN);
+    _n = 0;
+    while (_g < 1 && _n < 100) { _g = music_duck_next(_g, false); _n++; }
+    selftest_check("voces: al callarse vuelve suave", _g == 1 && _n >= 15, string(_n) + " pasos");
 }
 
 /// @desc Escribe un archivo de texto (para pruebas con archivos rotos).

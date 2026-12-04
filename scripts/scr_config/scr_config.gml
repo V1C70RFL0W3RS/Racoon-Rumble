@@ -359,6 +359,11 @@ enum HIT_ZONE { HEAD, BODY, TOP }
 #macro MUSIC_PAUSE_CUTOFF     700    // Hz: en la pausa la música se oye "detrás de la pared" (pasa-bajos)
 #macro MUSIC_OPEN_CUTOFF      16000  // Hz: filtro abierto (sin pausa); arriba de esto se apaga el filtro
 #macro MUSIC_CUTOFF_SPEED     0.18   // cuánto se acerca el filtro a su meta por Step (fundido de la pausa)
+// Como en la tele: la música BAJA sola mientras habla un presentador (sus blips de voz) y vuelve al callarse.
+#macro MUSIC_DUCK_GAIN        0.45   // volumen de la música mientras hablan (fracción)
+#macro MUSIC_DUCK_HOLD_MS     250    // sigue baja este rato después del último blip (entre letras y espacios)
+#macro MUSIC_DUCK_DOWN        0.12   // cuánto baja por Step (≈ 80 ms hasta el fondo: no se pisa la 1.ª sílaba)
+#macro MUSIC_DUCK_UP          0.025  // cuánto sube por Step (≈ 0,4 s: vuelve suave)
 
 // =============================================================================
 // PARTIDA (rondas, lobby, intermission)

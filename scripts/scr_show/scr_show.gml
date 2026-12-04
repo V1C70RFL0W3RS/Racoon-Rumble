@@ -185,7 +185,10 @@ function BeatSay(_who, _text, _scene = show_scene_studio, _tokens = undefined, _
             if (floor(shown) div SHOW_VOICE_EVERY != _before div SHOW_VOICE_EVERY
                 && string_char_at(line, floor(shown)) != " ") {
                 var _sp = tv_speaker(who);
-                if (_sp != undefined && _sp.voice != -1 && _r.gain > 0) audio_play_sfx(_sp.voice, SHOW_VOICE_PITCH_VAR, SFX_PRIORITY_NORMAL, _r.gain, false);
+                if (_sp != undefined && _sp.voice != -1 && _r.gain > 0) {
+                    audio_play_sfx(_sp.voice, SHOW_VOICE_PITCH_VAR, SFX_PRIORITY_NORMAL, _r.gain, false);
+                    music_duck();   // como en la tele: la música baja mientras habla (scr_audio)
+                }
             }
             return false;
         }

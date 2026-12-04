@@ -71,7 +71,7 @@ function music_init() {
     audio_emitter_bus(_em, _bus);
     var _lpf = audio_effect_create(AudioEffectType.LPF2, { cutoff: MUSIC_OPEN_CUTOFF, q: 1, bypass: true });
     _bus.effects[0] = _lpf;
-    global.music = { emitter: _em, bus: _bus, lpf: _lpf, id: "", inst: -1, layer: -1, fading: [] };
+    global.music = { emitter: _em, bus: _bus, lpf: _lpf, id: "", inst: -1, layer: -1, fading: [], duck_until: -1 };
 }
 
 /// @desc Toca música en loop con volumen = Música de Opciones × _gain. Devuelve la instancia.
@@ -202,6 +202,16 @@ function music_set(_id) {
     return _mu.inst;
 }
 
+/// @desc Habla un presentador (un blip de su voz): la música se corre para que se entienda (music_step la baja).
+function music_duck() {
+    global.music.duck_until = current_time + MUSIC_DUCK_HOLD_MS;
+}
+
+/// @desc Regla pura del "corrimiento" de la música: volumen del bus en el próximo Step.
+function music_duck_next(_cur, _talking) {
+    return _talking ? max(MUSIC_DUCK_GAIN, _cur - MUSIC_DUCK_DOWN) : min(1, _cur + MUSIC_DUCK_UP);
+}
+
 /// @desc Step (obj_game_manager): tema según el estado, capa tensa, fundidos que terminaron y filtro de la pausa.
 function music_step() {
     var _mu = global.music;
@@ -212,6 +222,8 @@ function music_step() {
         audio_stop_sound(_mu.fading[i].inst);
         array_delete(_mu.fading, i, 1);
     }
+    // Presentadores hablando: baja TODO el bus de música (la cortina del show y la de fondo), no los efectos.
+    _mu.bus.gain = music_duck_next(_mu.bus.gain, current_time < _mu.duck_until);
     // Pausa: el filtro baja de a poco; con el filtro del todo abierto se apaga (no gasta nada).
     var _lpf = _mu.lpf;
     var _goal = pause_is_open() ? MUSIC_PAUSE_CUTOFF : MUSIC_OPEN_CUTOFF;

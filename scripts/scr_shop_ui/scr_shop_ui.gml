@@ -455,7 +455,10 @@ function shop_draw_program(_sh, _static) {
         _say = text("shop.bye");
     }
     if (_say != _sh.line) { _sh.line = _say; _sh.talk = min(SHOP_TALK_MAX, string_length(_say) * 2); }
-    if (_sh.talk > 0 && _sh.talk mod SHOP_VOICE_EVERY == 0 && _sh.phase == "on") audio_play_sfx(snd_voice_lalo, SHOW_VOICE_PITCH_VAR, SFX_PRIORITY_NORMAL, 0.5, false);
+    if (_sh.talk > 0 && _sh.talk mod SHOP_VOICE_EVERY == 0 && _sh.phase == "on") {
+        audio_play_sfx(snd_voice_lalo, SHOW_VOICE_PITCH_VAR, SFX_PRIORITY_NORMAL, 0.5, false);
+        music_duck();   // el vendedor habla: la música baja (scr_audio)
+    }
     // El vendedor (detrás del mostrador: se le ve el busto) moviendo la boca si habla.
     var _pose = show_host_pose(_sh.talk > 0, _sh.talk, 4);
     draw_sprite_ext(spr_merchant, _pose, _g.vx, _g.vy, _g.vs, _g.vs, 0, c_white, 1);

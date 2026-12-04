@@ -11,11 +11,12 @@ compone): Python propio y Furnace instalado por si hace falta (`herramientas\fur
 | Menú | `snd_mus_menu` | 8 bits tranquilo |
 | Casa | `snd_mus_lobby` | swing, relajada |
 | Teletienda (casa o menú) | `snd_mus_shop` | jingle de comercial |
-| Show de la tele | `snd_tv_music` (la del show) | SIN MELODÍA (pedidos del usuario: la marcha tapaba las voces; el tic-tic de teletipo "parecía la aguja de un reloj"): acordes suaves arriba (> 1 kHz) que laten una vez por tiempo, bajo < 110 Hz y bombo suave; las voces (~140 a ~640 Hz) quedan solas en el medio. Descartadas: `snd_tv_music_marcha_desc`, `snd_tv_music_teletipo_desc` |
+| Show de la tele | `snd_tv_music` (la del show) | PREVIA DE TORNEO (el usuario eligió entre 2 candidatas, previa o épica, después de investigar la música de transmisiones deportivas): base con empuje a 128, bajo que camina, golpes de bronces 8 bits en los acentos, sin melodía continua, redoble y golpe cada 4 compases. Descartadas: `snd_tv_music_marcha_desc` (tapaba las voces), `snd_tv_music_teletipo_desc` ("parecía un reloj"), `snd_tv_music_suave_desc` (no sonaba a torneo); la épica queda en musica.py (`news_epico`) sin generarse |
 | Pelea | `snd_mus_round` + capa `snd_mus_round_hot` | 150 BPM en Do como el 3-2-1 (24 cuadros = 0,4 s); los pitidos suenan Do-Mi-Sol (`ROUND_BEEP_SEMITONES`) y la música entra de golpe en el ¡YA!, frenética; desde `MUSIC_CALM_AFTER_MS` la capa se va en `MUSIC_CALM_FADE_MS` y la base baja a `MUSIC_CALM_MIN` (pedido del usuario) |
 | Cuenta 3-2-1 y cartel del ganador | — | pitidos y fanfarria propios |
 | Podio | `snd_mus_podium` | fanfarria triunfal |
 | Pausa | (la que suene) | pasa-bajos `LPF2` en el bus de música: "detrás de la pared" |
+| Hablan los presentadores o el vendedor | (la que suene) | como en la tele: el bus de música baja a `MUSIC_DUCK_GAIN` en ~80 ms con cada blip de voz (`music_duck`) y vuelve en ~0,4 s al callarse |
 
 ## Cortos con el tema (opción elegida por el usuario: "Noticiero y fanfarrias")
 - `snd_tv_jingle`: las 4 primeras notas del tema (Mi Sol La Sol) + acorde que tiembla y timbal.
@@ -36,9 +37,9 @@ compone): Python propio y Furnace instalado por si hace falta (`herramientas\fur
   (`música: "round"`).
 - `snd_round_music` viejo → `snd_round_music_desc`.
 
-## Autopruebas (516)
+## Autopruebas (519)
 Reglas de tema por estado, energía de la pelea, cada tema con su sonido, no reiniciar el mismo tema, fundido del viejo,
-punto de loop del título, volumen de Opciones.
+punto de loop del título, volumen de Opciones, la música baja rápido con las voces y vuelve suave.
 
 ## Falta / ideas
 - Escucharlo en el celular (streaming en Android).
