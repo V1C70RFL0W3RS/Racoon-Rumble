@@ -117,11 +117,13 @@ function debug_draw_dot(_x, _y, _col) {
 /// @desc Coordenadas del mundo → GUI (la GUI va a tamaño real de pantalla, la vista no).
 function world_to_gui_x(_x) {
     var _c = view_camera[0];
-    return (_x - camera_get_view_x(_c)) * display_get_gui_width() / camera_get_view_width(_c);
+    var _r = tv_game_rect_gui();   // DECISIÓN: con el Marco de tele la partida se ve dentro de la pantalla de la tele
+    return _r[0] + (_x - camera_get_view_x(_c)) * (_r[2] - _r[0]) / camera_get_view_width(_c);
 }
 function world_to_gui_y(_y) {
     var _c = view_camera[0];
-    return (_y - camera_get_view_y(_c)) * display_get_gui_height() / camera_get_view_height(_c);
+    var _r = tv_game_rect_gui();
+    return _r[1] + (_y - camera_get_view_y(_c)) * (_r[3] - _r[1]) / camera_get_view_height(_c);
 }
 
 /// @desc Subtítulo (GUI): texto centrado en _gx con su borde de ARRIBA en _gy, con salto de línea

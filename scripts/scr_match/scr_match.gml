@@ -129,8 +129,7 @@ function match_draw_debug() {
     var _m = global.match;
 
     if (_m.state == MATCH_STATE.COUNTDOWN) {
-        ui_draw_title(string(ceil(_m.timer / room_speed)));
-
+        // la cuenta la dibuja round_intro_draw (scr_round_intro)
     } else if (_m.state == MATCH_STATE.ROUND_OVER) {
         ui_draw_title((_m.winner >= 0) ? "Gana J" + string(_m.winner + 1) : "Empate");
 
@@ -280,7 +279,7 @@ function match_current_participants() {
 /// <summary>Arranca una ronda nueva: mapa random (bag shuffle) y pasa a COUNTDOWN.</summary>
 function match_begin_round() {
     global.match.state = MATCH_STATE.COUNTDOWN;
-    global.match.timer = MATCH_COUNTDOWN_SECONDS * room_speed;
+    global.match.timer = ROUND_COUNT_STEPS * ROUND_COUNT_STEP_FRAMES;   // 3, 2, 1 rápido (scr_round_intro)
     global.match.winner = -1;
     global.match.last_alive = -1;   // nadie quedó solo todavía (ver PLAYING)
     room_goto(match_bag_next_map());

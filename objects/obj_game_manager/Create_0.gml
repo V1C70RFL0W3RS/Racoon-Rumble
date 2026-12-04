@@ -4,6 +4,7 @@ text_init();          // textos de los menús (scr_text): después de los ajuste
 bindings_init();      // controles reasignables (scr_player_input): de settings.json o los de siempre
 touch_init();         // controles táctiles (scr_touch): después de los ajustes
 audio_init();         // después de los ajustes: el audio lee el volumen
+round_intro_init();   // inicio de ronda: cuenta, ¡YA! y música (scr_round_intro)
 player_palette_init(); // ANTES de fx_init: los efectos pueden leer los colores de jugador
 hats_init();          // catálogo de gorros (ver scr_hats)
 achievements_init();  // logros (scr_achievements): después de los gorros (algunos dan uno)

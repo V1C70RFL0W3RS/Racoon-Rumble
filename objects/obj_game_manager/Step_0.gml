@@ -22,3 +22,4 @@ if (_win_w > 0 && _win_h > 0 && (display_get_gui_width() != _win_w || display_ge
 if (!net_is_client() && !pause_is_frozen() && variable_struct_exists(global.match, "state")) {
     match_update();
 }
+round_intro_step();   // pitidos de la cuenta, ¡YA! y música de la partida (scr_round_intro)

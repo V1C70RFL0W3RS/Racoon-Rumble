@@ -114,6 +114,7 @@ function selftest_list() {
         // Pantallas del menú principal (scr_menu_screens)
         test_menu_screen_main,
         test_menu_main_enter_opens,
+        test_round_intro_count,
         // Arreglos de la revisión final
         test_settings_other_version,
         test_settings_ranges,
@@ -1165,6 +1166,16 @@ function selftest_smoke_screen(_m) {
                 with (obj_game_manager) pause_open(["keyboard", 0]);
                 pause_push_osd(global.pause.menu, menu_screen_controls());
             });
+            break;
+        case "round":   // la cuenta 3, 2, 1, ¡YA! de una ronda (se repite cada 2 s para capturarla)
+            debug_sc_fill_players(true);
+            match_start_from_lobby();
+            time_source_start(time_source_create(time_source_global, 120, time_source_units_frames, function() {
+                if (global.match.state == MATCH_STATE.PLAYING) {
+                    global.match.state = MATCH_STATE.COUNTDOWN;
+                    global.match.timer = ROUND_COUNT_STEPS * ROUND_COUNT_STEP_FRAMES;
+                }
+            }, [], -1));
             break;
         case "lobby":   // la casa (para ver el juego con el "Marco de tele")
             room_goto(rm_lobby);
@@ -2655,4 +2666,19 @@ function test_menu_main_enter_opens() {
         shop_cancel();
     }
     global.settings.touch_controls = _old;
+}
+
+/// @desc La cuenta de inicio de ronda: 3 números rápidos y cada uno arranca grande (k=0) y termina (k=1).
+function test_round_intro_count() {
+    var _old = global.match[$ "state"], _ot = global.match[$ "timer"];   // puede no haber partida todavía
+    global.match.state = MATCH_STATE.COUNTDOWN;
+    global.match.timer = ROUND_COUNT_STEPS * ROUND_COUNT_STEP_FRAMES;
+    var _a = round_intro_count();
+    global.match.timer = ROUND_COUNT_STEP_FRAMES;
+    var _b = round_intro_count();
+    global.match.timer = 1;
+    var _c = round_intro_count();
+    global.match.state = _old; global.match.timer = _ot;
+    return _a.n == 3 && _a.k == 0 && _b.n == 1 && _b.k == 0 && _c.n == 1 && _c.k > 0.9
+        && ROUND_COUNT_STEPS * ROUND_COUNT_STEP_FRAMES <= 90;   // frenético: la cuenta entera en 1,5 s o menos
 }

@@ -1,4 +1,8 @@
 {
+  "round": {
+    "go": "¡YA!",
+    "player": "J{n}"
+  },
   "intro": {
     "presents": "presenta",
     "press_key": "Presioná cualquier tecla",

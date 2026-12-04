@@ -347,7 +347,18 @@ enum HIT_ZONE { HEAD, BODY, TOP }
 // PARTIDA (rondas, lobby, intermission)
 // =============================================================================
 #macro LOBBY_JOIN_KEY            vk_space
-#macro MATCH_COUNTDOWN_SECONDS   3
+// Inicio de ronda (scr_round_intro): 3, 2, 1 rápido, ¡YA! y música
+#macro ROUND_COUNT_STEPS        3      // números de la cuenta
+#macro ROUND_COUNT_STEP_FRAMES  24     // cuadros de cada número (0,4 s a 60 fps: frenético)
+#macro ROUND_GO_MS              650    // cuánto se ve "¡YA!"
+#macro ROUND_BEEP_PITCH_STEP    0.12   // cada número suena más agudo
+#macro ROUND_MUSIC_GAIN         0.7    // música de la partida (x volumen de Música de Opciones)
+#macro ROUND_MUSIC_FADE_MS      700    // al terminar la pelea, la música se va
+#macro ROUND_RAYS               12     // rayos de color detrás del número
+#macro ROUND_COL_3              make_colour_rgb(235, 70, 60)    // el 3 rojo
+#macro ROUND_COL_2              make_colour_rgb(245, 150, 40)   // el 2 naranja
+#macro ROUND_COL_1              make_colour_rgb(250, 215, 60)   // el 1 amarillo
+#macro ROUND_COL_GO             make_colour_rgb(110, 235, 110)  // ¡YA! verde
 #macro MATCH_ROUND_END_FRAMES    150    // pausa tras terminar la ronda (2.5 s a 60 FPS)
 #macro MATCH_LAST_ALIVE_FRAMES   180    // con uno solo en pie, 3 s de espera: si también muere, es empate
 #macro MAP_NAME_PREFIX           "rm_map_" // toda room con este prefijo entra al pool de mapas
