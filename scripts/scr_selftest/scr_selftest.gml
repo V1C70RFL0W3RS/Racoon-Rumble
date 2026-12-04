@@ -115,6 +115,7 @@ function selftest_list() {
         test_menu_screen_main,
         test_menu_main_enter_opens,
         test_round_intro_count,
+        test_round_outro_texts,
         // Arreglos de la revisión final
         test_settings_other_version,
         test_settings_ranges,
@@ -1176,6 +1177,15 @@ function selftest_smoke_screen(_m) {
                     global.match.timer = ROUND_COUNT_STEPS * ROUND_COUNT_STEP_FRAMES;
                 }
             }, [], -1));
+            break;
+        case "round_win":   // el cartel del ganador de la ronda (J1; con RR_SMOKE_DRAW=1, empate) y queda ahí
+            debug_sc_fill_players(true);
+            match_start_from_lobby();
+            call_later(100, time_source_units_frames, function() {
+                global.match.state = MATCH_STATE.ROUND_OVER;
+                global.match.winner = (environment_get_variable("RR_SMOKE_DRAW") == "1") ? -1 : 0;
+                global.match.timer = 100000;
+            });
             break;
         case "lobby":   // la casa (para ver el juego con el "Marco de tele")
             room_goto(rm_lobby);
@@ -2679,6 +2689,15 @@ function test_round_intro_count() {
     global.match.timer = 1;
     var _c = round_intro_count();
     global.match.state = _old; global.match.timer = _ot;
-    return _a.n == 3 && _a.k == 0 && _b.n == 1 && _b.k == 0 && _c.n == 1 && _c.k > 0.9
-        && ROUND_COUNT_STEPS * ROUND_COUNT_STEP_FRAMES <= 90;   // frenético: la cuenta entera en 1,5 s o menos
+    selftest_check("cuenta de ronda: 3 números rápidos", _a.n == 3 && _a.k == 0 && _b.n == 1 && _b.k == 0 && _c.n == 1 && _c.k > 0.9
+        && ROUND_COUNT_STEPS * ROUND_COUNT_STEP_FRAMES <= 90);   // frenético: la cuenta entera en 1,5 s o menos
+}
+
+/// @desc El cartel del fin de ronda tiene sus textos: el ganador con su número y el empate.
+function test_round_outro_texts() {
+    var _ok = array_length(text_node("round.win")) >= 10 && array_length(text_node("round.draw")) >= 5;
+    var _all = text_node("round.win");
+    for (var i = 0; i < array_length(_all); i++) if (string_pos("{n}", _all[i]) == 0) _ok = false;   // todas nombran al ganador
+    selftest_check("cartel de fin de ronda: muchas frases", _ok && string_pos("J2", text_pick("round.win", { n: 2 })) > 0
+        && text_pick("round.draw") != "round.draw");
 }

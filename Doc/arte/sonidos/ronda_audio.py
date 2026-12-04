@@ -2,6 +2,8 @@
   snd_round_beep : pitido corto de cada número (3, 2, 1); el juego le sube el tono en cada número.
   snd_round_go   : "¡YA!": dos notas hacia arriba con un golpe de ruido.
   snd_round_music: loop frenético de 8 compases a 160 BPM (La menor: Am F C G), batería, bajo y arpegio.
+  snd_round_win  : fanfarria corta del ganador de la ronda.
+  snd_round_draw : "wa-wa-waaa" del empate.
 Uso: python -I Doc/arte/sonidos/ronda_audio.py <carpeta_salida>   (después importar_fx.py sonido ...)"""
 import sys, os, wave
 import numpy as np
@@ -98,3 +100,29 @@ for bar in range(bars):
             put(snare * 0.35, t0 + 3 * beat + k * beat / 4)
 save('snd_round_music', mix, 0.85)
 print('ok', L / SR, 's de música')
+
+# --- ganó la ronda: fanfarria corta (Do mayor: arpegio que sube y acorde largo con vibrato) ---
+def voice(m, sec, duty=0.5, d=0.6, vib=0.0):
+    n = int(sec * SR)
+    f = note(m) * (1 + vib * np.sin(2 * np.pi * 6 * np.arange(n) / SR))
+    return square(f, sec, duty) * env(n, 0.002, d)
+
+
+win = np.zeros(int(1.25 * SR))
+def put_w(sig, at, buf):
+    i = int(round(at * SR)); j = min(len(buf), i + len(sig)); buf[i:j] += sig[:j - i]
+for k, m in enumerate([72, 76, 79]):                       # ta-ta-ta...
+    put_w(voice(m, 0.11, 0.5, 0.5) * 0.7, k * 0.09, win)
+    put_w(voice(m - 12, 0.11, 0.25, 0.5) * 0.35, k * 0.09, win)
+for m, g in [(84, 0.7), (79, 0.35), (76, 0.35), (60, 0.4)]: # ...¡taaa!
+    put_w(voice(m, 0.95, 0.5 if m > 70 else 0.25, 0.35, 0.006) * g, 0.27, win)
+save('snd_round_win', win, 0.85)
+
+# --- empate: "wa-wa-waaa" que baja ---
+draw = np.zeros(int(1.3 * SR))
+for k, m in enumerate([67, 66, 65]):
+    put_w(voice(m, 0.24, 0.5, 0.6) * 0.7, k * 0.27, draw)
+n = int(0.55 * SR)
+f = np.linspace(note(64), note(62), n) * (1 + 0.012 * np.sin(2 * np.pi * 5 * np.arange(n) / SR))
+put_w(square(f, 0.55, 0.5) * env(n, 0.002, 0.5) * 0.7, 0.81, draw)
+save('snd_round_draw', draw, 0.8)

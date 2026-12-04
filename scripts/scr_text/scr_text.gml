@@ -14,11 +14,24 @@ function text_init() {
 
 /// @desc Frase de la clave _key ("seccion.nombre"), con las marcas de _info reemplazadas. Si falta: la clave.
 function text(_key, _info = undefined) {
+    var _node = text_node(_key);
+    return is_string(_node) ? tv_format(_node, _info) : _key;
+}
+
+/// @desc Lo que hay en el JSON en esa clave (texto, lista o undefined).
+function text_node(_key) {
     var _node = global.ui_text;
     var _parts = string_split(_key, ".");
     for (var i = 0; i < array_length(_parts); i++) {
-        if (!is_struct(_node)) return _key;
+        if (!is_struct(_node)) return undefined;
         _node = _node[$ _parts[i]];
     }
+    return _node;
+}
+
+/// @desc Una frase al azar de una lista del JSON (p. ej. las del ganador de la ronda). Si es un texto solo, ese.
+function text_pick(_key, _info = undefined) {
+    var _node = text_node(_key);
+    if (is_array(_node) && array_length(_node) > 0) _node = _node[irandom(array_length(_node) - 1)];
     return is_string(_node) ? tv_format(_node, _info) : _key;
 }

@@ -2,12 +2,13 @@
 /// INICIO DE RONDA FRENÉTICO (pedido del usuario): 3, 2, 1 rápido (ROUND_COUNT_STEP_FRAMES cada número) con el
 /// número que entra de golpe, rayos de color y un aro que se expande; cada jugador marcado con su color (J1, J2...);
 /// un pitido por número que sube de tono, "¡YA!" con destello y la música de la partida mientras se pelea.
+/// Al terminar la ronda: cartel con una frase al azar ("¡J1 ARRASÓ!"...) en el color del ganador, con rebote, y fanfarria (o empate).
 /// Solo mira global.match (estado y timer): no cambia el flujo de scr_match. Cada equipo lo hace por su cuenta
 /// (en LAN el cliente recibe el estado del host): los sonidos no se mandan por la red.
 
 /// @desc Estado propio (qué número ya sonó, cuándo fue el ¡YA!, la música). Se llama una vez (obj_game_manager).
 function round_intro_init() {
-    global.round_fx = { n: -1, go_at: -100000, beat_at: -100000, last_state: -1, music: -1 };
+    global.round_fx = { n: -1, go_at: -100000, beat_at: -100000, last_state: -1, music: -1, over_at: -100000, over_text: "" };
 }
 
 /// @desc Número que se ve (3, 2, 1) y cuánto lleva ese número (0..1). n = 0: no está contando.
@@ -43,11 +44,18 @@ function round_intro_step() {
         if (_now != undefined && _now.inst == _fx.music) audio_music_fade(ROUND_MUSIC_FADE_MS);
         else audio_sound_gain(_fx.music, 0, ROUND_MUSIC_FADE_MS);
     }
+    if (_st == MATCH_STATE.ROUND_OVER && _fx.last_state != MATCH_STATE.ROUND_OVER) {   // ganó alguien (o empate)
+        audio_play_sfx(global.match.winner >= 0 ? snd_round_win : snd_round_draw, 0, SFX_PRIORITY_HIGH, 1, false);
+        _fx.over_at = current_time;
+        _fx.over_text = tv_upper(global.match.winner >= 0   // una frase al azar por ronda (ui_es.json)
+            ? text_pick("round.win", { n: global.match.winner + 1 }) : text_pick("round.draw"));
+    }
     _fx.last_state = _st;
 }
 
-/// @desc Draw GUI: el número (o ¡YA!) con rayos y aro, y la marca de cada jugador.
+/// @desc Draw GUI: el número (o ¡YA!) con rayos y aro, y la marca de cada jugador; al terminar, el cartel del ganador.
 function round_intro_draw() {
+    if ((global.match[$ "state"] ?? -1) == MATCH_STATE.ROUND_OVER) { round_outro_draw(); return; }
     var _fx = global.round_fx;
     var _c = round_intro_count();
     var _go_t = current_time - _fx.go_at;
@@ -133,4 +141,46 @@ function round_intro_draw_players(_a) {
     }
     draw_set_alpha(1);
     draw_set_halign(fa_left); draw_set_valign(fa_top);
+}
+
+/// @desc Cartel del fin de ronda (Draw GUI): una franja oscura que se abre en el medio de la pantalla y el texto
+///       en el color del ganador, que entra grande y rebota hasta quedarse quieto. Empate: gris.
+function round_outro_draw() {
+    var _m = global.match;
+    var _t = current_time - global.round_fx.over_at;
+    var _r = tv_game_rect_gui();
+    var _w = _r[2] - _r[0], _h = _r[3] - _r[1];
+    var _cx = _r[0] + _w / 2, _cy = _r[1] + _h * ROUND_WIN_Y;
+    var _win = _m.winner >= 0;
+    var _col = _win ? global.player_palette[player_get_color_index(_m.winner) mod array_length(global.player_palette)].light
+                    : ROUND_COL_DRAW;
+    var _str = global.round_fx.over_text;
+    var _sc = gpu_get_scissor();   // como la cuenta: nada pisa el marco de la tele
+    gpu_set_scissor(_r[0], _r[1], _w, _h);
+
+    // franja: se abre en ROUND_WIN_OPEN_MS
+    var _open = 1 - power(1 - min(1, _t / ROUND_WIN_OPEN_MS), 3);
+    var _bh = _h * ROUND_WIN_BAND_H * 0.5 * _open;
+    draw_set_alpha(0.75);
+    draw_rectangle_colour(_r[0], _cy - _bh, _r[2], _cy + _bh, c_black, c_black, c_black, c_black, false);
+    draw_set_alpha(1);
+    var _lw = max(2, ui_scale() * 2);
+    draw_rectangle_colour(_r[0], _cy - _bh - _lw, _r[2], _cy - _bh, _col, _col, _col, _col, false);
+    draw_rectangle_colour(_r[0], _cy + _bh, _r[2], _cy + _bh + _lw, _col, _col, _col, _col, false);
+
+    // texto: entra grande y rebota (resorte que se calma)
+    draw_set_font(fnt_title);
+    var _base = max(1, min(floor(_h * ROUND_WIN_TEXT_H / max(1, string_height("M"))),
+                           floor(_w * 0.9 / max(1, string_width(_str)))));
+    var _ts = _t / 1000;
+    var _spring = exp(-_ts * 7) * cos(_ts * 26);
+    var _s = _base * max(0.2, 1 + ROUND_WIN_POP * _spring);
+    var _rot = _win ? 3 * exp(-_ts * 5) * sin(_ts * 20) : 0;
+    var _a = min(1, _t / 80);
+    draw_set_halign(fa_center); draw_set_valign(fa_middle);
+    var _o = max(2, _base * 2);
+    draw_text_transformed_colour(_cx + _o, _cy + _o, _str, _s, _s, _rot, c_black, c_black, c_black, c_black, _a);
+    draw_text_transformed_colour(_cx, _cy, _str, _s, _s, _rot, merge_colour(_col, c_white, 0.4), merge_colour(_col, c_white, 0.4), _col, _col, _a);
+    draw_set_halign(fa_left); draw_set_valign(fa_top);
+    gpu_set_scissor(_sc);
 }

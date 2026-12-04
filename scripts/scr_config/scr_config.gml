@@ -355,6 +355,12 @@ enum HIT_ZONE { HEAD, BODY, TOP }
 #macro ROUND_MUSIC_GAIN         0.7    // música de la partida (x volumen de Música de Opciones)
 #macro ROUND_MUSIC_FADE_MS      700    // al terminar la pelea, la música se va
 #macro ROUND_RAYS               12     // rayos de color detrás del número
+#macro ROUND_WIN_Y         0.42    // cartel del ganador de la ronda: altura del centro (fracción de la pantalla)
+#macro ROUND_WIN_BAND_H    0.22    // alto de la franja oscura
+#macro ROUND_WIN_TEXT_H    0.10    // alto de la letra
+#macro ROUND_WIN_OPEN_MS   180     // la franja se abre en este tiempo
+#macro ROUND_WIN_POP       0.9     // cuánto más grande entra el texto antes de rebotar
+#macro ROUND_COL_DRAW      make_colour_rgb(170, 170, 180)   // empate: gris
 #macro ROUND_COL_3              make_colour_rgb(235, 70, 60)    // el 3 rojo
 #macro ROUND_COL_2              make_colour_rgb(245, 150, 40)   // el 2 naranja
 #macro ROUND_COL_1              make_colour_rgb(250, 215, 60)   // el 1 amarillo

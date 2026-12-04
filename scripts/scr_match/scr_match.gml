@@ -124,17 +124,6 @@ function match_update() {
     }
 }
 
-/// @desc TEMPORAL: mensajes de texto simples. Se reemplaza cuando exista la UI real.
-function match_draw_debug() {
-    var _m = global.match;
-
-    if (_m.state == MATCH_STATE.COUNTDOWN) {
-        // la cuenta la dibuja round_intro_draw (scr_round_intro)
-    } else if (_m.state == MATCH_STATE.ROUND_OVER) {
-        ui_draw_title((_m.winner >= 0) ? "Gana J" + string(_m.winner + 1) : "Empate");
-
-    }
-}
 /// @desc Empieza el ENTRETIEMPO: el show de TCTV a pantalla completa (scr_show_intermission). Los
 ///       jugadores quedan quietos mientras dura (obj_player no se mueve con un director en la room).
 function match_intermission_begin() {
