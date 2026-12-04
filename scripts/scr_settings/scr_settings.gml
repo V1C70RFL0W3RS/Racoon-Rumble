@@ -18,7 +18,8 @@ function settings_defaults() {
         safe_margin:    touch_is_mobile() ? SETTINGS_SAFE_MOBILE : 0,   // margen para el notch (fracción)
         shake:          1,      // intensidad de la sacudida de cámara (0 a 1)
         reduce_flashes: false,  // accesibilidad: menos destellos
-        tv_frame:       true,   // accesibilidad: el juego dentro de una tele (marco y pantalla curva, scr_tv)
+        tv_frame:       true,   // accesibilidad: el juego dentro del marco de una tele (scr_tv)
+        tv_effect:      true,   // accesibilidad: efecto de tele vieja en la partida (curva, rayitas, viñeta)
         language:       "es",   // idioma de los menús (datafiles/ui_<language>.json)
     };
 }

@@ -111,10 +111,11 @@ function tv_present_world() {
     gpu_set_blendenable(true);
 }
 
-/// @desc ¿El juego se ve dentro de una tele (marco y pantalla curva)? Ajuste de Accesibilidad "Marco de tele". No
-///       en el menú (ya es una tele), ni en el arranque, ni en el podio (ese ya sale "EN LA TV" con su efecto).
+/// @desc ¿La imagen del juego la pone tv_present_gameplay? Si está prendido "Marco de tele" o "Efecto de tele"
+///       (Accesibilidad; con los dos apagados la dibuja GameMaker, como siempre). No en el menú (ya es una tele),
+///       ni en el arranque, ni en el podio (ese ya sale "EN LA TV" con su efecto).
 function tv_frame_gameplay() {
-    if (!(global.settings[$ "tv_frame"] ?? true)) return false;
+    if (!(global.settings[$ "tv_frame"] ?? true) && !(global.settings[$ "tv_effect"] ?? true)) return false;
     return room != rm_menu && room != rm_boot && room != rm_podium;
 }
 
@@ -126,14 +127,19 @@ function tv_present_gameplay() {
     var _as = application_surface;
     if (!surface_exists(_as)) return;
     var _ww = window_get_width(), _wh = window_get_height();
+    var _frame = global.settings[$ "tv_frame"] ?? true;
     var _fs = max(1, floor(_wh / UI_TV_FRAME_REF_H));
-    var _b = UI_TV_FRAME_BORDER * _fs;
+    var _b = _frame ? UI_TV_FRAME_BORDER * _fs : 0;
     draw_rectangle_colour(0, 0, _ww, _wh, c_black, c_black, c_black, c_black, false);
     gpu_set_blendenable(false);   // la imagen es opaca (como la dibuja GameMaker)
-    tv_draw_surface(_as, _b, _b, _ww - 2 * _b, _wh - 2 * _b, TV_GAME_CRT_STRENGTH,
-                    surface_get_width(_as), surface_get_height(_as));
+    if (global.settings[$ "tv_effect"] ?? true) {
+        tv_draw_surface(_as, _b, _b, _ww - 2 * _b, _wh - 2 * _b, TV_GAME_CRT_STRENGTH,
+                        surface_get_width(_as), surface_get_height(_as));
+    } else {   // sin efecto: la imagen tal cual (pixel art nítido), solo achicada al hueco del marco
+        draw_surface_stretched(_as, _b, _b, _ww - 2 * _b, _wh - 2 * _b);
+    }
     gpu_set_blendenable(true);
-    ui_draw_nine(spr_menu_tv_frame, 0, [0, 0, _ww, _wh], UI_TV_FRAME_BORDER, _fs, 1, false);
+    if (_frame) ui_draw_nine(spr_menu_tv_frame, 0, [0, 0, _ww, _wh], UI_TV_FRAME_BORDER, _fs, 1, false);
 }
 
 // =============================================================================

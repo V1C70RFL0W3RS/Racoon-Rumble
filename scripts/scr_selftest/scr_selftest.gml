@@ -854,10 +854,13 @@ function selftest_keys(_s) {
 function test_tv_frame_setting() {
     selftest_eq("marco de tele: prendido de fábrica", settings_defaults().tv_frame, true);
     var _old = global.settings.tv_frame;
-    global.settings.tv_frame = false;
-    selftest_eq("marco de tele: apagado en Accesibilidad no se dibuja", tv_frame_gameplay(), false);
-    global.settings.tv_frame = _old;
-    selftest_check("marco de tele: está en la pestaña Accesibilidad", array_contains(options_tab_keys(2), "tv_frame"));
+    var _old_fx = global.settings.tv_effect;
+    selftest_eq("efecto de tele: prendido de fábrica", settings_defaults().tv_effect, true);
+    global.settings.tv_frame = false; global.settings.tv_effect = false;
+    selftest_eq("marco y efecto apagados: lo dibuja GameMaker", tv_frame_gameplay(), false);
+    global.settings.tv_frame = _old; global.settings.tv_effect = _old_fx;
+    selftest_check("marco y efecto: en la pestaña Accesibilidad",
+                   array_contains(options_tab_keys(2), "tv_frame") && array_contains(options_tab_keys(2), "tv_effect"));
 }
 function test_options_tabs() {
     var _s = menu_screen_options();

@@ -110,6 +110,7 @@
     "margin": "Margen de pantalla",
     "flashes": "Reducir destellos",
     "tv_frame": "Marco de tele",
+    "tv_effect": "Efecto de tele",
     "ammo": "Puntitos de munición",
     "language": "Idioma",
     "lang_es": "Español",
@@ -403,7 +404,8 @@
       "ui_size": "Agranda o achica menús y textos",
       "margin": "Aleja los textos del borde (teles que recortan)",
       "flashes": "Menos destellos y temblores de pantalla",
-      "tv_frame": "El juego dentro de una tele vieja (pantalla curva y rayitas)",
+      "tv_frame": "El juego dentro del marco de una tele",
+      "tv_effect": "Pantalla curva, rayitas y bordes oscuros en la partida",
       "ammo": "Muestra las balas que te quedan sobre el mapache",
       "language": "Idioma de los textos",
       "restore": "Mantené apretado para volver a los valores de fábrica"
