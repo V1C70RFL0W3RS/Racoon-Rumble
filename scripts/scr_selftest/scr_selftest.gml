@@ -856,6 +856,8 @@ function test_tv_frame_setting() {
     var _old = global.settings.tv_frame;
     var _old_fx = global.settings.tv_effect;
     selftest_eq("efecto de tele: prendido de fábrica", settings_defaults().tv_effect, true);
+    global.settings.tv_frame = true; global.settings.tv_effect = true;
+    selftest_eq("estática de la pausa: fuera de la partida, toda la pantalla", tv_game_rect_gui()[0], 0);
     global.settings.tv_frame = false; global.settings.tv_effect = false;
     selftest_eq("marco y efecto apagados: lo dibuja GameMaker", tv_frame_gameplay(), false);
     global.settings.tv_frame = _old; global.settings.tv_effect = _old_fx;

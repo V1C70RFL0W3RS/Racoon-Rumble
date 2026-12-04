@@ -19,7 +19,7 @@ function settings_defaults() {
         shake:          1,      // intensidad de la sacudida de cámara (0 a 1)
         reduce_flashes: false,  // accesibilidad: menos destellos
         tv_frame:       true,   // accesibilidad: el juego dentro del marco de una tele (scr_tv)
-        tv_effect:      true,   // accesibilidad: efecto de tele vieja en la partida (curva, rayitas, viñeta)
+        tv_effect:      true,   // accesibilidad: efecto CRT (curva, rayitas, viñeta) solo en la partida
         language:       "es",   // idioma de los menús (datafiles/ui_<language>.json)
     };
 }

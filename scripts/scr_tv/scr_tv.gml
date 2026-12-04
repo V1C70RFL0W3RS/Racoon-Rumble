@@ -111,7 +111,7 @@ function tv_present_world() {
     gpu_set_blendenable(true);
 }
 
-/// @desc ¿La imagen del juego la pone tv_present_gameplay? Si está prendido "Marco de tele" o "Efecto de tele"
+/// @desc ¿La imagen del juego la pone tv_present_gameplay? Si está prendido "Marco de tele" o "Efecto CRT"
 ///       (Accesibilidad; con los dos apagados la dibuja GameMaker, como siempre). No en el menú (ya es una tele),
 ///       ni en el arranque, ni en el podio (ese ya sale "EN LA TV" con su efecto).
 function tv_frame_gameplay() {
@@ -152,7 +152,7 @@ function tv_game_rect_gui() {
 }
 
 /// @desc Una imagen de la partida (p. ej. la foto de la pausa) en la pantalla de la tele, desde la GUI: con el
-///       "Efecto de tele" si está prendido (igual que tv_present_gameplay) y nítida si no.
+///       "Efecto CRT" si está prendido (igual que tv_present_gameplay) y nítida si no.
 function tv_game_draw_surface_gui(_s) {
     var _r = tv_game_rect_gui();
     gpu_set_blendenable(false);

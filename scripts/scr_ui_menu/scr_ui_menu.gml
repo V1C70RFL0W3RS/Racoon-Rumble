@@ -686,11 +686,15 @@ function ui_menu_draw_switch() {
     var _t = current_time - (global[$ "ui_switch_at"] ?? -100000);
     if (_t >= UI_SWITCH_MS) return;
     var _k = 1 - _t / UI_SWITCH_MS;
-    var _gw = display_get_gui_width(), _gh = display_get_gui_height();
-    shop_draw_static(0, 0, _gw, _gh, _k * 0.35);
-    var _y = _gh * (_t / UI_SWITCH_MS);
+    // DECISIÓN: la estática va en la PANTALLA de la tele, nunca sobre su marco: la de la partida (pausa con "Marco
+    // de tele"), la del menú, o toda la pantalla si no hay tele.
+    var _r = tv_frame_gameplay() ? tv_game_rect_gui()
+           : ((room == rm_menu) ? menu_theme_screen_rect() : [0, 0, display_get_gui_width(), display_get_gui_height()]);
+    var _gh = _r[3] - _r[1];
+    shop_draw_static(_r[0], _r[1], _r[2], _r[3], _k * 0.35);
+    var _y = _r[1] + _gh * (_t / UI_SWITCH_MS);
     draw_set_alpha(0.25 * _k);
-    draw_rectangle_colour(0, _y, _gw, _y + _gh * 0.04, c_white, c_white, c_white, c_white, false);
+    draw_rectangle_colour(_r[0], _y, _r[2], _y + _gh * 0.04, c_white, c_white, c_white, c_white, false);
     draw_set_alpha(1);
 }
 
