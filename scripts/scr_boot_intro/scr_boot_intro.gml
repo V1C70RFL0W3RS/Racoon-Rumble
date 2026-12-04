@@ -22,7 +22,7 @@ function boot_intro_start() {
     var _smoke = selftest_smoke() && environment_get_variable("RR_SMOKE_SCREEN") != "intro";
     global.boot_intro = { at: -1, wait: 0, done: _smoke, ch: false, ch_at: 0, rsurf: -1, msurf: -1, tsurf: -1,
                           press_at: -1, menu_at: -1,     // apretó en el título / la tele pasó al menú
-                          title_at: -1, done_at: -1 };   // llegó al título / terminó
+                          title_at: -1 };   // cuándo llegó al título
 }
 
 function boot_intro_active() {
@@ -33,7 +33,6 @@ function boot_intro_active() {
 function boot_intro_finish() {
     var _b = global.boot_intro;
     _b.done = true;
-    _b.done_at = current_time;
     if (surface_exists(_b.rsurf)) surface_free(_b.rsurf);
     if (surface_exists(_b.msurf)) surface_free(_b.msurf);
     if (surface_exists(_b.tsurf)) surface_free(_b.tsurf);
@@ -41,13 +40,13 @@ function boot_intro_finish() {
 
 /// @desc Step del menú: true mientras la intro se queda con el input.
 /// DECISIÓN (pedido del usuario: tocar durante la intro hacía cosas raras): hasta que la tele muestra el título con
-/// START no se hace caso a NADA (teclas, botones, toques); START vale recién BOOT_INTRO_TITLE_MIN_MS después; y al
-/// terminar, el menú no recibe nada hasta que se suelta todo y pasan BOOT_INTRO_GRACE_MS (si no, los toques de más
-/// apretaban botones del menú).
+/// START no se hace caso a NADA (teclas, botones, toques); START vale recién BOOT_INTRO_TITLE_MIN_MS después. Al
+/// terminar, el menú recibe el input enseguida (los toques que quedan apretados no cuentan: el menú mira cuándo
+/// se APRIETA, no si está apretado).
 function boot_intro_step() {
     if (global[$ "boot_intro"] == undefined) return false;
     var _b = global.boot_intro;
-    if (_b.done) return _b.done_at >= 0 && (current_time - _b.done_at < BOOT_INTRO_GRACE_MS || boot_intro_input_held());
+    if (_b.done) return false;
     var _any = keyboard_check_pressed(vk_anykey) || mouse_check_button_pressed(mb_any) || device_mouse_check_button_pressed(0, mb_left);
     for (var g = 0; g < 4 && !_any; g++) {
         if (gamepad_is_connected(g) && (gamepad_button_check_pressed(g, gp_face1) || gamepad_button_check_pressed(g, gp_start))) _any = true;
@@ -75,16 +74,6 @@ function boot_intro_step() {
     }
     if (_b.menu_at >= 0 && current_time - _b.menu_at >= BOOT_INTRO_SWITCH_MS) boot_intro_finish();
     return true;   // la pulsación no llega al menú
-}
-
-/// @desc ¿Sigue apretado algo (tecla, mouse/dedo, botón de mando)? Al terminar la intro se espera a que se suelte.
-function boot_intro_input_held() {
-    if (keyboard_check(vk_anykey) || mouse_check_button(mb_any) || device_mouse_check_button(0, mb_left)) return true;
-    for (var g = 0; g < 4; g++) {
-        if (!gamepad_is_connected(g)) continue;
-        if (gamepad_button_check(g, gp_face1) || gamepad_button_check(g, gp_face2) || gamepad_button_check(g, gp_start)) return true;
-    }
-    return false;
 }
 
 /// @desc Solo capturas de prueba: RR_SMOKE_INTRO_TAPS="800,900,2000" = toques a esos ms del reloj de la intro (nunca
