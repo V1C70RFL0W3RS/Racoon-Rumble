@@ -157,6 +157,7 @@ function selftest_list() {
         test_tabs_switch,
         test_hold_button,
         test_slider_on_change,
+        test_tv_frame_setting,
         test_options_tabs,
         test_options_restore_tab,
         test_options_display_mode_pc_only,
@@ -850,6 +851,14 @@ function selftest_keys(_s) {
     for (var i = 0; i < array_length(_s.items); i++) if (variable_struct_exists(_s.items[i], "key")) array_push(_out, _s.items[i].key);
     return _out;
 }
+function test_tv_frame_setting() {
+    selftest_eq("marco de tele: prendido de fábrica", settings_defaults().tv_frame, true);
+    var _old = global.settings.tv_frame;
+    global.settings.tv_frame = false;
+    selftest_eq("marco de tele: apagado en Accesibilidad no se dibuja", tv_frame_gameplay(), false);
+    global.settings.tv_frame = _old;
+    selftest_check("marco de tele: está en la pestaña Accesibilidad", array_contains(options_tab_keys(2), "tv_frame"));
+}
 function test_options_tabs() {
     var _s = menu_screen_options();
     selftest_eq("opciones: empieza en Audio", selftest_keys(_s), ["master_volume", "music_volume", "sfx_volume"]);
@@ -1151,6 +1160,9 @@ function selftest_smoke_screen(_m) {
                 with (obj_game_manager) pause_open(["keyboard", 0]);
                 pause_push_osd(global.pause.menu, menu_screen_controls());
             });
+            break;
+        case "lobby":   // la casa (para ver el juego con el "Marco de tele")
+            room_goto(rm_lobby);
             break;
         case "pause_options":   // Opciones dentro de la pausa (menú de la tele a la izquierda)
             room_goto(rm_lobby);

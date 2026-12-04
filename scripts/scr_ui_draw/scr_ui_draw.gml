@@ -48,7 +48,11 @@ function ui_draw_centered(_font, _text, _y_frac, _color = c_white) {
     draw_set_font(_font);
     draw_set_halign(fa_center);
     draw_set_color(_color);
+    // Nunca más ancho que el área segura (con "Marco de tele" se salía del marco): se achica a medios pasos.
+    var _safe = ui_safe_rect();
     var _s = ui_scale();
+    var _tw = string_width(_text);
+    if (_tw * _s > _safe[2] - _safe[0]) _s = ui_int_scale((_safe[2] - _safe[0]) / max(1, _tw));
     draw_text_transformed(display_get_gui_width() / 2, display_get_gui_height() * _y_frac, _text, _s, _s, 0);
     draw_set_color(c_white);
     draw_set_halign(fa_left);

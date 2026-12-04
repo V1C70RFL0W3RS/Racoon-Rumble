@@ -144,7 +144,7 @@ function menu_screen_client() {
 /// @desc Claves de ajuste de cada pestaña (para "Restaurar valores" de esa pestaña).
 function options_tab_keys(_tab) {
     static _keys = [["master_volume", "music_volume", "sfx_volume"], ["display_mode", "ui_size", "safe_margin"],
-                    ["reduce_flashes", "show_ammo_pips"], ["language"], []];
+                    ["reduce_flashes", "tv_frame", "show_ammo_pips"], ["language"], []];
     return _keys[_tab];
 }
 
@@ -188,6 +188,7 @@ function options_tab_items(_tab) {
             ];
         case 2: return [
             ui_toggle("options.flashes", "reduce_flashes"),
+            ui_toggle("options.tv_frame", "tv_frame"),
             ui_toggle("options.ammo", "show_ammo_pips"),
         ];
         case 3: return [

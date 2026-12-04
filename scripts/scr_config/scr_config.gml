@@ -432,6 +432,7 @@ enum LOBBY_PHASE { WAIT, ZOOM, SHOW }
 #macro TV_W              320     // imagen del canal (igual que la vista base: se ve nítida a pantalla completa)
 #macro TV_H              180
 #macro TV_CRT_STRENGTH   0.8     // efecto de televisor viejo (0 = apagado)
+#macro TV_GAME_CRT_STRENGTH 0.6  // lo mismo sobre la partida con "Marco de tele" (más suave: se juega mirándola)
 // Letras de la TV: 8 px y 16 px EXACTOS. fnt_title está a 24 PUNTOS = 32 px (no 24): la escala se
 // calcula midiendo la fuente al arrancar (tv_init), así queda nítida aunque se cambie el tamaño.
 #macro TV_TEXT_PX        8       // alto de la letra chica en la TV (Press Start 2P: grilla de 8)

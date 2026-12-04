@@ -1,3 +1,8 @@
+// "Marco de tele" (Accesibilidad): sin el dibujo automático de GameMaker, la imagen la pone el Post Draw dentro de la tele.
+// En el podio no se toca: ese lo maneja obj_podium_controller (sale "EN LA TV").
+var _tf = tv_frame_gameplay();
+if (room == rm_podium) tv_frame_on = false;
+else if (_tf != tv_frame_on) { tv_frame_on = _tf; application_surface_draw_enable(!_tf); }
 camera_fit_port();   // la pantalla puede cambiar (rotar, ventana): sin franjas (scr_camera)
 // Zoom dirigido (camera_zoom_to): manda sobre todo lo demás mientras dura.
 if (zoom != undefined) { camera_zoom_update(id); exit; }

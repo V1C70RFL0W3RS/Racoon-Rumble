@@ -71,14 +71,14 @@ function tv_draw(_x, _y, _w, _h, _strength = TV_CRT_STRENGTH) {
 }
 
 /// @desc Muestra CUALQUIER superficie con el efecto de TV vieja (la del canal, o la imagen del juego).
-function tv_draw_surface(_s, _x, _y, _w, _h, _strength = TV_CRT_STRENGTH) {
+function tv_draw_surface(_s, _x, _y, _w, _h, _strength = TV_CRT_STRENGTH, _res_w = TV_W, _res_h = TV_H) {
     // DECISIÓN: la imagen del canal se muestra con filtro SUAVE (bilineal). En la TV del lobby se
     // achica un poco, y achicar "píxel a píxel" se salta filas enteras: las letras de 8 px quedaban
     // ilegibles. Solo la TV se filtra; el resto del juego sigue en pixel art nítido.
     var _filter = gpu_get_texfilter();
     gpu_set_texfilter(true);
     shader_set(sh_crt);
-    shader_set_uniform_f(shader_get_uniform(sh_crt, "u_res"), TV_W, TV_H);
+    shader_set_uniform_f(shader_get_uniform(sh_crt, "u_res"), _res_w, _res_h);
     shader_set_uniform_f(shader_get_uniform(sh_crt, "u_time"), global.tv.frame / 60);
     shader_set_uniform_f(shader_get_uniform(sh_crt, "u_strength"), _strength);
     draw_surface_stretched(_s, _x, _y, _w, _h);
@@ -109,6 +109,31 @@ function tv_present_world() {
     gpu_set_blendenable(false);
     tv_draw_surface(_as, _r[0], _r[1], _r[2] - _r[0], _r[3] - _r[1]);
     gpu_set_blendenable(true);
+}
+
+/// @desc ¿El juego se ve dentro de una tele (marco y pantalla curva)? Ajuste de Accesibilidad "Marco de tele". No
+///       en el menú (ya es una tele), ni en el arranque, ni en el podio (ese ya sale "EN LA TV" con su efecto).
+function tv_frame_gameplay() {
+    if (!(global.settings[$ "tv_frame"] ?? true)) return false;
+    return room != rm_menu && room != rm_boot && room != rm_podium;
+}
+
+/// @desc Post Draw (obj_camera_controller): la imagen del juego en la pantalla de la tele, con la curva, las rayitas y
+///       la viñeta de sh_crt (un solo pase, barato también en el celular), y encima el marco de los menús. Con
+///       application_surface_draw_enable(false). La interfaz (Draw GUI) va después, nítida; el margen de pantalla
+///       la deja dentro del marco.
+function tv_present_gameplay() {
+    var _as = application_surface;
+    if (!surface_exists(_as)) return;
+    var _ww = window_get_width(), _wh = window_get_height();
+    var _fs = max(1, floor(_wh / UI_TV_FRAME_REF_H));
+    var _b = UI_TV_FRAME_BORDER * _fs;
+    draw_rectangle_colour(0, 0, _ww, _wh, c_black, c_black, c_black, c_black, false);
+    gpu_set_blendenable(false);   // la imagen es opaca (como la dibuja GameMaker)
+    tv_draw_surface(_as, _b, _b, _ww - 2 * _b, _wh - 2 * _b, TV_GAME_CRT_STRENGTH,
+                    surface_get_width(_as), surface_get_height(_as));
+    gpu_set_blendenable(true);
+    ui_draw_nine(spr_menu_tv_frame, 0, [0, 0, _ww, _wh], UI_TV_FRAME_BORDER, _fs, 1, false);
 }
 
 // =============================================================================
