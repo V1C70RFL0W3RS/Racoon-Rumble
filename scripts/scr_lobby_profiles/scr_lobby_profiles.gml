@@ -198,7 +198,7 @@ function house_pick_choose(_dev, _opt) {
     var _m = global.house_pick.menu;
     if (_opt == HOUSE_PICK_NEW) {
         _m.owner = _dev;
-        ui_menu_push(_m, menu_screen_keyboard({ title: "profile.new", value: profile_random_name(), suggested: true,
+        ui_menu_push(_m, menu_screen_keyboard({ title: "profile.new",
             on_ok: method({ dev: _dev }, function(_menu, _name) {
                 var _err = profile_name_error(_name, -1, true);
                 if (_err != "") return _err;

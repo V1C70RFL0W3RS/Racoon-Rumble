@@ -26,6 +26,7 @@ function ui_menu_create() {
         rep_y: { dir: 0, timer: 0 },   // repetición al mantener (nav_repeat)
         rep_x: { dir: 0, timer: 0 },
         press_item: -1,                // ítem donde se apretó el mouse / dedo (se activa solo si se suelta ahí)
+        hold_t: -1, hold_next: 0, hold_fired: false,   // mantener un ítem con hold_repeat (letras, Borrar)
         ptr_x: -1, ptr_y: -1,          // última posición del puntero (para saber si se movió)
         dialog_id: -1,                 // pedido de get_string_async en curso (p. ej. la IP a mano)
         owner: undefined,              // [device_type, device_index]: solo ese control maneja el menú (la pausa)
@@ -411,7 +412,21 @@ function ui_menu_step(_m, _nav = ui_menu_read_nav(_m)) {
                 + " -> " + ((_hit >= 0) ? _s.items[_hit].label : "nada") + " (apretado: " + string(_m.press_item) + ")");
         }
         if (_nav.ptr_pressed) _m.press_item = _hit;
-        var _clicked = _nav.ptr_released && _hit >= 0 && _hit == _m.press_item;
+        // Mantener apretado un ítem con hold_repeat (las letras y Borrar del teclado): se repite como una tecla de
+        // verdad. Con el dedo / mouse, si llegó a repetir, al soltar no vuelve a actuar.
+        var _hi = _s.items[_s.focus];
+        var _holding = (_hi[$ "hold_repeat"] ?? false) && is_method(_hi[$ "act"])
+                    && ((_nav.confirm_held && _m.press_item < 0) || (_nav.ptr_held && _m.press_item == _s.focus));
+        if (!_holding) _m.hold_t = -1;
+        else if (_m.hold_t < 0) { _m.hold_t = current_time; _m.hold_next = current_time + UI_HOLD_REPEAT_DELAY; }
+        else if (current_time >= _m.hold_next) {
+            _m.hold_next = current_time + UI_HOLD_REPEAT_MS;
+            _m.hold_fired = true;
+            _hi.act(_m);
+            ui_menu_feedback(_s, "move");
+        }
+        var _clicked = _nav.ptr_released && _hit >= 0 && _hit == _m.press_item && !_m.hold_fired;
+        if (!_holding) _m.hold_fired = false;
         if (_nav.ptr_released) _m.press_item = -1;
 
         // Flechas, según dónde está cada botón en pantalla: arriba/abajo cambian de fila (dando la vuelta), y en una

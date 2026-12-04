@@ -19,7 +19,7 @@ function menu_main_init() {
 ///       ya escrito. Con un toque en OK ya se juega (plan_perfiles.md §6.3); Cancelar = seguir sin perfil (invitado).
 function menu_main_first_time(_m) {
     if (profiles_count() > 0) return;
-    ui_menu_push(_m, menu_screen_keyboard({ title: "profile.first", value: profile_random_name(), suggested: true,
+    ui_menu_push(_m, menu_screen_keyboard({ title: "profile.first",
         on_ok: function(_menu, _name) {
             var _err = profile_name_error(_name, -1, true);
             if (_err != "") return _err;

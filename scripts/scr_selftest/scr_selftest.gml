@@ -233,6 +233,7 @@ function selftest_list() {
         test_profile_random_name,
         test_keyboard_screen,
         test_keyboard_grid_nav,
+        test_keyboard_pad_only_and_hold,
         test_keyboard_nav_filter,
         test_keyboard_physical_ok,
         test_layout_grid_fit,
@@ -1610,11 +1611,29 @@ function test_keyboard_grid_nav() {
     ui_menu_push(_m, menu_screen_keyboard({ title: "profile.new", value: "",
         on_ok: function(_menu, _name) { return ""; }, on_cancel: function(_menu) {} }));
     var _s = ui_menu_top(_m);
+    _m.device = "gamepad";   // la grilla de letras solo aparece con mando
     ui_menu_step(_m, selftest_nav({ dy: 1 }));
     selftest_eq("teclado: abajo desde A → K", _s.items[_s.focus].label, "K");
     _s.focus = 9;   // J
     ui_menu_step(_m, selftest_nav({ dx: 1 }));
     selftest_eq("teclado: derecha desde J no se sale", _s.items[_s.focus].label, "J");
+}
+function test_keyboard_pad_only_and_hold() {
+    var _m = ui_menu_create();
+    _m.device = "keyboard";
+    ui_menu_push(_m, menu_screen_keyboard({ title: "profile.new", on_ok: function(_menu, _name) { return ""; }, on_cancel: function(_menu) {} }));
+    var _s = ui_menu_top(_m);
+    ui_menu_step(_m, selftest_nav({}));
+    selftest_check("teclado: sin mando no hay grilla de letras", !array_contains(selftest_visible_labels(_m), "A"));
+    _m.device = "gamepad";
+    ui_menu_step(_m, selftest_nav({}));
+    selftest_check("teclado: con mando aparece la grilla", array_contains(selftest_visible_labels(_m), "A"));
+    _s.value = "ABCDE";
+    for (var i = 0; i < array_length(_s.items); i++) if (_s.items[i].label == "keyboard.delete") _s.focus = i;
+    _m.hold_t = 0; _m.hold_next = 0;   // ya mantenido un rato
+    ui_menu_step(_m, selftest_nav({ confirm_held: true }));
+    ui_menu_step(_m, selftest_nav({ confirm_held: true }));   // espera UI_HOLD_REPEAT_MS: borra una sola vez
+    selftest_eq("teclado: mantener Borrar sigue borrando", _s.value, "ABCD");
 }
 function test_keyboard_nav_filter() {
     var _n = keyboard_nav_filter(selftest_nav({ dy: 1, dx: -1, tab: 1, confirm: true }), true, false);
@@ -1729,7 +1748,7 @@ function test_profile_screen_new() {
     var _m = selftest_profile_menu();
     selftest_press_label(_m, "profile.new");
     selftest_eq("perfil nuevo: abre el teclado", ui_menu_top(_m).id, "keyboard");
-    selftest_check("perfil nuevo: con un nombre al azar", ui_menu_top(_m).value != "");
+    selftest_eq("perfil nuevo: sin nombre al azar (solo con su botón)", ui_menu_top(_m).value, "");
     ui_menu_top(_m).value = "ZORRO";
     selftest_press_label(_m, "keyboard.ok");
     selftest_eq("perfil nuevo: vuelve a la ficha", ui_menu_top(_m).id, "profile");
@@ -1781,7 +1800,9 @@ function test_menu_first_time() {
     menu_main_first_time(_m);
     selftest_eq("primera vez: pide el nombre", ui_menu_top(_m).id, "keyboard");
     selftest_check("primera vez: con Cancelar (seguir sin perfil)", array_contains(selftest_visible_labels(_m), "keyboard.cancel"));
-    selftest_check("primera vez: trae un nombre al azar", ui_menu_top(_m).value != "");
+    selftest_eq("primera vez: arranca vacío", ui_menu_top(_m).value, "");
+    selftest_press_label(_m, "keyboard.random");
+    selftest_check("primera vez: Al azar pone un nombre", ui_menu_top(_m).value != "");
     selftest_press_label(_m, "keyboard.ok");
     selftest_eq("primera vez: crea el perfil", profiles_count(), 1);
     selftest_eq("primera vez: queda activo", global.profiles.active, global.profiles.list[0].id);

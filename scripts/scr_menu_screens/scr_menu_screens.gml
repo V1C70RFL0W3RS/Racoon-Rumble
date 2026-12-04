@@ -530,14 +530,21 @@ function menu_screen_keyboard(_opts) {
     var _s = { id: "keyboard", title: _opts.title, layout: "grid", cols: 10, style: "plate",
                value: _opts[$ "value"] ?? "", error: "", except_id: _opts[$ "except_id"] ?? -1,
                suggested: _opts[$ "suggested"] ?? false,   // el texto es una sugerencia: la primera letra lo reemplaza
-               on_ok: _opts.on_ok, on_cancel: _opts.on_cancel };
+               on_ok: _opts.on_ok, on_cancel: _opts.on_cancel,
+               pad: false,   // ¿se escribe con mando? (la grilla de letras solo aparece entonces)
+               vk_str: "", vk_val: "" };   // celular: último texto del teclado del sistema y el nombre que le corresponde
+    _s.on_close = function(_m) { keyboard_virtual_hide(); };
     var _items = [];
     var _letters = ["A","B","C","D","E","F","G","H","I","J","K","L","M","N","Ñ","O","P","Q","R","S","T","U","V","W","X","Y","Z"];
     for (var i = 0; i < array_length(_letters); i++) {
-        array_push(_items, ui_button(_letters[i], method({ ch: _letters[i] }, function(_m) { menu_keyboard_type(_m, ch); }), { raw: true }));
+        var _key = ui_button(_letters[i], method({ ch: _letters[i] }, function(_m) { menu_keyboard_type(_m, ch); }), { raw: true, hold_repeat: true });
+        _key.visible = method({ s: _s }, function() { return s.pad; });   // la grilla de letras, solo con mando
+        array_push(_items, _key);
     }
-    array_push(_items, ui_button("keyboard.space",  function(_m) { menu_keyboard_type(_m, " "); }, { span: 3 }));
-    array_push(_items, ui_button("keyboard.delete", function(_m) { var _k = ui_menu_top(_m); _k.value = keyboard_backspace(_k.value); _k.error = ""; _k.suggested = false; }, { span: 2 }));
+    var _space = ui_button("keyboard.space",  function(_m) { menu_keyboard_type(_m, " "); }, { span: 3, hold_repeat: true });
+    _space.visible = method({ s: _s }, function() { return s.pad; });   // sin mando, el teclado ya tiene espacio
+    array_push(_items, _space);
+    array_push(_items, ui_button("keyboard.delete", function(_m) { menu_keyboard_delete(ui_menu_top(_m)); }, { span: 2, hold_repeat: true }));
     array_push(_items, ui_button("keyboard.random", function(_m) {
         var _k = ui_menu_top(_m);
         var _n = profile_random_name(_k.except_id, profile_name_clean(_k.value));   // otro distinto del que se ve
@@ -551,15 +558,24 @@ function menu_screen_keyboard(_opts) {
     array_push(_items, _cancel);
     array_push(_items, ui_button("keyboard.ok",     function(_m) { menu_keyboard_ok(_m); }, { span: 3 }));
     _s.items = _items;
+    _s.focus = array_length(_items) - 1;   // OK (con mando, al aparecer la grilla pasa a la A)
     _s.on_back = function(_m) { ui_menu_top(_m).on_cancel(_m); };
-    _s.area = function() {
+    _s.area = method({ s: _s }, function() {
         var _safe = ui_safe_rect();
         var _sw = _safe[2] - _safe[0], _w = _sw * UI_KEYBOARD_W;
-        var _x1 = _safe[0] + (_sw - _w) / 2, _y = _safe[1] + (_safe[3] - _safe[1]) * UI_KEYBOARD_TOP;
+        // Sin grilla de letras hay una sola fila de botones: baja un poco (el aviso de error va arriba).
+        var _top = UI_KEYBOARD_TOP + (s.pad ? 0 : UI_KEYBOARD_TOP_NOPAD);
+        var _x1 = _safe[0] + (_sw - _w) / 2, _y = _safe[1] + (_safe[3] - _safe[1]) * _top;
         return [_x1, _y, _x1 + _w, _y];
-    };
+    });
     _s.custom_step = function(_m, _nav) {   // teclado físico: escribe y las letras no navegan
         var _k = ui_menu_top(_m);
+        // DECISIÓN: la grilla de letras es para el mando (no tiene teclas). Con teclado se escribe directo y en el
+        // celular se usa el teclado del sistema: así la pantalla solo muestra el nombre y los botones.
+        var _was_pad = _k.pad;
+        _k.pad = (_m.owner != undefined && _m.owner[0] == "gamepad") || _m.device == "gamepad";
+        if (_k.pad && !_was_pad) _k.focus = 0;   // aparece la grilla: el foco arranca en la A
+        if (!_k.pad && touch_is_mobile()) return menu_keyboard_virtual_step(_m, _k, _nav);
         if (!keyboard_physical_ok(_m.owner, touch_is_mobile())) return false;   // mando, dedo, Teclado 2, celular
         // Lo tecleado mientras esta pantalla no estaba arriba (otra encima, otra room) no cuenta.
         if (current_time - (_k[$ "kb_time"] ?? -infinity) > KEYBOARD_STALE_MS) keyboard_string = "";
@@ -572,7 +588,12 @@ function menu_screen_keyboard(_opts) {
         if (_letters && !_arrows) { _m.rep_x.dir = 0; _m.rep_y.dir = 0; }
         // Enter del teclado físico = OK, siempre (aunque el foco esté en una letra que se tocó con el mouse).
         if (keyboard_check_pressed(vk_enter) && !keyboard_check(vk_alt)) { keyboard_string = ""; menu_keyboard_ok(_m); return true; }
-        if (keyboard_check_pressed(vk_backspace)) { _k.value = keyboard_backspace(_k.value); _k.error = ""; _k.suggested = false; keyboard_string = ""; return true; }
+        if (keyboard_check(vk_backspace)) {   // Retroceso: borra una y, si se mantiene, sigue borrando
+            if (keyboard_check_pressed(vk_backspace)) { menu_keyboard_delete(_k); _k.bs_next = current_time + UI_HOLD_REPEAT_DELAY; }
+            else if (current_time >= (_k[$ "bs_next"] ?? infinity)) { menu_keyboard_delete(_k); _k.bs_next = current_time + UI_HOLD_REPEAT_MS; }
+            keyboard_string = "";
+            return true;
+        }
         if (keyboard_string == "") return false;
         var _typed = keyboard_string;
         keyboard_string = "";
@@ -589,6 +610,36 @@ function menu_screen_keyboard(_opts) {
         if (_k.error != "") ui_draw_body(text(_k.error), UI_KEYBOARD_NAME_Y + 0.08, c_red);
     };
     return _s;
+}
+
+/// @desc Borra la última letra del nombre (botón Borrar y Retroceso).
+function menu_keyboard_delete(_k) {
+    _k.value = keyboard_backspace(_k.value);
+    _k.error = "";
+    _k.suggested = false;
+}
+
+/// @desc Celular sin mando: se escribe con el teclado del sistema (Android). Se abre al entrar y al tocar el nombre;
+///       lo que se escribe ahí pasa por keyboard_append (mayúsculas, letras válidas, largo máximo) y "Listo" = OK.
+///       Si un botón cambia el nombre (Al azar, Borrar), el texto del teclado del sistema se pone igual.
+function menu_keyboard_virtual_step(_m, _k, _nav) {
+    var _name_y = display_get_gui_height() * (UI_KEYBOARD_NAME_Y + 0.12);
+    if (!(_k[$ "vk_open"] ?? false) || (_nav.ptr_pressed && _nav.ptr_y < _name_y)) {
+        _k.vk_open = true;
+        keyboard_string = _k.value;
+        _k.vk_str = _k.value; _k.vk_val = _k.value;
+        keyboard_virtual_show(kbv_type_ascii, kbv_returnkey_done, kbv_autocapitalize_characters, false);
+    }
+    if (_k.value != _k.vk_val) {   // lo cambió un botón
+        keyboard_string = _k.value;
+    } else if (keyboard_string != _k.vk_str) {   // se escribió o borró en el teclado del sistema
+        var _v = "";
+        for (var i = 1; i <= string_length(keyboard_string); i++) _v = keyboard_append(_v, string_char_at(keyboard_string, i));
+        _k.value = _v; _k.error = ""; _k.suggested = false;
+    }
+    _k.vk_str = keyboard_string; _k.vk_val = _k.value;
+    if (keyboard_check_pressed(vk_enter)) { menu_keyboard_ok(_m); return true; }
+    return false;   // los botones (Al azar, Cancelar, OK) los maneja el motor
 }
 
 /// @desc ¿Se escribe con el teclado físico en el teclado en pantalla? No con dueño de mando, de dedo o de Teclado 2

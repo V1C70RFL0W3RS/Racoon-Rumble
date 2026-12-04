@@ -843,6 +843,9 @@ enum UI_ICON { PLAY, HOST, JOIN, OPTIONS, CREDITS, QUIT, BACK, PROFILE, SHOP }  
 #macro UI_BACK_CORNER_Y  0.10   // celular: Volver arriba a la izquierda, debajo del logo TC15 (fracción del alto)
 #macro UI_BACK_CORNER_PAD 6     // celular: separación del Volver con el borde de la pantalla de la tele (px x escala)
 #macro UI_ROUND_LABEL_W 1.05   // nombre debajo de un botón redondo: ancho máximo respecto del diámetro
+#macro UI_HOLD_REPEAT_DELAY 400   // mantener una letra o Borrar: espera antes de empezar a repetir (ms)
+#macro UI_HOLD_REPEAT_MS    70    // ... y cada cuánto repite después (ms), como una tecla de verdad
+#macro UI_KEYBOARD_TOP_NOPAD 0.08  // teclado sin mando (sin grilla de letras): la fila de botones baja esto (fracción del alto)
 #macro UI_BACK_CORNER_W  2.6    // ...y su ancho, en altos del botón
 #macro UI_PHONE_H_MM     68     // alto típico de un celular acostado (si el DPI que da el sistema no tiene sentido)
 #macro UI_TOUCH_FIT_DP   40     // celular: lo menos que mide un botón cuando la lista no entra (48 dp si entra)
