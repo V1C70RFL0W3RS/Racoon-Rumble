@@ -6,7 +6,7 @@ Un solo TEMA (melodía + acordes, secciones A y B) y un ARREGLO por momento del 
   snd_mus_menu      : menú: mismo estilo 8 bits, tranquilo, como una pantalla de "elegir partida".
   snd_mus_lobby     : la casa: versión relajada, saltarina (con swing).
   snd_mus_shop      : teletienda: jingle de comercial (órgano y "um-pa").
-  snd_mus_podium    : podio: fanfarria triunfal.
+  snd_mus_podium    : podio: fiesta del campeón (rápida, palmas y un "¡hey!" del público).
   snd_mus_round     : la pelea: 150 BPM en Do, igual que el 3-2-1 (24 cuadros por número = 150 BPM; Do-Mi-Sol y ¡YA!
                       en el Do de arriba): arranca en el ¡YA! y sigue el compás de la cuenta.
   snd_mus_round_hot : CAPA FRENÉTICA (mismo largo y tempo, platillo en el ¡YA!): suena a full al empezar y el juego
@@ -18,7 +18,7 @@ Un solo TEMA (melodía + acordes, secciones A y B) y un ARREGLO por momento del 
   snd_round_win     : fanfarria del ganador de la ronda, con el comienzo del tema.
   snd_round_draw    : empate: el comienzo del tema que se tuerce hacia abajo ("wa-wa-waaa").
 Cada tema es un LOOP perfecto: lo que se pasa del final (colas, eco) vuelve a entrar por el principio.
-Uso: python -I Doc/arte/sonidos/musica.py <carpeta_salida>
+Uso: python -I Doc/arte/sonidos/musica.py <carpeta_salida> [funcion ...]   (sin funciones: todos los del juego)
      después: python -I Doc/arte/importar_fx.py musica <snd_nombre> <carpeta_salida>/<snd_nombre>.wav (por cada uno)"""
 import sys, os, wave
 import numpy as np
@@ -349,17 +349,6 @@ def shop():
     s.render("snd_mus_shop", 0.85)
 
 
-def podium():
-    s = Song(104, 8)
-    add_melody(s, s.track(0.0, 0.25), duty=0.25, gain=0.32, adsr=(0.006, 0.1, 0.8, 0.05))
-    add_melody(s, s.track(0.0, 0.0, 4000), duty=0.5, gain=0.18, octave=-1, adsr=(0.006, 0.1, 0.8, 0.05))
-    add_pad(s, s.track(0.0, 0.2, 5000), 0.05, 0.125, 0, 1)
-    add_bass(s, s.track(0.0), "0 . 0 . 2 . 0 .", 0.55)
-    add_drums(s, s.track(), ["K..sS.ssK..sS.ss", "K..sS.ssK.ssSsSs"])
-    s.put(s.tracks[-1][0], crash(0.4), 0)
-    s.render("snd_mus_podium", 0.95)
-
-
 def round_():
     def base():
         return Song(150, 16, key=0)   # tempo y tono del 3-2-1 (scr_round_intro)
@@ -441,6 +430,23 @@ def news_epico():
     s.render("snd_tv_music_epico_desc", 0.85)
 
 
+def podium():
+    """PODIO = fiesta del campeón (elegida por el usuario entre 2 candidatas; la ceremonia y la fanfarria lenta no): rápida y alegre, palmas, el tema con una cuadrada brillante y un
+    ¡hey! de público (ruido con forma de grito) cada 4 compases."""
+    s = Song(140, 8)
+    m1, bs, dr, hy = s.track(0.0, 0.2), s.track(0.0), s.track(0.0), s.track(0.0)
+    add_melody(s, m1, duty=0.25, gain=0.3, adsr=(0.003, 0.06, 0.7, 0.03), staccato=0.8)
+    add_bass(s, bs, "0 8 0 8 2 8 0 8", 0.55)
+    add_shimmer(s, m1, 0.04, 1, 8, staccato=0.4)
+    add_drums(s, dr, ["K.h.CChKK.h.CCh.", "K.h.CCh.K.hKCChh"], fill="K.CCK.CCSsSsSSSS")
+    for bar in range(0, s.bars, 4):
+        n = int(0.25 * SR)
+        t = np.arange(n) / SR
+        hey = np.diff(rng.uniform(-1, 1, n + 1)) * np.sin(2 * np.pi * 350 * t) ** 2 * env(n, 0.01, 0.1, 0.6, 0.12)
+        s.put(hy, hey * 0.35, bar * 4 + 3)
+    s.render("snd_mus_podium", 0.9)
+
+
 MOTIF = [76, 79, 81, 79]   # E5 G5 A5 G5: las 4 primeras notas del tema (lo que más se reconoce)
 
 
@@ -481,5 +487,6 @@ def draw():
     s.render("snd_round_draw", 1.6)
 
 
-for f in (title, menu, lobby, shop, podium, round_, news, jingle, win, draw):
+ONLY = sys.argv[2:]   # nombres de funciones: genera solo esas (p. ej. las candidatas)
+for f in ([globals()[n] for n in ONLY] if ONLY else (title, menu, lobby, shop, podium, round_, news, jingle, win, draw)):
     f()

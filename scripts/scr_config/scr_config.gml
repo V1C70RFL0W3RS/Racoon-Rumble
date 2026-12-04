@@ -235,7 +235,7 @@ enum HAT_RARITY { NONE, COMMON, RARE, LEGENDARY }   // rareza de un gorro (scr_h
 #macro HAT_PRICE_RARE       120
 #macro HAT_PRICE_LEGENDARY  200
 #macro SHOP_SLOTS           3     // teletienda: gorros que ofrece el vendedor
-#macro SHOP_SAY_FRAMES      150   // teletienda: cada cuánto alterna el vendedor entre la oferta y una frase
+#macro SHOP_SAY_FRAMES      330   // teletienda: cada cuánto alterna el vendedor entre la oferta y una frase (5,5 s; antes 2,5 s: hablaba demasiado, pedido del usuario)
 #macro SHOP_TURN_SECONDS    20    // teletienda después de la partida: tiempo de cada turno
 #macro SHOP_BOX_PRICE       40    // caja sorpresa (Etapa 2: premio de la ruleta con ticket; no se vende en la teletienda)
 #macro SHOP_COUNTER_X1      0.16  // teletienda: el mostrador va de aquí a 1 - esto (fracción del ancho del anuncio)
@@ -252,8 +252,8 @@ enum HAT_RARITY { NONE, COMMON, RARE, LEGENDARY }   // rareza de un gorro (scr_h
 #macro SHOP_AD_BG_TOP       $5A1E3C   // fondo del anuncio (BGR): violeta de teletienda
 #macro SHOP_AD_BG           $2A0C18
 #macro SHOP_AD_RAY          $C040E0   // rayos que giran detrás del vendedor (BGR: rosa)
-#macro SHOP_TALK_MAX        90    // el vendedor mueve la boca a lo sumo estos frames por frase
-#macro SHOP_VOICE_EVERY     6     // un blip de voz cada tantos frames mientras habla
+#macro SHOP_TALK_MAX        45    // el vendedor mueve la boca a lo sumo estos frames por frase (0,75 s: frases cortas)
+#macro SHOP_VOICE_EVERY     8     // un blip de voz cada tantos frames mientras habla
 #macro SHOP_FX_BURST_FPS    30    // destello de compra (tira de pixelfx a 30 fps)
 #macro SHOP_FX_CONFETTI_FPS 15    // confeti (la tira se importó con un cuadro de cada dos)
 #macro SHOP_GLITCH_JITTER   2     // casa: cuánto tiembla (px) el mapache de quien sigue comprando

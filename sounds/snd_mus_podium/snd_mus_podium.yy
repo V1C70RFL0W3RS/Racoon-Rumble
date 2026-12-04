@@ -10,7 +10,7 @@
   "compression":3,
   "compressionQuality":4,
   "conversionMode":0,
-  "duration":18.46,
+  "duration":13.71,
   "exportDir":"",
   "name":"snd_mus_podium",
   "parent":{

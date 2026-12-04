@@ -356,6 +356,7 @@
     {"id":{"name":"snd_mus_lobby","path":"sounds/snd_mus_lobby/snd_mus_lobby.yy",},},
     {"id":{"name":"snd_mus_menu","path":"sounds/snd_mus_menu/snd_mus_menu.yy",},},
     {"id":{"name":"snd_mus_podium","path":"sounds/snd_mus_podium/snd_mus_podium.yy",},},
+    {"id":{"name":"snd_mus_podium_desc","path":"sounds/snd_mus_podium_desc/snd_mus_podium_desc.yy",},},
     {"id":{"name":"snd_mus_round_hot","path":"sounds/snd_mus_round_hot/snd_mus_round_hot.yy",},},
     {"id":{"name":"snd_mus_round","path":"sounds/snd_mus_round/snd_mus_round.yy",},},
     {"id":{"name":"snd_mus_shop","path":"sounds/snd_mus_shop/snd_mus_shop.yy",},},
