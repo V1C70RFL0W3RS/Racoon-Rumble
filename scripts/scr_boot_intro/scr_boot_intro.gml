@@ -1,8 +1,10 @@
 /// @file scr_boot_intro
 /// Animación al abrir el juego (pedido del usuario): un cuarto oscuro y vacío visto de lejos, con un puff,
 /// la tele en un mueble, la consola y el control en el piso. La tele muestra estática; la cámara se acerca
-/// y a mitad de camino la tele cambia al menú (clic del control remoto). Al llenar la pantalla, queda el menú.
-/// Cualquier tecla, botón, clic o toque la saltea. Solo la primera vez que se entra al menú.
+/// y a mitad de camino la tele cambia (clic del control remoto) a la PANTALLA DE TÍTULO, como en los juegos de antes:
+/// el logo y "PRESIONÁ START" parpadeando (heredado del "attract mode" de los arcades, que llamaba a jugar). Al
+/// llenar la pantalla espera; al apretar, el texto parpadea rápido y la tele cambia al menú.
+/// Una tecla durante el acercamiento lo saltea hasta el título. Solo la primera vez que se entra al menú.
 /// El cuarto se dibuja en px de la TV (BI_W x BI_H) y se agranda con la cámara; el menú se dibuja de verdad
 /// en una surface del tamaño de la GUI (Draw GUI del menú) y se pone dentro de la pantalla de la tele.
 
@@ -18,7 +20,8 @@
 function boot_intro_start() {
     if (variable_global_exists("boot_intro")) return;
     var _smoke = selftest_smoke() && environment_get_variable("RR_SMOKE_SCREEN") != "intro";
-    global.boot_intro = { at: -1, wait: 0, done: _smoke, ch: false, ch_at: 0, rsurf: -1, msurf: -1 };
+    global.boot_intro = { at: -1, wait: 0, done: _smoke, ch: false, ch_at: 0, rsurf: -1, msurf: -1, tsurf: -1,
+                          press_at: -1, menu_at: -1 };   // apretó en el título / la tele pasó al menú
 }
 
 function boot_intro_active() {
@@ -31,6 +34,7 @@ function boot_intro_finish() {
     _b.done = true;
     if (surface_exists(_b.rsurf)) surface_free(_b.rsurf);
     if (surface_exists(_b.msurf)) surface_free(_b.msurf);
+    if (surface_exists(_b.tsurf)) surface_free(_b.tsurf);
 }
 
 /// @desc Step del menú: true mientras la intro se queda con el input.
@@ -41,18 +45,58 @@ function boot_intro_step() {
     for (var g = 0; g < 4 && !_any; g++) {
         if (gamepad_is_connected(g) && (gamepad_button_check_pressed(g, gp_face1) || gamepad_button_check_pressed(g, gp_start))) _any = true;
     }
-    if (_any) { boot_intro_finish(); return true; }   // esta pulsación no llega al menú
     if (_b.at < 0) {   // el reloj arranca cuando la ventana ya está dibujando (no durante la carga)
         if (++_b.wait >= BOOT_INTRO_WAIT_FRAMES) _b.at = current_time;
         return true;
     }
+    var _end = BOOT_INTRO_HOLD + BOOT_INTRO_ZOOM;
     var _t = current_time - _b.at;
+    if (_any && _t < _end) {   // apurado: directo al título (esta pulsación no cuenta como START)
+        _b.at = current_time - _end; _t = _end;
+        if (_b.ch) _any = false;
+    }
     if (!_b.ch && _t >= BOOT_INTRO_HOLD + BOOT_INTRO_ZOOM * BOOT_INTRO_CHANNEL) {
         _b.ch = true; _b.ch_at = current_time;
-        ui_sfx("remote");   // la tele cambia de la estática al menú
+        ui_sfx("remote");   // la tele cambia de la estática al título
+        _any = false;
     }
-    if (_t >= BOOT_INTRO_HOLD + BOOT_INTRO_ZOOM) boot_intro_finish();
-    return true;
+    // En el título: START (cualquier tecla, botón o toque) → parpadeo rápido → la tele cambia al menú.
+    if (_any && _b.press_at < 0 && _t >= _end) { _b.press_at = current_time; ui_sfx("confirm"); }
+    if (_b.press_at >= 0 && _b.menu_at < 0 && current_time - _b.press_at >= BOOT_INTRO_START_MS) {
+        _b.menu_at = current_time; ui_sfx("remote");
+    }
+    if (_b.menu_at >= 0 && current_time - _b.menu_at >= BOOT_INTRO_SWITCH_MS) boot_intro_finish();
+    return true;   // la pulsación no llega al menú
+}
+
+/// @desc ¿Qué dice el cartel? Celular: tocá; con un mando conectado: START; si no: cualquier tecla.
+function boot_intro_prompt_key() {
+    if (touch_is_mobile()) return "intro.press_touch";
+    for (var g = 0; g < 4; g++) if (gamepad_is_connected(g)) return "intro.press_pad";
+    return "intro.press_key";
+}
+
+/// @desc La pantalla de título (en una surface del tamaño de la GUI): el canal de noche, el logo grande que ondea,
+///       "PRESIONÁ START" que parpadea (más rápido después de apretar) y el crédito del canal abajo.
+function boot_intro_title_draw(_b) {
+    var _gw = display_get_gui_width(), _gh = display_get_gui_height();
+    menu_theme_draw(tv_program_menu);
+    var _sc = ui_scale();
+    draw_set_font(fnt_title);
+    var _ls = max(1, min(_sc * 2, floor(_gw * 0.7 / max(1, string_width("RACOON")) * 2) / 2));
+    var _lines = ["RACOON", "RUMBLE"];
+    for (var i = 0; i < 2; i++) {
+        text_fx_draw(_gw / 2, _gh * BOOT_INTRO_LOGO_Y + i * string_height("M") * _ls * 1.1, "[wave]" + _lines[i] + "[/wave]",
+                     fnt_title, _ls, TV_COL_GOLD, fa_center, fa_top, -1, -1, 3 * _ls, UI_LOGO_SHADOW);
+    }
+    var _blink = (_b.press_at >= 0) ? BOOT_INTRO_BLINK_FAST : BOOT_INTRO_BLINK_MS;
+    if ((current_time div _blink) mod 2 == 0) {
+        draw_set_font(fnt_body);
+        var _ps = max(1, _sc * 1.5);
+        text_fx_draw(_gw / 2, _gh * BOOT_INTRO_PROMPT_Y, tv_upper(text(boot_intro_prompt_key())), fnt_body, _ps,
+                     c_white, fa_center, fa_middle, -1, -1, 2 * _ps, c_black);
+    }
+    ui_draw_body(text("intro.credit"), BOOT_INTRO_CREDIT_Y, c_ltgray);
 }
 
 /// @desc Draw GUI del menú, antes de dibujarlo: si hay intro, el menú se dibuja en una surface. true = hay que
@@ -97,10 +141,23 @@ function boot_intro_draw() {
     // Lo que muestra la tele, a la resolución de la ventana
     var _x1 = _ox + BI_SCR_X * _s, _y1 = _oy + BI_SCR_Y * _s;
     var _x2 = _x1 + TV_SET_SCREEN_W * _s, _y2 = _y1 + TV_SET_SCREEN_H * _s;
+    // DECISIÓN: al final del acercamiento la pantalla de la tele pasa a ser justo la ventana (en un celular 20:9 la
+    // tele 16:9 llenando el ancho se cortaba arriba y abajo); así el título y el menú se ven enteros.
+    var _fit = clamp((_z - 0.85) / 0.15, 0, 1);
+    _x1 = lerp(_x1, 0, _fit); _y1 = lerp(_y1, 0, _fit); _x2 = lerp(_x2, _gw, _fit); _y2 = lerp(_y2, _gh, _fit);
     if (!_b.ch) {
         shop_draw_static(_x1, _y1, _x2, _y2, 0.9);
-    } else {
+    } else if (_b.menu_at >= 0) {   // ya apretó START: el menú
         if (surface_exists(_b.msurf)) draw_surface_stretched(_b.msurf, _x1, _y1, _x2 - _x1, _y2 - _y1);
+        shop_draw_static(_x1, _y1, _x2, _y2, 0.9 * (1 - clamp((current_time - _b.menu_at) / BOOT_INTRO_SWITCH_MS, 0, 1)));
+    } else {   // la pantalla de título
+        if (surface_exists(_b.tsurf) && (surface_get_width(_b.tsurf) != _gw || surface_get_height(_b.tsurf) != _gh)) surface_free(_b.tsurf);
+        if (!surface_exists(_b.tsurf)) _b.tsurf = surface_create(_gw, _gh);
+        surface_set_target(_b.tsurf);
+        draw_clear(c_black);
+        boot_intro_title_draw(_b);
+        surface_reset_target();
+        draw_surface_stretched(_b.tsurf, _x1, _y1, _x2 - _x1, _y2 - _y1);
         shop_draw_static(_x1, _y1, _x2, _y2, 0.9 * (1 - clamp((current_time - _b.ch_at) / 300, 0, 1)));   // el cambio de canal
     }
 

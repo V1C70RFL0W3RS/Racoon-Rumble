@@ -1,6 +1,10 @@
 {
   "intro": {
-    "presents": "presenta"
+    "presents": "presenta",
+    "press_key": "Presioná cualquier tecla",
+    "press_pad": "Presioná START",
+    "press_touch": "Tocá la pantalla",
+    "credit": "TC15 - Trash City 2026"
   },
   "menu": {
     "title": "RACOON RUMBLE",

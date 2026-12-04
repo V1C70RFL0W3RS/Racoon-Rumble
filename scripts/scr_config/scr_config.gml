@@ -856,3 +856,10 @@ enum UI_ICON { PLAY, HOST, JOIN, OPTIONS, CREDITS, QUIT, BACK, PROFILE, SHOP }  
 #macro BOOT_INTRO_HOLD     1600   // el cuarto quieto, con estática en la tele, antes de acercarse
 #macro BOOT_INTRO_ZOOM     2200   // lo que tarda la cámara en llegar a la pantalla
 #macro BOOT_INTRO_CHANNEL  0.45   // en qué parte del acercamiento la tele cambia al menú
+#macro BOOT_INTRO_BLINK_MS   500    // título: "PRESIONÁ START" parpadea (prendido/apagado, ms), como en los arcades
+#macro BOOT_INTRO_BLINK_FAST 70     // ... y rápido después de apretar
+#macro BOOT_INTRO_START_MS   700    // cuánto parpadea rápido antes de pasar al menú
+#macro BOOT_INTRO_SWITCH_MS  350    // el cambio de canal del título al menú (estática que se va)
+#macro BOOT_INTRO_LOGO_Y     0.20   // título: arriba del logo (fracción del alto)
+#macro BOOT_INTRO_PROMPT_Y   0.66   // título: el cartel que parpadea
+#macro BOOT_INTRO_CREDIT_Y   0.80   // título: el crédito del canal
