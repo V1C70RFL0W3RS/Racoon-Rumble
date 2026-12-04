@@ -52,6 +52,49 @@ def save(im, name, bmp=False):
         im.convert('RGB').save(os.path.join(OUT, name + '.bmp'))
 
 
+def sprite(name, frame=0):
+    """Un frame de un sprite del proyecto, en el orden del .yy."""
+    import re
+    d = os.path.join(ROOT, 'sprites', name)
+    t = open(os.path.join(d, name + '.yy'), encoding='utf-8').read()
+    ids = re.findall(r'"name":"([0-9a-f-]+)"', re.search(r'"frames":\[(.*?)\]', t, re.S).group(1))
+    return Image.open(os.path.join(d, ids[frame] + '.png')).convert('RGBA')
+
+
+def splash(bw, bh, name, k=4):
+    """Trash City de noche (el cielo y la ciudad del menú), el tacho con un mapache encima, la cara del mapache y el
+    nombre, y abajo "Hecho con GameMaker". Se arma en px del juego (bw x bh) y se agranda x k sin suavizado."""
+    sky, city = sprite('spr_trashcity_sky'), sprite('spr_trashcity_city', 1)
+    base = Image.new('RGBA', (bw, bh), sky.getpixel((0, sky.height - 1)))
+    cx = (bw - sky.width) // 2   # centrado (en vertical se recortan los costados)
+    base.paste(sky, (cx, 0), sky)
+    base.paste(city, (cx, bh - city.height), city)
+    can = sprite('spr_menu_trashcan')
+    can_x = bw - can.width - (14 if bw > bh else 8)
+    can_y = bh - can.height - 14   # encima de la franja de abajo (56 px / 4)
+    paste(base, can, can_x, can_y)
+    rac = sprite('spr_player_run')
+    paste(base, rac, can_x + (can.width - rac.width) // 2, can_y - rac.height + 7)
+    face = ICON
+    fy = 18 if bw > bh else 40
+    paste(base, face, (bw - face.width) // 2, fy)
+    im = base.resize((bw * k, bh * k), Image.NEAREST).convert('RGB')
+    W, H = im.size
+    ty = (fy + face.height) * k + 24
+    if bw > bh:
+        text(im, (W // 2, ty), 'RACOON RUMBLE', 48, anchor='ma')
+    else:
+        text(im, (W // 2, ty), 'RACOON', 64, anchor='ma')
+        text(im, (W // 2, ty + 80), 'RUMBLE', 64, anchor='ma')
+    # Franja de abajo: "Hecho con GameMaker" (solo texto; el logo de GameMaker es de ellos)
+    d = ImageDraw.Draw(im, 'RGBA')
+    bh2 = 56
+    d.rectangle([0, H - bh2, W, H], fill=(8, 6, 14, 210))
+    d.line([(0, H - bh2), (W, H - bh2)], fill=GOLD + (255,), width=2)
+    text(im, (W // 2, H - bh2 // 2), 'Hecho con GameMaker', 16, anchor='mm', col=(235, 235, 245))
+    im.save(os.path.join(OUT, name + '.png'))
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     # Instalador: header (arriba a la derecha de cada paso)
@@ -76,13 +119,8 @@ def main():
         assert im.size == (px, px), (dens, im.size)
         im.save(os.path.join(OUT, 'android_icono_%s_%dx%d.png' % (dens, px, px)))
     # Pantalla de inicio (splash): horizontal 1280x720 (PC y celular acostado) y vertical 720x1280
-    for w, hh, name in [(1280, 720, 'splash_horizontal_1280x720'), (720, 1280, 'splash_vertical_720x1280')]:
-        s = bg(w, hh)
-        ic = icon(5)
-        y0 = (hh - (ic.height + 150)) // 2
-        paste(s, ic, (w - ic.width) // 2, y0)
-        text(s, (w // 2, y0 + ic.height + 50), 'RACOON RUMBLE', 40, anchor='ma')
-        save(s, name)
+    splash(320, 180, 'splash_horizontal_1280x720')
+    splash(180, 320, 'splash_vertical_720x1280')
 
 
 if __name__ == '__main__':
