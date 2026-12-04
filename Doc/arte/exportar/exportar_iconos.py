@@ -154,6 +154,7 @@ def main():
         im.save(os.path.join(OUT, 'android_icono_%s_%dx%d.png' % (dens, px, px)))
     # Pantalla de inicio (splash): horizontal 1280x720 (PC y celular acostado) y vertical 720x1280
     splash(320, 180, 'splash_horizontal_1280x720')
+    shutil.copy(os.path.join(OUT, 'splash_horizontal_1280x720.png'), os.path.join(OUT, 'win_pantalla_inicial_1280x720.png'))   # la misma, con nombre de Windows
     splash(180, 320, 'splash_vertical_720x1280')
     banner()
     adaptive()
