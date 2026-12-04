@@ -8,7 +8,7 @@
 #   python -I Doc/arte/importar_fx.py sprite <nombre> <tira.json> [paso]
 #   python -I Doc/arte/importar_fx.py sonido <nombre> <archivo.wav>
 #   python -I Doc/arte/importar_fx.py musica <nombre> <archivo.wav>
-#   python -I Doc/arte/importar_fx.py desc <nombre>                    (copia del sonido descartado: <nombre>_desc)
+#   python -I Doc/arte/importar_fx.py desc <nombre> [extra]            (copia del sonido descartado: <nombre>[_extra]_desc)
 #   python -I Doc/arte/importar_fx.py reemplazar <nombre> <archivo.wav> (otro audio, mismos ajustes)
 import sys, os, io, re, json, shutil, tempfile, subprocess, wave
 
@@ -63,8 +63,8 @@ elif kind in ("sonido", "musica"):
     yyp_register(name)
     print("ok:", name, "%.2f s" % dur)
 elif kind == "desc":   # sonido descartado: queda una copia <nombre>_desc (regla del proyecto: no se borra)
-    new = name + "_desc"
-    src_dir, dd = f"sounds/{name}", f"sounds/{name}_desc"
+    new = name + ("_" + sys.argv[3] if len(sys.argv) > 3 else "") + "_desc"   # [extra]: si ya hay un _desc
+    src_dir, dd = f"sounds/{name}", f"sounds/{new}"
     os.makedirs(dd, exist_ok=True)
     for f in os.listdir(src_dir):
         shutil.copy(f"{src_dir}/{f}", f"{dd}/{f.replace(name, new)}")

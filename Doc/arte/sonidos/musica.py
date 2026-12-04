@@ -11,8 +11,8 @@ Un solo TEMA (melodía + acordes, secciones A y B) y un ARREGLO por momento del 
                       en el Do de arriba): arranca en el ¡YA! y sigue el compás de la cuenta.
   snd_mus_round_hot : CAPA FRENÉTICA (mismo largo y tempo, platillo en el ¡YA!): suena a full al empezar y el juego
                       la baja de a poco si la ronda dura mucho.
-  snd_tv_music      : cortina del noticiero (los shows de la tele): marcha con timbales y "bronces" 8 bits; la 2.ª
-                      mitad sin melodía, para que se entiendan las voces de los presentadores.
+  snd_tv_music      : cortina del noticiero (los shows de la tele): teletipo SIN melodía (tic-tic agudo, bajo grave,
+                      acordes bajitos arriba) para que las voces de los presentadores queden solas en el medio.
   CORTOS (mono, no loop; se reemplazan con importar_fx.py reemplazar):
   snd_tv_jingle     : la cortinita del noticiero = las 4 primeras notas del tema + acorde que tiembla.
   snd_round_win     : fanfarria del ganador de la ronda, con el comienzo del tema.
@@ -388,24 +388,34 @@ def timpani(m, g=0.6):
     return y * g
 
 
+def ticker(g=1.0, ms=6):
+    """Tic del teletipo: ruido muy agudo y cortísimo (arriba de 3 kHz: no pisa las voces)."""
+    n = int(ms / 1000 * SR)
+    y = np.diff(np.diff(rng.uniform(-1, 1, n + 2)))
+    return y * np.exp(-np.arange(n) / SR * 900) * g
+
+
 def news():
-    """Cortina del noticiero: marcha a 120 con timbales; 8 compases con el tema en "bronces" y 8 de colchón."""
-    s = Song(120, 16)
-    br, br2, tr, nz, tp = s.track(-0.1), s.track(0.1), s.track(0.0), s.track(0.0), s.track(0.0)
-    for st, ln, m in parse_mel(MEL_A, 0.5):
-        dur = ln * s.beat * 0.8
-        s.put(br, inst_note("pulse", m, dur, 0.24, 0.5, (0.004, 0.08, 0.6, 0.03), 0.004), st)
-        s.put(br2, inst_note("pulse", m - 12, dur, 0.12, 0.25, (0.004, 0.08, 0.6, 0.03)), st)
-    add_shimmer(s, br2, 0.05, 0, 4, staccato=0.35)
-    add_bass(s, tr, "0 . 8 . 0 . 8 .", 0.5)
-    add_drums(s, nz, ["S.ss..s.S.ss..s.", "S.ss..s.S.s.SsSs"])
-    for bar in range(s.bars):   # timbales: raíz en 1, quinta en 3 (y redoble en el último compás de cada 4)
-        ch = CHORDS[s.chord_at((bar % 8) * 2, sections(s)[bar // 8])]
-        s.put(tp, timpani(ch[0] - 12), bar * 4)
-        s.put(tp, timpani(ch[2] - 12, 0.45), bar * 4 + 2)
-        if bar % 4 == 3:
-            for k in range(4): s.put(tp, timpani(ch[0] - 12, 0.3 + 0.08 * k), bar * 4 + 3 + k * 0.25)
-    s.render("snd_tv_music", 0.9)
+    """Cortina del noticiero = TELETIPO SIN MELODÍA (pedido del usuario: la marcha tapaba a los presentadores).
+    DECISIÓN: las voces (blips) van de ~140 Hz (Rocco) a ~640 Hz (Lalo); la cortina deja libre ese medio:
+    tic-tic agudo (> 3 kHz), bajo grave (< 110 Hz) y acordes largos muy bajitos ARRIBA de las voces.
+    El tema del juego queda en el jingle de la apertura (snd_tv_jingle)."""
+    s = Song(120, 8)
+    tk, bs, pd, kk = s.track(0.25), s.track(0.0), s.track(-0.2, 0.0, 6000), s.track(0.0)
+    acc = [1.0, 0.35, 0.6, 0.35] * 4                     # tic acentuado en cada tiempo
+    for bar in range(s.bars):
+        for k in range(16):
+            s.put(tk, ticker(0.5 * acc[k]), bar * 4 + k / 4)
+        if bar % 2 == 1:                                  # el teletipo "se traba": tic doble al final
+            s.put(tk, ticker(0.4), bar * 4 + 3.875)
+        ch = CHORDS[s.chord_at((bar % 8) * 2, "A")]
+        root = ch[0] - 12 if ch[0] - 12 >= 36 else ch[0]  # bajo entre Do1 y Si1 (< 110 Hz)
+        for h in range(2):                                # bajo en blancas, suave
+            s.put(bs, inst_note("tri", root, s.beat * 1.9, 0.5, adsr=(0.02, 0.3, 0.7, 0.2)), bar * 4 + h * 2)
+        for m in ch:                                      # acorde largo dos octavas arriba (> 700 Hz), bajito
+            s.put(pd, inst_note("pulse", m + 24, s.beat * 3.9, 0.025, 0.125, (0.4, 0.5, 0.8, 0.6), 0.004), bar * 4)
+        s.put(kk, kick(0.35), bar * 4)                    # pulso suave en el 1
+    s.render("snd_tv_music", 0.75)
 
 
 MOTIF = [76, 79, 81, 79]   # E5 G5 A5 G5: las 4 primeras notas del tema (lo que más se reconoce)

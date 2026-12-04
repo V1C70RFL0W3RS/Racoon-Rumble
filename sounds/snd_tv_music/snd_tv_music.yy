@@ -10,7 +10,7 @@
   "compression":3,
   "compressionQuality":4,
   "conversionMode":0,
-  "duration":32.00,
+  "duration":16.00,
   "exportDir":"",
   "name":"snd_tv_music",
   "parent":{
